@@ -1,0 +1,6 @@
+[package]
+name = "kyet-field"
+description = "Scalar field interfaces and binary-field representations for kyet"
+edition.workspace = true
+version.workspace = true
+publish = false

@@ -1,0 +1,197 @@
+use alloc::vec::Vec;
+use core::fmt;
+use kyet_field::{ExtensionField, Field};
+
+/// A point with a different number of coordinates than required.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PointDimensionError {
+    /// The required number of coordinates.
+    pub expected: usize,
+    /// The provided number of coordinates.
+    pub actual: usize,
+}
+
+impl PointDimensionError {
+    pub(crate) fn check(expected: usize, actual: usize) -> Result<(), Self> {
+        if expected == actual {
+            Ok(())
+        } else {
+            Err(Self { expected, actual })
+        }
+    }
+}
+
+impl fmt::Display for PointDimensionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "expected {} point coordinates, received {}",
+            self.expected, self.actual
+        )
+    }
+}
+
+impl core::error::Error for PointDimensionError {}
+
+/// A multilinear polynomial over `F`.
+pub trait MultilinearPoly<F: Field> {
+    /// Returns the number of variables.
+    fn num_vars(&self) -> usize;
+
+    /// Evaluates at a point in variable order.
+    ///
+    /// Returns an error if `point.len()` differs from [`Self::num_vars`].
+    fn evaluate(&self, point: &[F]) -> Result<F, PointDimensionError>;
+
+    /// Evaluates at an extension-field point using the chosen embedding of `F`.
+    ///
+    /// Returns an error if `point.len()` differs from [`Self::num_vars`].
+    fn evaluate_ext<E: ExtensionField<F>>(&self, point: &[E]) -> Result<E, PointDimensionError>;
+}
+
+/// A multilinear polynomial stored as a dense table of Boolean-hypercube evaluations.
+///
+/// A polynomial in `n` variables stores exactly `2^n` values. Variable `i` is
+/// bit `i` of the evaluation index, with variable zero in the least-significant
+/// bit. A zero-variable polynomial stores a single value.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MultilinearEvaluationPolynomial<F: Field> {
+    evaluations: Vec<F>,
+}
+
+impl<F: Field> MultilinearEvaluationPolynomial<F> {
+    /// Takes ownership of a nonempty power-of-two-length evaluation vector.
+    ///
+    /// Returns `None` if the length is invalid.
+    pub fn from_evaluations(evaluations: Vec<F>) -> Option<Self> {
+        evaluations
+            .len()
+            .is_power_of_two()
+            .then_some(Self { evaluations })
+    }
+
+    /// Borrows the evaluations in hypercube index order.
+    pub fn evaluations(&self) -> &[F] {
+        &self.evaluations
+    }
+
+    /// Returns the polynomial obtained by setting `x_0` to `challenge`.
+    ///
+    /// The remaining variables keep their order: the first input coordinate
+    /// of the result is the original `x_1`.
+    ///
+    /// For each output index `i`, interpolates between input entries `2 * i`
+    /// (`x_0 = 0`) and `2 * i + 1` (`x_0 = 1`). If those entries are `a` and
+    /// `b`, the output is `a + challenge * (b - a)`.
+    ///
+    /// Allocates a new table with half as many entries. Returns `None` if the
+    /// polynomial has no variables.
+    pub fn fold(&self, challenge: F) -> Option<Self> {
+        self.fold_pairs(|a, b| bind_pair(a, b, challenge))
+    }
+
+    /// Binds variable zero in place with the same index order as [`Self::fold`].
+    ///
+    /// Retains the vector's capacity and uses constant scratch space. Returns
+    /// `None` for a zero-variable polynomial.
+    pub fn fold_in_place(&mut self, challenge: F) -> Option<()> {
+        let output_len = self.evaluations.len() / 2;
+        if output_len == 0 {
+            return None;
+        }
+
+        // In increasing index order, each write follows its input reads and
+        // leaves the pairs for later iterations intact.
+        for i in 0..output_len {
+            let a = self.evaluations[2 * i];
+            let b = self.evaluations[2 * i + 1];
+            self.evaluations[i] = bind_pair(a, b, challenge);
+        }
+        self.evaluations.truncate(output_len);
+        Some(())
+    }
+
+    /// Binds variable zero at an extension-field challenge.
+    ///
+    /// Allocates only the half-length extension table. Each adjacent pair is
+    /// read from the base-field table and combined using mixed-field arithmetic.
+    /// Returns `None` for a zero-variable polynomial.
+    pub fn fold_ext<E: ExtensionField<F>>(
+        &self,
+        challenge: E,
+    ) -> Option<MultilinearEvaluationPolynomial<E>> {
+        self.fold_pairs(|a, b| E::embed(a) + challenge.mul_base(b - a))
+    }
+
+    /// Sums the stored values over the Boolean hypercube.
+    pub fn sum_over_hypercube(&self) -> F {
+        self.evaluations.iter().copied().fold(F::ZERO, |a, b| a + b)
+    }
+
+    fn fold_pairs<E: Field>(
+        &self,
+        mut bind: impl FnMut(F, F) -> E,
+    ) -> Option<MultilinearEvaluationPolynomial<E>> {
+        if self.evaluations.len() == 1 {
+            return None;
+        }
+
+        // The table length is a power of two and is at least two here.
+        let evaluations = self
+            .evaluations
+            .chunks_exact(2)
+            .map(|pair| bind(pair[0], pair[1]))
+            .collect();
+        Some(MultilinearEvaluationPolynomial { evaluations })
+    }
+
+    // The remaining point has one coordinate for each remaining variable.
+    fn finish_evaluation(mut self, point: &[F]) -> F {
+        for &challenge in point {
+            self.fold_in_place(challenge)
+                .expect("a remaining coordinate implies a remaining variable");
+        }
+        self.evaluations[0]
+    }
+
+    // TODO: Add conversion to and from monomial coefficients after a consumer
+    // establishes the required storage and scratch-space interfaces.
+}
+
+impl<F: Field> MultilinearPoly<F> for MultilinearEvaluationPolynomial<F> {
+    fn num_vars(&self) -> usize {
+        self.evaluations.len().ilog2() as usize
+    }
+
+    /// Evaluates using a half-length scratch table and folds it in place.
+    /// A zero-variable evaluation returns the sole value directly.
+    fn evaluate(&self, point: &[F]) -> Result<F, PointDimensionError> {
+        PointDimensionError::check(self.num_vars(), point.len())?;
+        let Some((&first, remaining)) = point.split_first() else {
+            return Ok(self.evaluations[0]);
+        };
+
+        let folded = self
+            .fold(first)
+            .expect("a nonempty validated point implies a nonconstant table");
+        Ok(folded.finish_evaluation(remaining))
+    }
+
+    /// Evaluates using a half-length extension-field scratch table and folds it
+    /// in place. A zero-variable evaluation embeds the sole value directly.
+    fn evaluate_ext<E: ExtensionField<F>>(&self, point: &[E]) -> Result<E, PointDimensionError> {
+        PointDimensionError::check(self.num_vars(), point.len())?;
+        let Some((&first, remaining)) = point.split_first() else {
+            return Ok(E::embed(self.evaluations[0]));
+        };
+
+        let folded = self
+            .fold_ext(first)
+            .expect("a nonempty validated point implies a nonconstant table");
+        Ok(folded.finish_evaluation(remaining))
+    }
+}
+
+fn bind_pair<F: Field>(a: F, b: F, challenge: F) -> F {
+    a + challenge * (b - a)
+}

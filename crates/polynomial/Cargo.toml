@@ -1,0 +1,9 @@
+[package]
+name = "kyet-polynomial"
+description = "Univariate and multilinear polynomial primitives for kyet"
+edition.workspace = true
+version.workspace = true
+publish = false
+
+[dependencies]
+kyet-field = { path = "../field" }
