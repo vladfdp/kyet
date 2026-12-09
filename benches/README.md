@@ -1,0 +1,77 @@
+# CPU benchmarks
+
+Run from the workspace root with stable Rust and Python 3.10 or later. Cargo uses the optimized bench profile. The benchmark dependencies are crate-local development dependencies.
+
+```sh
+# List cases, then do a correctness and execution dry run without collecting samples.
+cargo bench --locked --workspace --bench field --bench polynomial -- --list
+cargo bench --locked --workspace --bench field --bench polynomial -- --test
+
+# Measure everything. Allow at least 14 minutes, plus build time and slow cases.
+python3 benches/record.py --run cpu-full
+python3 benches/report.py --run cpu-full
+
+# Filter by Criterion benchmark ID.
+python3 benches/record.py --run binary64-mul --filter 'field/(kyet-binary64|gf256-gf2p64)/mul$'
+python3 benches/record.py --run workloads --filter '^workload/'
+```
+
+## What is timed
+
+| Cases | Timed work | Throughput unit |
+| --- | --- | --- |
+| `field/{implementation}` | Add, multiply with reduction, square, and nonzero inverse on independent operands. `mul_chain` feeds each result into the next multiply. Covers Binary64, all three degree-128 representations, and gf256's degree-64 field. | Field operations |
+| `field/mixed` | Embedding, mixed multiplication, and embedding followed by ordinary multiplication for both degree-64 to degree-128 quadratic extensions. | Field operations |
+| `mle/{field}` | Borrowed and in-place folds, table cloning, and full MLE evaluation for Binary64, Direct128, Quadratic128, and Tower128. Sizes are 8, 12, and 16 variables. | Output entries for folds, input entries for clone and evaluation |
+| `mle/{base}-{extension}` | Borrowed folds and full evaluations for Binary64 to Quadratic128, Tower64 to Tower128, and F2 to Tower2. The first fold produces a table in the challenge field. Sizes are 8, 12, and 16 variables. | Output entries for folds, input entries for evaluation |
+| `mle/equality-quadratic128`, `mle/basis-binary64` | Equality at a point, equality over the cube, and both directions of the multilinear basis transform. | Coordinates for point equality, table entries for the rest |
+| `univariate/horner` | Horner evaluation with 16, 256, or 4,096 Binary64 coefficients at a base or extension point. | Input coefficients |
+| `workload/mle_shared_point_binary64-quadratic128` | Evaluate four MLEs at one extension point by folding each table or building equality weights once and taking four mixed dot products. The equality-table construction is timed. | Total original entries across the four tables |
+| `workload/product_sumcheck_round_binary64-quadratic128` | Build the degree-two round polynomial for a product of two MLEs, evaluate it at an extension challenge, and bind both tables for the next round. The two passes read both base tables once each. The challenge is presampled. | Total original entries across the two tables |
+| `workload/mle_evaluate` | Public dense-MLE evaluation API on a ready-to-use table and point in kyet Binary64 and arkworks Goldilocks. Both APIs time their own scratch management. | Input entries |
+| `workload/ghash` | One complete GHASH over 1, 16, 256 or 4,096 full blocks, including key setup, field encoding, updates and finalization. Both sides start with identical GHASH bytes and produce the same tag. | Message bytes |
+
+### Allocation and scratch
+
+Allocating APIs include their allocation and the output's destruction. The in-place fold and both basis transforms use one fresh clone per invocation with setup and teardown outside the timed interval. The clone case measures the cost of making the working copy. These in-place timings begin immediately after copying and represent warm input. The table accounts for peak live table buffers in the measured workload. It uses field elements as units and excludes allocator metadata, points, and Criterion's bookkeeping.
+
+| Operation | Live heap payload for a table of length `N` |
+| --- | --- |
+| Borrowed fold or full evaluate | `N` base elements plus `N/2` elements in the output or scratch field |
+| In-place fold or basis transform | One owned `N`-element buffer, retained at its original capacity. The benchmark also holds the `N`-element source used to reset it. |
+| Build equality weights | `N` challenge-field elements |
+| Shared point, folding | `4N` base elements plus `N/2` extension elements at a time |
+| Shared point, weights | `4N` base elements plus `N` extension elements |
+| Product sumcheck round | `2N` base elements plus `N` extension elements across the two outputs |
+
+### Cross-library comparisons
+
+- **gf256 0.3.1** uses the same polynomial and word basis as Binary64. Both consume identical operands. The benchmark checks addition, multiplication, squaring and inversion before timing. Each uses its native inverse API and gf256 squares via multiplication. [gf256 modulus and type](https://docs.rs/gf256/0.3.1/src/gf256/gf.rs.html)
+- **RustCrypto GHASH 0.6.0** uses the same field polynomial as Direct128. The kyet side accounts for GHASH's bit order at the byte boundary. The comparison includes RustCrypto's CPU dispatch and parallel block processing where available. [RustCrypto GHASH](https://docs.rs/ghash/0.6.0/ghash/) · [POLYVAL backend documentation](https://docs.rs/polyval/0.7.3/polyval/)
+- **arkworks 0.5.0** uses the same cube order and 64-bit scalar storage. Its Goldilocks prime field has different arithmetic from Binary64. Read this as a comparison of public dense-MLE evaluation workflows. A nontrivial Boolean vertex checks that the table order agrees. In this version arkworks starts the fold with a full-length copy of the input. [arkworks dense MLE source, 7ad88c4](https://github.com/arkworks-rs/algebra/blob/7ad88c46e859a94ab8e0b19fd8a217c3dc472f1c/poly/src/evaluations/multivariate/multilinear/dense.rs)
+
+## Stable comparisons across revisions
+
+The recorder uses a fresh Criterion directory for each run and checks the measured cases against the case list. It publishes the verified samples and run metadata together in `target/bench-runs/<name>/run.json`. The adjacent `criterion/` directory holds Criterion's raw output and estimates. Each run name can be published once. To share runs across checkouts, pass the same absolute `--root` to both recordings and to the report.
+
+```sh
+# At the baseline revision.
+python3 benches/record.py --root /tmp/kyet-runs --run before
+
+# At the candidate revision.
+python3 benches/record.py --root /tmp/kyet-runs --run after
+python3 benches/report.py --root /tmp/kyet-runs --run after --against before
+```
+
+The report compares runs only when their benchmark definitions, dependency lock, Cargo manifests and configuration, recorded build environment, toolchain, platform, and measurement options agree. The selected case IDs, throughput units and counts, sampling modes, and sample counts must also agree. Use the same `--filter` for both recordings or use the report's `--filter` to select the same subset from each. A different Git revision is expected in a revision comparison. For hardware and software backend builds, produce a standalone report for each run.
+
+The report reads only completed run snapshots. Older data collected directly with Cargo remains available in Criterion's original directories. Re-record those cases through the recorder to produce comparable reports.
+
+The TSV includes the median per iteration, the median after removing severe outliers outside `[Q1 − 3×IQR, Q3 + 3×IQR]`, retained counts, and time per throughput unit. A positive change percentage means the candidate took longer. Criterion's raw estimates and confidence intervals describe variation within a run. To estimate run-to-run variation, repeat the same build on the same machine before judging small changes, then alternate baseline and candidate runs with consistent power policy and background load.
+
+## Measurement design
+
+- Operand tables and challenge points are generated by seeded SplitMix64 before timing. Every independent scalar iteration processes 512 elements, or 32 for inversion. One input barrier and one output barrier per batch make the work observable. The timings include loop, loads and stores, and expose compiler vectorization. The dependency chain reads factors from an array and reports the time per multiply along that chain.
+- Each case uses a 2-second warm-up and a 4-second measurement target with 100 flat samples. Criterion uses warm-up timings to estimate iterations per sample. Long cases can exceed the target time. CLI overrides are useful for profiling, and the same settings are required for revision comparisons.
+- The suite follows Binius's presampled field batches and Binius64's dense multiplication loops with throughput normalized to scalar elements. Criterion supplies sample collection and outlier classification. [Binius packed benchmark helper, 47675e1](https://github.com/IrreducibleOSS/binius/blob/47675e19c86c0fb676f75437073a77af8e337938/crates/field/benches/packed_field_utils.rs) · [Binius64 field benchmarks, 487127b](https://github.com/binius-zk/binius64/blob/487127b4af96f5d0c0bf2c960fcd0c706ef13b11/crates/arith-bench/benches/field_mul.rs) · [Criterion analysis](https://bheisler.github.io/criterion.rs/book/analysis.html)
+- CompPoly specifies the two dense MLE bases. The sumcheck workload uses ArkLib's round pattern of summing over the remaining Boolean variables and then evaluating the resulting univariate at a challenge. The benchmark checks the new claim against the dot product of the two bound tables. [CompPoly, 5f57cef](https://github.com/Verified-zkEVM/CompPoly/blob/5f57cef68c7b46332f66be491109c697ab51aa0d/README.md) · [ArkLib single-round specification, 02b0208](https://github.com/Verified-zkEVM/ArkLib/blob/02b020850d59e6ea6db9f4d52bd1b04d45c9cc8f/ArkLib/ProofSystem/Sumcheck/Spec/SingleRound.lean)

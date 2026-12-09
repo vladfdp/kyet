@@ -4,3 +4,12 @@ description = "Scalar field interfaces and binary-field representations for kyet
 edition.workspace = true
 version.workspace = true
 publish = false
+
+[dev-dependencies]
+criterion.workspace = true
+gf256 = "=0.3.1"
+ghash = "=0.6.0"
+
+[[bench]]
+name = "field"
+harness = false
