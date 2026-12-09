@@ -1,4 +1,5 @@
 use alloc::vec::Vec;
+use core::fmt;
 use kyet_field::{ExtensionField, Field};
 
 /// A univariate polynomial over `F`.
@@ -37,8 +38,31 @@ impl<F: Field> UnivariateCoefficientPolynomial<F> {
         &self.coefficients
     }
 
-    // TODO: Add dense arithmetic, division with remainder, and interpolation
-    // once their consumers establish the required interfaces.
+    /// Evaluates this polynomial on the given points in their supplied order.
+    ///
+    /// The points must be distinct and at least as numerous as the normalized
+    /// coefficients. An empty domain therefore represents the zero polynomial.
+    /// Uses pairwise domain validation and independent Horner evaluations,
+    /// allocating one output vector for the evaluations.
+    pub fn to_evaluations(
+        &self,
+        points: Vec<F>,
+    ) -> Result<UnivariateEvaluationPolynomial<F>, UnivariateEvaluationError> {
+        if points.len() < self.coefficients.len() {
+            return Err(UnivariateEvaluationError::TooFewPoints {
+                required: self.coefficients.len(),
+                actual: points.len(),
+            });
+        }
+        check_distinct_points(&points)?;
+
+        // TODO: Accelerate multipoint evaluation on structured domains.
+        let evaluations = points.iter().map(|&point| self.evaluate(point)).collect();
+        Ok(UnivariateEvaluationPolynomial {
+            points,
+            evaluations,
+        })
+    }
 }
 
 impl<F: Field> UnivariatePoly<F> for UnivariateCoefficientPolynomial<F> {
@@ -58,5 +82,181 @@ impl<F: Field> UnivariatePoly<F> for UnivariateCoefficientPolynomial<F> {
             .rfold(E::ZERO, |value, &coefficient| {
                 (value * point).add_base(coefficient)
             })
+    }
+}
+
+/// An invalid domain or evaluation table for a univariate polynomial.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum UnivariateEvaluationError {
+    /// The number of points differs from the number of evaluations.
+    LengthMismatch {
+        /// The number of points.
+        points: usize,
+        /// The number of evaluations.
+        evaluations: usize,
+    },
+    /// Two domain points are equal.
+    DuplicatePoint {
+        /// The first index holding the repeated point.
+        first: usize,
+        /// The index at which the point repeats.
+        second: usize,
+    },
+    /// The domain is too small to recover the coefficient polynomial.
+    TooFewPoints {
+        /// The number of normalized coefficients.
+        required: usize,
+        /// The number of points supplied.
+        actual: usize,
+    },
+}
+
+impl fmt::Display for UnivariateEvaluationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match *self {
+            Self::LengthMismatch {
+                points,
+                evaluations,
+            } => write!(f, "expected {points} evaluations, received {evaluations}"),
+            Self::DuplicatePoint { first, second } => {
+                write!(
+                    f,
+                    "evaluation points at indices {first} and {second} are equal"
+                )
+            }
+            Self::TooFewPoints { required, actual } => {
+                write!(
+                    f,
+                    "expected at least {required} evaluation points, received {actual}"
+                )
+            }
+        }
+    }
+}
+
+impl core::error::Error for UnivariateEvaluationError {}
+
+/// A univariate polynomial stored as evaluations on an ordered domain.
+///
+/// For `n` distinct points, this represents the unique polynomial with at most
+/// `n` normalized monomial coefficients that agrees with all the evaluations.
+/// Empty points and evaluations represent the zero polynomial.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UnivariateEvaluationPolynomial<F: Field> {
+    points: Vec<F>,
+    evaluations: Vec<F>,
+}
+
+impl<F: Field> UnivariateEvaluationPolynomial<F> {
+    /// Takes ownership of distinct points and their corresponding evaluations.
+    ///
+    /// Preserves the supplied order. Returns an error for unequal lengths or
+    /// a repeated point. Validates distinctness by pairwise comparison.
+    pub fn from_evaluations(
+        points: Vec<F>,
+        evaluations: Vec<F>,
+    ) -> Result<Self, UnivariateEvaluationError> {
+        if points.len() != evaluations.len() {
+            return Err(UnivariateEvaluationError::LengthMismatch {
+                points: points.len(),
+                evaluations: evaluations.len(),
+            });
+        }
+        check_distinct_points(&points)?;
+        Ok(Self {
+            points,
+            evaluations,
+        })
+    }
+
+    /// Borrows the distinct domain points in the supplied order.
+    pub fn points(&self) -> &[F] {
+        &self.points
+    }
+
+    /// Borrows the evaluations in domain order.
+    pub fn evaluations(&self) -> &[F] {
+        &self.evaluations
+    }
+
+    /// Interpolates in quadratic time and returns normalized monomial coefficients.
+    ///
+    /// Uses Newton divided differences and then expands the Newton basis in
+    /// place. Reuses the evaluation vector with constant additional scratch.
+    pub fn into_coefficients(self) -> UnivariateCoefficientPolynomial<F> {
+        let Self {
+            points,
+            evaluations: mut coefficients,
+        } = self;
+        divided_differences(&points, &mut coefficients);
+
+        // Expand each nested Newton factor (X - points[i]) from the inside out.
+        for i in (0..points.len().saturating_sub(1)).rev() {
+            for j in i..coefficients.len() - 1 {
+                let higher = coefficients[j + 1];
+                coefficients[j] -= points[i] * higher;
+            }
+        }
+        UnivariateCoefficientPolynomial::from_coefficients(coefficients)
+    }
+
+    fn newton_coefficients(&self) -> Vec<F> {
+        let mut coefficients = self.evaluations.clone();
+        divided_differences(&self.points, &mut coefficients);
+        coefficients
+    }
+}
+
+impl<F: Field> UnivariatePoly<F> for UnivariateEvaluationPolynomial<F> {
+    /// Computes divided differences in quadratic time using one scratch vector.
+    fn degree(&self) -> Option<usize> {
+        // The Newton basis element at index i is monic of degree i.
+        self.newton_coefficients()
+            .iter()
+            .rposition(|coefficient| !coefficient.is_zero())
+    }
+
+    /// Looks up a domain point or interpolates using one scratch vector.
+    fn evaluate(&self, point: F) -> F {
+        if let Some(index) = self.points.iter().position(|&node| node == point) {
+            return self.evaluations[index];
+        }
+
+        self.newton_coefficients()
+            .iter()
+            .zip(&self.points)
+            .rfold(F::ZERO, |value, (&coefficient, &node)| {
+                value * (point - node) + coefficient
+            })
+    }
+
+    /// Interpolates over the base field using one scratch vector, then evaluates
+    /// the Newton form over the extension field.
+    fn evaluate_ext<E: ExtensionField<F>>(&self, point: E) -> E {
+        self.newton_coefficients()
+            .iter()
+            .zip(&self.points)
+            .rfold(E::ZERO, |value, (&coefficient, &node)| {
+                (value * point.add_base(-node)).add_base(coefficient)
+            })
+    }
+}
+
+fn check_distinct_points<F: Field>(points: &[F]) -> Result<(), UnivariateEvaluationError> {
+    for (second, point) in points.iter().enumerate() {
+        if let Some(first) = points[..second].iter().position(|earlier| earlier == point) {
+            return Err(UnivariateEvaluationError::DuplicatePoint { first, second });
+        }
+    }
+    Ok(())
+}
+
+fn divided_differences<F: Field>(points: &[F], values: &mut [F]) {
+    // TODO: Accelerate interpolation on structured domains or with fast
+    // multipoint algorithms for arbitrary points.
+    for order in 1..values.len() {
+        for end in (order..values.len()).rev() {
+            values[end] = (values[end] - values[end - 1]) / (points[end] - points[end - order]);
+        }
     }
 }

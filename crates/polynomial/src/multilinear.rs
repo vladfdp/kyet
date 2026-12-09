@@ -49,6 +49,64 @@ pub trait MultilinearPoly<F: Field> {
     fn evaluate_ext<E: ExtensionField<F>>(&self, point: &[E]) -> Result<E, PointDimensionError>;
 }
 
+/// A multilinear polynomial stored as dense squarefree monomial coefficients.
+///
+/// A polynomial in `n` variables stores exactly `2^n` coefficients. Index `i`
+/// represents the product of the variables whose bits are set in `i`, with
+/// variable zero in the least-significant bit. Index zero is the constant
+/// coefficient. A zero-variable polynomial stores a single coefficient.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MultilinearCoefficientPolynomial<F: Field> {
+    coefficients: Vec<F>,
+}
+
+impl<F: Field> MultilinearCoefficientPolynomial<F> {
+    /// Takes ownership of a nonempty power-of-two-length coefficient vector.
+    ///
+    /// Returns `None` if the length is invalid. All coefficients are retained
+    /// because the table length determines the number of variables.
+    pub fn from_coefficients(coefficients: Vec<F>) -> Option<Self> {
+        coefficients
+            .len()
+            .is_power_of_two()
+            .then_some(Self { coefficients })
+    }
+
+    /// Borrows the coefficients in monomial mask order.
+    pub fn coefficients(&self) -> &[F] {
+        &self.coefficients
+    }
+
+    /// Converts monomial coefficients to Boolean-hypercube evaluations.
+    ///
+    /// Sums coefficients over subsets of each evaluation index using the
+    /// subset zeta transform. Uses `O(n * 2^n)` additions and reuses the
+    /// coefficient vector with constant additional scratch.
+    pub fn into_evaluations(self) -> MultilinearEvaluationPolynomial<F> {
+        let mut evaluations = self.coefficients;
+        transform_subsets(&mut evaluations, |with, without| with + without);
+        MultilinearEvaluationPolynomial { evaluations }
+    }
+}
+
+impl<F: Field> MultilinearPoly<F> for MultilinearCoefficientPolynomial<F> {
+    fn num_vars(&self) -> usize {
+        self.coefficients.len().ilog2() as usize
+    }
+
+    /// Uses recursive Horner evaluation with `O(n)` stack space and no heap scratch.
+    fn evaluate(&self, point: &[F]) -> Result<F, PointDimensionError> {
+        PointDimensionError::check(self.num_vars(), point.len())?;
+        Ok(evaluate_monomials(&self.coefficients, point, |value| value))
+    }
+
+    /// Uses recursive Horner evaluation with `O(n)` stack space and no heap scratch.
+    fn evaluate_ext<E: ExtensionField<F>>(&self, point: &[E]) -> Result<E, PointDimensionError> {
+        PointDimensionError::check(self.num_vars(), point.len())?;
+        Ok(evaluate_monomials(&self.coefficients, point, E::embed))
+    }
+}
+
 /// A multilinear polynomial stored as a dense table of Boolean-hypercube evaluations.
 ///
 /// A polynomial in `n` variables stores exactly `2^n` values. Variable `i` is
@@ -73,6 +131,16 @@ impl<F: Field> MultilinearEvaluationPolynomial<F> {
     /// Borrows the evaluations in hypercube index order.
     pub fn evaluations(&self) -> &[F] {
         &self.evaluations
+    }
+
+    /// Converts Boolean-hypercube evaluations to monomial coefficients.
+    ///
+    /// Uses subset Möbius inversion in `O(n * 2^n)` subtractions and reuses
+    /// the evaluation vector with constant additional scratch.
+    pub fn into_coefficients(self) -> MultilinearCoefficientPolynomial<F> {
+        let mut coefficients = self.evaluations;
+        transform_subsets(&mut coefficients, |with, without| with - without);
+        MultilinearCoefficientPolynomial { coefficients }
     }
 
     /// Returns the polynomial obtained by setting `x_0` to `challenge`.
@@ -153,9 +221,6 @@ impl<F: Field> MultilinearEvaluationPolynomial<F> {
         }
         self.evaluations[0]
     }
-
-    // TODO: Add conversion to and from monomial coefficients after a consumer
-    // establishes the required storage and scratch-space interfaces.
 }
 
 impl<F: Field> MultilinearPoly<F> for MultilinearEvaluationPolynomial<F> {
@@ -194,4 +259,33 @@ impl<F: Field> MultilinearPoly<F> for MultilinearEvaluationPolynomial<F> {
 
 fn bind_pair<F: Field>(a: F, b: F, challenge: F) -> F {
     a + challenge * (b - a)
+}
+
+fn evaluate_monomials<F: Field, E: Field>(
+    coefficients: &[F],
+    point: &[E],
+    embed: impl Fn(F) -> E + Copy,
+) -> E {
+    let Some((&last, remaining)) = point.split_last() else {
+        return embed(coefficients[0]);
+    };
+
+    // The halves differ in the bit for x_{n-1}. Their local indices retain
+    // the same lower bits and therefore use the same remaining coordinates.
+    let (without_last, with_last) = coefficients.split_at(coefficients.len() / 2);
+    evaluate_monomials(without_last, remaining, embed)
+        + last * evaluate_monomials(with_last, remaining, embed)
+}
+
+fn transform_subsets<F: Field>(table: &mut [F], combine: impl Fn(F, F) -> F) {
+    // TODO: Vectorize or parallelize the independent pairs within each bit pass.
+    for bit in 0..table.len().ilog2() {
+        let half = 1 << bit;
+        for block in table.chunks_exact_mut(2 * half) {
+            let (without, with) = block.split_at_mut(half);
+            for (&lower, upper) in without.iter().zip(with) {
+                *upper = combine(*upper, lower);
+            }
+        }
+    }
 }
