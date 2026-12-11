@@ -275,14 +275,12 @@ fn product_sumcheck_round(
     let mut at_zero = Binary64::ZERO;
     let mut at_one = Binary64::ZERO;
     let mut quadratic = Binary64::ZERO;
-    for (a, b) in left
-        .evaluations()
-        .chunks_exact(2)
-        .zip(right.evaluations().chunks_exact(2))
-    {
-        at_zero += a[0] * b[0];
-        at_one += a[1] * b[1];
-        quadratic += (a[1] - a[0]) * (b[1] - b[0]);
+    let (left_pairs, _) = left.evaluations().as_chunks::<2>();
+    let (right_pairs, _) = right.evaluations().as_chunks::<2>();
+    for (&[a0, a1], &[b0, b1]) in left_pairs.iter().zip(right_pairs) {
+        at_zero += a0 * b0;
+        at_one += a1 * b1;
+        quadratic += (a1 - a0) * (b1 - b0);
     }
     let linear = at_one - at_zero - quadratic;
     let claim = (challenge.mul_base(quadratic).add_base(linear) * challenge).add_base(at_zero);

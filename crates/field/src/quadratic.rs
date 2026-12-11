@@ -122,5 +122,7 @@ quadratic_field!(
     /// A quadratic extension of [`Binary64`] with `2^128` elements.
     /// The defining polynomial is `Y^2 + x*Y + 1`, where `x` is the
     /// residue of `X` in the base field. The basis is `[1, Y]`.
-    Quadratic128, Binary64, Binary64::X
+    Quadratic128,
+    Binary64,
+    Binary64::X
 );

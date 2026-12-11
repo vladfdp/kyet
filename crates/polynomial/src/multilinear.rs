@@ -205,11 +205,8 @@ impl<F: Field> MultilinearEvaluationPolynomial<F> {
         }
 
         // The table length is a power of two and is at least two here.
-        let evaluations = self
-            .evaluations
-            .chunks_exact(2)
-            .map(|pair| bind(pair[0], pair[1]))
-            .collect();
+        let (pairs, _) = self.evaluations.as_chunks::<2>();
+        let evaluations = pairs.iter().map(|&[a, b]| bind(a, b)).collect();
         Some(MultilinearEvaluationPolynomial { evaluations })
     }
 
