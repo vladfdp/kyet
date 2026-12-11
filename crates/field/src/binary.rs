@@ -1,6 +1,9 @@
 use core::ops::{Add, Mul};
 
-use crate::{BinaryField, Field, arithmetic::mul_mod};
+use crate::{
+    BinaryField, Field,
+    arithmetic::{mul_binary64, mul_direct128},
+};
 
 /// Implements the operators shared by fields of characteristic two.
 macro_rules! impl_binary_ops {
@@ -117,7 +120,6 @@ impl_binary_ops!(F2);
 pub struct Binary64(u64);
 
 impl Binary64 {
-    const MODULUS_LOW: u128 = 0x1b;
     pub(crate) const X: Self = Self(0b10);
 
     /// Constructs an element from its coefficient word. Every word is valid.
@@ -158,8 +160,7 @@ impl Mul for Binary64 {
     type Output = Self;
 
     fn mul(self, rhs: Self) -> Self {
-        let product = mul_mod(self.0.into(), rhs.0.into(), u64::BITS, Self::MODULUS_LOW);
-        Self(product as u64)
+        Self(mul_binary64(self.0, rhs.0))
     }
 }
 
@@ -171,8 +172,6 @@ impl_binary_ops!(Binary64);
 pub struct Direct128(u128);
 
 impl Direct128 {
-    const MODULUS_LOW: u128 = 0x87;
-
     /// Constructs an element from its coefficient word. Every word is valid.
     pub const fn from_bits(bits: u128) -> Option<Self> {
         Some(Self(bits))
@@ -211,7 +210,7 @@ impl Mul for Direct128 {
     type Output = Self;
 
     fn mul(self, rhs: Self) -> Self {
-        Self(mul_mod(self.0, rhs.0, u128::BITS, Self::MODULUS_LOW))
+        Self(mul_direct128(self.0, rhs.0))
     }
 }
 

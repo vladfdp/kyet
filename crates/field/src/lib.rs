@@ -1,10 +1,12 @@
 //! Scalar field contracts and representations for kyet.
 //!
-//! The binary fields use portable, variable-time reference arithmetic.
+//! The binary fields provide portable, variable-time arithmetic. On Apple
+//! Silicon builds with `aes` and `neon`, `Binary64` and `Direct128` use PMULL
+//! for carryless multiplication.
 //! Coordinate access uses each type's documented basis.
 
 #![no_std]
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 mod arithmetic;
 mod binary;

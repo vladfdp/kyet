@@ -103,6 +103,13 @@ fn direct_fields_match_polynomial_reduction_vectors() {
     assert_eq!(b64(1 << 63) * b64(2), b64(0x1b));
     assert_eq!(d128(1 << 127) * d128(2), d128(0x87));
 
+    // The highest possible product degree forces the second reduction fold.
+    assert_eq!(b64(1 << 63).square(), b64(0xc000_0000_0000_005a));
+    assert_eq!(
+        d128(1 << 127).square(),
+        d128(0xc000_0000_0000_0000_0000_0000_0000_1067),
+    );
+
     // The full-width vectors were computed by forming the full binary
     // polynomial product and then reducing it by polynomial long division.
     let a64 = b64(0xffee_ddcc_bbaa_9988);
