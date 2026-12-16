@@ -1,5 +1,28 @@
 //! Representation-level binary polynomial arithmetic.
 
+/// Polynomial multiplication for compile-time basis construction. The low
+/// terms of the monic degree-N modulus are supplied in `reduction`.
+pub(crate) const fn mul_for_basis<const N: usize>(
+    mut a: u128,
+    mut b: u128,
+    reduction: u128,
+) -> u128 {
+    let mask = u128::MAX >> (128 - N);
+    let mut product = 0;
+    while b != 0 {
+        if b & 1 != 0 {
+            product ^= a;
+        }
+        let carry = a >> (N - 1);
+        a = (a << 1) & mask;
+        if carry != 0 {
+            a ^= reduction;
+        }
+        b >>= 1;
+    }
+    product
+}
+
 /// Forms the full carryless product of two 64-bit coefficient words using PMULL.
 #[cfg(all(
     target_arch = "aarch64",

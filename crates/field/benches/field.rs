@@ -8,7 +8,7 @@ use criterion::{
 };
 use gf256::gf::gf2p64;
 use ghash::{Block, GHash, universal_hash::UniversalHash};
-use kyet_field::{Binary64, Direct128, ExtensionField, Field};
+use kyet_field::{Binary64, Direct128, ExtensionField, Field, Quadratic128, Tower64, Tower128};
 
 use common::{Inputs, SEED, binary64, direct128, quadratic128, tower64, tower128};
 
@@ -121,6 +121,79 @@ fn mixed<B: Field, E: ExtensionField<B>>(
     });
 }
 
+fn conversions(c: &mut Criterion) {
+    fn pair<S: Field, T: Field>(
+        c: &mut Criterion,
+        name: &str,
+        sample: fn(&mut Inputs) -> S,
+        scan: impl Fn(S) -> T,
+        public: impl Fn(S) -> T,
+    ) {
+        let values = Inputs::new(SEED).table(65_536, sample);
+        assert!(values.iter().all(|&x| scan(x) == public(x)));
+        let mut group = common::flat_group(c, format!("field/convert/{name}"));
+        map(&mut group, "scan", &values, scan);
+        map(&mut group, "public", &values, public);
+    }
+
+    pair(
+        c,
+        "binary64-tower64",
+        binary64,
+        Binary64::to_tower,
+        Binary64::to_tower_public,
+    );
+    pair(
+        c,
+        "tower64-binary64",
+        tower64,
+        Tower64::to_binary,
+        Tower64::to_binary_public,
+    );
+    pair(
+        c,
+        "direct128-tower128",
+        direct128,
+        Direct128::to_tower,
+        Direct128::to_tower_public,
+    );
+    pair(
+        c,
+        "tower128-direct128",
+        tower128,
+        Tower128::to_direct,
+        Tower128::to_direct_public,
+    );
+    pair(
+        c,
+        "direct128-quadratic128",
+        direct128,
+        Direct128::to_quadratic,
+        Direct128::to_quadratic_public,
+    );
+    pair(
+        c,
+        "quadratic128-direct128",
+        quadratic128,
+        Quadratic128::to_direct,
+        Quadratic128::to_direct_public,
+    );
+    pair(
+        c,
+        "quadratic128-tower128",
+        quadratic128,
+        Quadratic128::to_tower,
+        Quadratic128::to_tower_public,
+    );
+    pair(
+        c,
+        "tower128-quadratic128",
+        tower128,
+        Tower128::to_quadratic,
+        Tower128::to_quadratic_public,
+    );
+}
+
 fn to_ghash(word: Direct128) -> [u8; 16] {
     word.to_bits().reverse_bits().to_be_bytes()
 }
@@ -171,6 +244,7 @@ fn benchmarks(c: &mut Criterion) {
     sample_field(c, "kyet-tower128", tower128);
     mixed(c, "binary64-quadratic128", binary64, quadratic128);
     mixed(c, "tower64-tower128", tower64, tower128);
+    conversions(c);
     compare_ghash(c);
 }
 

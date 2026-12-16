@@ -22,6 +22,7 @@ python3 benches/record.py --run workloads --filter '^workload/'
 | --- | --- | --- |
 | `field/{implementation}` | Add, multiply with reduction, square, and nonzero inverse on independent operands. `mul_chain` feeds each result into the next multiply. Covers Binary64, all three degree-128 representations, and gf256's degree-64 field. | Field operations |
 | `field/mixed` | Embedding, mixed multiplication, and embedding followed by ordinary multiplication for both degree-64 to degree-128 quadratic extensions. | Field operations |
+| `field/convert/{source}-{destination}` | All eight directions. Compare the default `scan` and input-indexed `public` methods on the same 65,536 values. | Converted elements |
 | `mle/{field}` | Borrowed and in-place folds, table cloning, and full MLE evaluation for Binary64, Direct128, Quadratic128, and Tower128. Sizes are 8, 12, and 16 variables. | Output entries for folds, input entries for clone and evaluation |
 | `mle/{base}-{extension}` | Borrowed folds and full evaluations for Binary64 to Quadratic128, Tower64 to Tower128, and F2 to Tower2. The first fold produces a table in the challenge field. Sizes are 8, 12, and 16 variables. | Output entries for folds, input entries for evaluation |
 | `mle/equality-quadratic128`, `mle/basis-binary64` | Equality at a point, equality over the cube, and both directions of the multilinear basis transform. | Coordinates for point equality, table entries for the rest |
@@ -43,6 +44,31 @@ Allocating APIs include their allocation and the output's destruction. The in-pl
 | Shared point, folding | `4N` base elements plus `N/2` extension elements at a time |
 | Shared point, weights | `4N` base elements plus `N` extension elements |
 | Product sumcheck round | `2N` base elements plus `N` extension elements across the two outputs |
+
+### Field conversions
+
+Each case reads a typed input slice in order and writes a preallocated output slice. The two slices together occupy 1 MiB at degree 64 and 2 MiB at degree 128. Setup checks both methods against each other on every input. Timing includes coordinate reads and reconstruction. The conversion methods themselves allocate nothing.
+
+The default 64-bit scan reads 512 bytes of columns. A 128-bit scan uses four 512-byte blocks, or three between the quadratic and tower bases. On Apple AArch64 with `aes` and `neon`, the tower-to-quadratic scan instead reuses the 64-bit inverse map twice and multiplies by two fixed constants with PMULL. Each public method uses a byte table of 16 KiB or 64 KiB, plus one row pointer per input byte. Use these methods only on public inputs.
+
+One short run on Apple M1 with Rust 1.100.1 and PMULL gave the following filtered medians in ns per element. These measure single-thread throughput with warm buffers.
+
+| Direction | Default | Public lookup |
+| --- | ---: | ---: |
+| Binary64 → Tower64 | 8.30 | 1.63 |
+| Tower64 → Binary64 | 8.71 | 1.74 |
+| Direct128 → Tower128 | 26.59 | 4.93 |
+| Tower128 → Direct128 | 28.36 | 5.04 |
+| Direct128 → Quadratic128 | 27.35 | 5.01 |
+| Quadratic128 → Direct128 | 27.24 | 5.17 |
+| Quadratic128 → Tower128 | 21.95 | 5.30 |
+| Tower128 → Quadratic128 | 20.49 | 5.16 |
+
+```sh
+python3 benches/record.py --run conversions --filter '^field/convert/' \
+  --warm-up-time 0.25 --measurement-time 0.6 --sample-size 20 --nresamples 10000
+python3 benches/report.py --run conversions
+```
 
 ### Cross-library comparisons
 

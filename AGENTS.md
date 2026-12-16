@@ -50,7 +50,7 @@ Specify each new field's modulus and irreducibility evidence, basis, coefficient
 
 - Expose the embedding and coordinate basis together. Provide decomposition and recomposition in that basis and support mixed multiplication where useful.
 - Derive each embedding from the chosen bases. Check whether integer zero-extension represents the embedding before using it. When multiple embedding paths exist, check that direct and composed maps agree.
-- Use explicit isomorphisms between representations of the same field. The generator images and conversion maps between the three degree-128 representations are open. Check that each map preserves zero, one, addition, multiplication, inversion, and any subfield embeddings used by consumers.
+- Use explicit isomorphisms between representations of the same field. The [basis construction](crates/field/src/conversions/basis.rs) fixes the Plonky3 tower roots and the compatible quadratic generator. Keep input-indexed `_public` conversions limited to public values. Check that each map preserves zero, one, addition, multiplication, inversion, and any subfield embeddings used by consumers.
 - Use binary linear algebra for basis maps. Check both the round trip and multiplicative compatibility when the map is meant to be a field isomorphism.
 
 ## Polynomial Operations
