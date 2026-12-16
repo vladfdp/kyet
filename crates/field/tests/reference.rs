@@ -1,5 +1,5 @@
 use kyet_field::{
-    Binary64, BinaryField, Direct128, ExtensionField, F2, Field, Quadratic128, QuadraticExtension,
+    Binary64, Binary128, BinaryField, ExtensionField, F2, Field, Quadratic128, QuadraticExtension,
     Tower2 as F4, Tower4, Tower8, Tower16, Tower32, Tower64, Tower128,
 };
 
@@ -91,7 +91,7 @@ fn packed_coordinates_treat_word_width_as_storage() {
         (zero64, all64)
     );
 
-    let all128 = Direct128::from_bits(u128::MAX).unwrap();
+    let all128 = Binary128::from_bits(u128::MAX).unwrap();
     assert_eq!(all128.to_bits(), u128::MAX);
 }
 
@@ -183,7 +183,7 @@ fn tower8_matches_schoolbook_multiplication() {
 
 #[test]
 fn tower_products_match_independent_polynomial_basis_vectors() {
-    // Computed by mapping the tower monomials to the direct polynomial
+    // Computed by mapping the tower monomials to the binary polynomial
     // basis, multiplying with long division and applying the inverse map.
     let a = Tower128::from_bits(0xb234_5678_9abc_def0_ffee_ddcc_bbaa_9988).unwrap();
     let b = Tower128::from_bits(0xfedc_ba98_7654_3210_8877_6655_4433_2211).unwrap();
@@ -197,18 +197,18 @@ fn tower_products_match_independent_polynomial_basis_vectors() {
 }
 
 #[test]
-fn direct_fields_match_polynomial_reduction_vectors() {
+fn binary_fields_match_polynomial_reduction_vectors() {
     let b64 = |bits| Binary64::from_bits(bits).unwrap();
-    let d128 = |bits| Direct128::from_bits(bits).unwrap();
+    let b128 = |bits| Binary128::from_bits(bits).unwrap();
 
     assert_eq!(b64(1 << 63) * b64(2), b64(0x1b));
-    assert_eq!(d128(1 << 127) * d128(2), d128(0x87));
+    assert_eq!(b128(1 << 127) * b128(2), b128(0x87));
 
     // The highest possible product degree forces the second reduction fold.
     assert_eq!(b64(1 << 63).square(), b64(0xc000_0000_0000_005a));
     assert_eq!(
-        d128(1 << 127).square(),
-        d128(0xc000_0000_0000_0000_0000_0000_0000_1067),
+        b128(1 << 127).square(),
+        b128(0xc000_0000_0000_0000_0000_0000_0000_1067),
     );
 
     // The full-width vectors were computed by forming the full binary
@@ -220,12 +220,12 @@ fn direct_fields_match_polynomial_reduction_vectors() {
     assert_eq!(product64 / rhs64, a64);
     assert_eq!(Binary64::ZERO.try_inverse(), None);
 
-    let a128 = d128(0xb234_5678_9abc_def0_ffee_ddcc_bbaa_9988);
-    let rhs128 = d128(0xfedc_ba98_7654_3210_8877_6655_4433_2211);
-    let product128 = d128(0x7d9b_f159_f462_0a8b_dbf0_bf17_1cac_faef);
+    let a128 = b128(0xb234_5678_9abc_def0_ffee_ddcc_bbaa_9988);
+    let rhs128 = b128(0xfedc_ba98_7654_3210_8877_6655_4433_2211);
+    let product128 = b128(0x7d9b_f159_f462_0a8b_dbf0_bf17_1cac_faef);
     assert_eq!(a128 * rhs128, product128);
     assert_eq!(product128 / rhs128, a128);
-    assert_eq!(Direct128::ZERO.try_inverse(), None);
+    assert_eq!(Binary128::ZERO.try_inverse(), None);
 }
 
 #[test]

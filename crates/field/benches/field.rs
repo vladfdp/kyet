@@ -8,9 +8,9 @@ use criterion::{
 };
 use gf256::gf::gf2p64;
 use ghash::{Block, GHash, universal_hash::UniversalHash};
-use kyet_field::{Binary64, Direct128, ExtensionField, Field, Quadratic128, Tower64, Tower128};
+use kyet_field::{Binary64, Binary128, ExtensionField, Field, Quadratic128, Tower64, Tower128};
 
-use common::{Inputs, SEED, binary64, direct128, quadratic128, tower64, tower128};
+use common::{Inputs, SEED, binary64, binary128, quadratic128, tower64, tower128};
 
 const BATCH: usize = 512;
 const INVERSE_BATCH: usize = 32;
@@ -152,31 +152,31 @@ fn conversions(c: &mut Criterion) {
     );
     pair(
         c,
-        "direct128-tower128",
-        direct128,
-        Direct128::to_tower,
-        Direct128::to_tower_public,
+        "binary128-tower128",
+        binary128,
+        Binary128::to_tower,
+        Binary128::to_tower_public,
     );
     pair(
         c,
-        "tower128-direct128",
+        "tower128-binary128",
         tower128,
-        Tower128::to_direct,
-        Tower128::to_direct_public,
+        Tower128::to_binary,
+        Tower128::to_binary_public,
     );
     pair(
         c,
-        "direct128-quadratic128",
-        direct128,
-        Direct128::to_quadratic,
-        Direct128::to_quadratic_public,
+        "binary128-quadratic128",
+        binary128,
+        Binary128::to_quadratic,
+        Binary128::to_quadratic_public,
     );
     pair(
         c,
-        "quadratic128-direct128",
+        "quadratic128-binary128",
         quadratic128,
-        Quadratic128::to_direct,
-        Quadratic128::to_direct_public,
+        Quadratic128::to_binary,
+        Quadratic128::to_binary_public,
     );
     pair(
         c,
@@ -194,17 +194,17 @@ fn conversions(c: &mut Criterion) {
     );
 }
 
-fn to_ghash(word: Direct128) -> [u8; 16] {
+fn to_ghash(word: Binary128) -> [u8; 16] {
     word.to_bits().reverse_bits().to_be_bytes()
 }
 
-fn from_ghash(block: &Block) -> Direct128 {
-    Direct128::from_bits(u128::from_be_bytes((*block).into()).reverse_bits()).unwrap()
+fn from_ghash(block: &Block) -> Binary128 {
+    Binary128::from_bits(u128::from_be_bytes((*block).into()).reverse_bits()).unwrap()
 }
 
 fn kyet_ghash(key: &Block, blocks: &[Block]) -> [u8; 16] {
     let key = from_ghash(key);
-    let hash = blocks.iter().fold(Direct128::ZERO, |state, block| {
+    let hash = blocks.iter().fold(Binary128::ZERO, |state, block| {
         (state + from_ghash(block)) * key
     });
     to_ghash(hash)
@@ -218,13 +218,13 @@ fn rustcrypto_ghash(key: &Block, blocks: &[Block]) -> [u8; 16] {
 
 fn compare_ghash(c: &mut Criterion) {
     let mut inputs = Inputs::new(SEED);
-    let key = Block::from(to_ghash(direct128(&mut inputs)));
+    let key = Block::from(to_ghash(binary128(&mut inputs)));
     let mut group = common::flat_group(c, "workload/ghash");
     for count in [1, 16, 256, 4096] {
-        let blocks = inputs.table(count, |rng| Block::from(to_ghash(direct128(rng))));
+        let blocks = inputs.table(count, |rng| Block::from(to_ghash(binary128(rng))));
         assert_eq!(kyet_ghash(&key, &blocks), rustcrypto_ghash(&key, &blocks));
         group.throughput(Throughput::Bytes((count * 16) as u64));
-        group.bench_function(criterion::BenchmarkId::new("kyet-direct128", count), |b| {
+        group.bench_function(criterion::BenchmarkId::new("kyet-binary128", count), |b| {
             b.iter(|| kyet_ghash(black_box(&key), black_box(&blocks)));
         });
         group.bench_function(
@@ -239,7 +239,7 @@ fn compare_ghash(c: &mut Criterion) {
 fn benchmarks(c: &mut Criterion) {
     sample_field(c, "kyet-binary64", binary64);
     compare_gf256(c);
-    sample_field(c, "kyet-direct128", direct128);
+    sample_field(c, "kyet-binary128", binary128);
     sample_field(c, "kyet-quadratic128", quadratic128);
     sample_field(c, "kyet-tower128", tower128);
     mixed(c, "binary64-quadratic128", binary64, quadratic128);

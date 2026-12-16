@@ -12,7 +12,7 @@ use kyet_polynomial::{
     UnivariateCoefficientPolynomial, UnivariatePoly, equality_hypercube, evaluate_equality,
 };
 
-use common::{Inputs, SEED, binary64, direct128, quadratic128, tower64, tower128};
+use common::{Inputs, SEED, binary64, binary128, quadratic128, tower64, tower128};
 
 const SIZES: [usize; 3] = [8, 12, 16];
 const COLUMNS: usize = 4;
@@ -320,7 +320,7 @@ fn sumcheck(c: &mut Criterion) {
 
 fn benchmarks(c: &mut Criterion) {
     same_field_mle(c, "binary64", binary64);
-    same_field_mle(c, "direct128", direct128);
+    same_field_mle(c, "binary128", binary128);
     same_field_mle(c, "quadratic128", quadratic128);
     same_field_mle(c, "tower128", tower128);
     mixed_mle(c, "binary64-quadratic128", binary64, quadratic128);

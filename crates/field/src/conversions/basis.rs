@@ -25,14 +25,16 @@ const ROOTS128: [u128; 7] = [
     0x9cfc_a256_33f9_993f_4e1f_5110_70b2_3e78,
 ];
 
-pub(super) const TOWER_TO_BINARY: [u128; 64] = tower(&ROOTS64, 0x1b);
-pub(super) const BINARY_TO_TOWER: [u128; 64] = inverse(TOWER_TO_BINARY);
-pub(super) const TOWER_TO_DIRECT: [u128; 128] = tower(&ROOTS128, 0x87);
-pub(super) const DIRECT_TO_TOWER: [u128; 128] = inverse(TOWER_TO_DIRECT);
+pub(super) const TOWER_TO_BINARY64: [u128; 64] = tower(&ROOTS64, 0x1b);
+pub(super) const BINARY64_TO_TOWER: [u128; 64] = inverse(TOWER_TO_BINARY64);
+pub(super) const TOWER_TO_BINARY128: [u128; 128] = tower(&ROOTS128, 0x87);
+pub(super) const BINARY128_TO_TOWER: [u128; 128] = inverse(TOWER_TO_BINARY128);
 pub(super) const QUADRATIC_TO_TOWER: [u128; 128] = quadratic_to_tower();
 pub(super) const TOWER_TO_QUADRATIC: [u128; 128] = inverse(QUADRATIC_TO_TOWER);
-pub(super) const QUADRATIC_TO_DIRECT: [u128; 128] = compose(&TOWER_TO_DIRECT, &QUADRATIC_TO_TOWER);
-pub(super) const DIRECT_TO_QUADRATIC: [u128; 128] = compose(&TOWER_TO_QUADRATIC, &DIRECT_TO_TOWER);
+pub(super) const QUADRATIC_TO_BINARY128: [u128; 128] =
+    compose(&TOWER_TO_BINARY128, &QUADRATIC_TO_TOWER);
+pub(super) const BINARY128_TO_QUADRATIC: [u128; 128] =
+    compose(&TOWER_TO_QUADRATIC, &BINARY128_TO_TOWER);
 
 const fn tower<const N: usize>(roots: &[u128], reduction: u128) -> [u128; N] {
     assert!(1 << roots.len() == N);
@@ -73,9 +75,9 @@ const fn quadratic_to_tower() -> [u128; 128] {
     let mut i = 0;
     while i < 64 {
         // a + b*Y maps to (P(a + A*b), P(B*b)) in tower coordinates.
-        columns[i] = BINARY_TO_TOWER[i];
-        let lo = apply(&BINARY_TO_TOWER, mul(A, 1 << i));
-        let hi = apply(&BINARY_TO_TOWER, mul(B, 1 << i));
+        columns[i] = BINARY64_TO_TOWER[i];
+        let lo = apply(&BINARY64_TO_TOWER, mul(A, 1 << i));
+        let hi = apply(&BINARY64_TO_TOWER, mul(B, 1 << i));
         columns[64 + i] = lo | (hi << 64);
         i += 1;
     }

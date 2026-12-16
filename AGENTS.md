@@ -29,20 +29,20 @@ Keep crate-local integration tests in `tests/` and reusable benchmarks in `bench
 
 ## Binary Fields and Representations
 
-The field crate implements `F2`, a direct degree-64 field, and three representations of the degree-128 field.
+The field crate implements `F2`, a degree-64 polynomial basis field, and three representations of the degree-128 field.
 
 | Representation | Construction |
 | --- | --- |
 | `Binary64` | `GF(2)[X]` modulo `X^64 + X^4 + X^3 + X + 1` |
-| `Direct128` | `GF(2)[X]` modulo `X^128 + X^7 + X^2 + X + 1` |
+| `Binary128` | `GF(2)[X]` modulo `X^128 + X^7 + X^2 + X + 1` |
 | `Quadratic128` | `Binary64[Y]` modulo `Y^2 + x*Y + 1`, where `x` is the residue of `X` |
 | `Tower128` | Seven successive quadratic extensions `z_i^2 + z_(i-1)*z_i + 1 = 0`, starting at `z_0 = 1` over `F2` |
 
-Direct words use bit `i` for the coefficient of `X^i`. Quadratic types list the constant coordinate first, followed by the linear coordinate. Tower fields pack these coordinates into one unsigned word, with the constant half low at every layer. `Tower2` and `Tower4` use the low two and four bits of a byte and require zero unused bits. These are native coordinate conventions. A canonical wire encoding remains open.
+`Binary64` and `Binary128` use bit `i` for the coefficient of `X^i`. Quadratic types list the constant coordinate first, followed by the linear coordinate. Tower fields pack these coordinates into one unsigned word, with the constant half low at every layer. `Tower2` and `Tower4` use the low two and four bits of a byte and require zero unused bits. These are native coordinate conventions. A canonical wire encoding remains open.
 
-The current reference arithmetic is portable and variable-time. Tests include independent reduction vectors and defining relations for every tower layer. The direct moduli and recursive tower follow CompPoly. The shallow quadratic follows leanVM. [CompPoly degree-64 irreducibility proof](https://github.com/Verified-zkEVM/CompPoly/blob/e28da34817c3775cfb935376acf5d416f555d64f/CompPoly/Fields/Binary/BF64/Basic.lean#L130) · [CompPoly degree-128 irreducibility proof](https://github.com/Verified-zkEVM/CompPoly/blob/e28da34817c3775cfb935376acf5d416f555d64f/CompPoly/Fields/Binary/BF128Ghash/Basic.lean#L128) · [CompPoly tower irreducibility proof](https://github.com/Verified-zkEVM/CompPoly/blob/e28da34817c3775cfb935376acf5d416f555d64f/CompPoly/Fields/Binary/Tower/Abstract/Core.lean#L531) · [leanVM field specification](https://github.com/leanEthereum/leanVM/blob/main/AGENTS.md)
+The current reference arithmetic is portable and variable-time. Tests include independent reduction vectors and defining relations for every tower layer. The polynomial basis moduli and recursive tower follow CompPoly. The shallow quadratic follows leanVM. [CompPoly degree-64 irreducibility proof](https://github.com/Verified-zkEVM/CompPoly/blob/e28da34817c3775cfb935376acf5d416f555d64f/CompPoly/Fields/Binary/BF64/Basic.lean#L130) · [CompPoly degree-128 irreducibility proof](https://github.com/Verified-zkEVM/CompPoly/blob/e28da34817c3775cfb935376acf5d416f555d64f/CompPoly/Fields/Binary/BF128Ghash/Basic.lean#L128) · [CompPoly tower irreducibility proof](https://github.com/Verified-zkEVM/CompPoly/blob/e28da34817c3775cfb935376acf5d416f555d64f/CompPoly/Fields/Binary/Tower/Abstract/Core.lean#L531) · [leanVM field specification](https://github.com/leanEthereum/leanVM/blob/main/AGENTS.md)
 
-Specify each new field's modulus and irreducibility evidence, basis, coefficient-to-bit mapping, and inversion behavior at zero. Specify limb order, byte order, and canonical encodings when introducing serialization. Compare direct polynomial and quadratic arithmetic on representative workloads, including mixed-field operations and conversion costs.
+Specify each new field's modulus and irreducibility evidence, basis, coefficient-to-bit mapping, and inversion behavior at zero. Specify limb order, byte order, and canonical encodings when introducing serialization. Compare polynomial basis and quadratic arithmetic on representative workloads, including mixed-field operations and conversion costs.
 
 ### Embeddings and Coordinate Maps
 
@@ -75,7 +75,7 @@ Add arithmetic, interpolation, and conversions between MLE representations when 
 
 Keep the CPU reference usable on its own. Separate scalar mathematics from execution scheduling. Bulk interfaces should make ownership, layout, scratch space, and synchronization visible. Account for the lifetime and peak size of input, output, and scratch buffers, including any simultaneous copies. When evaluating a streaming schedule, record its data access order, number of passes, bytes reread, and recomputation cost.
 
-Benchmark representative workloads before choosing an optimization. Record hardware, input sizes, fields, and layouts. Measure allocation and conversion costs alongside arithmetic. Compare direct and quadratic representations on operations that use both base and extension fields.
+Benchmark representative workloads before choosing an optimization. Record hardware, input sizes, fields, and layouts. Measure allocation and conversion costs alongside arithmetic. Compare `Binary128` and `Quadratic128` on operations that use both base and extension fields.
 
 Apple Silicon Metal is the first GPU direction. Candidate workloads include MLE binding, equality weights, basis conversion, and encoding. Select a workload based on CPU measurements. Compare the GPU output against the CPU reference and measure end-to-end costs across realistic batch sizes, including allocation, transfer, dispatch, synchronization, and bandwidth. Check support and cost for carryless multiplication and 64-bit operations on the target hardware before choosing a limb layout.
 

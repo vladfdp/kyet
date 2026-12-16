@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use criterion::{BenchmarkGroup, Criterion, SamplingMode, measurement::WallTime};
-use kyet_field::{Binary64, Direct128, Quadratic128, Tower64, Tower128};
+use kyet_field::{Binary64, Binary128, Quadratic128, Tower64, Tower128};
 
 pub const SEED: u64 = 0xffc7_451a_8e63_019b;
 
@@ -47,8 +47,8 @@ pub fn binary64(inputs: &mut Inputs) -> Binary64 {
     Binary64::from_bits(inputs.word()).unwrap()
 }
 
-pub fn direct128(inputs: &mut Inputs) -> Direct128 {
-    Direct128::from_bits(inputs.word128()).unwrap()
+pub fn binary128(inputs: &mut Inputs) -> Binary128 {
+    Binary128::from_bits(inputs.word128()).unwrap()
 }
 
 pub fn quadratic128(inputs: &mut Inputs) -> Quadratic128 {

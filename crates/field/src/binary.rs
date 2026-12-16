@@ -2,7 +2,7 @@ use core::ops::{Add, Mul};
 
 use crate::{
     BinaryField, Field,
-    arithmetic::{mul_binary64, mul_direct128},
+    arithmetic::{mul_binary64, mul_binary128},
 };
 
 /// Implements the operators shared by fields of characteristic two.
@@ -180,9 +180,9 @@ impl_binary_ops!(Binary64);
 /// The field with `2^128` elements defined by `X^128 + X^7 + X^2 + X + 1`.
 /// Bit `i` stores the coefficient of `X^i` in CompPoly's GHASH polynomial basis.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Direct128(u128);
+pub struct Binary128(u128);
 
-impl Direct128 {
+impl Binary128 {
     /// Constructs an element from its coefficient word. Every word is valid.
     pub const fn from_bits(bits: u128) -> Option<Self> {
         Some(Self(bits))
@@ -194,7 +194,7 @@ impl Direct128 {
     }
 }
 
-impl Field for Direct128 {
+impl Field for Binary128 {
     const ZERO: Self = Self(0);
     const ONE: Self = Self(1);
 
@@ -204,11 +204,11 @@ impl Field for Direct128 {
     }
 }
 
-impl BinaryField for Direct128 {
+impl BinaryField for Binary128 {
     const DEGREE: usize = 128;
 }
 
-impl Add for Direct128 {
+impl Add for Binary128 {
     type Output = Self;
 
     #[allow(clippy::suspicious_arithmetic_impl)]
@@ -217,12 +217,12 @@ impl Add for Direct128 {
     }
 }
 
-impl Mul for Direct128 {
+impl Mul for Binary128 {
     type Output = Self;
 
     fn mul(self, rhs: Self) -> Self {
-        Self(mul_direct128(self.0, rhs.0))
+        Self(mul_binary128(self.0, rhs.0))
     }
 }
 
-impl_binary_ops!(Direct128);
+impl_binary_ops!(Binary128);

@@ -84,7 +84,7 @@ pub(crate) fn mul_binary64(lhs: u64, rhs: u64) -> u64 {
 }
 
 /// Multiplies modulo `X^128 + X^7 + X^2 + X + 1`.
-pub(crate) fn mul_direct128(lhs: u128, rhs: u128) -> u128 {
+pub(crate) fn mul_binary128(lhs: u128, rhs: u128) -> u128 {
     let (a0, a1) = (lhs as u64, (lhs >> 64) as u64);
     let (b0, b1) = (rhs as u64, (rhs >> 64) as u64);
 

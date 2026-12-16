@@ -23,7 +23,7 @@ python3 benches/record.py --run workloads --filter '^workload/'
 | `field/{implementation}` | Add, multiply with reduction, square, and nonzero inverse on independent operands. `mul_chain` feeds each result into the next multiply. Covers Binary64, all three degree-128 representations, and gf256's degree-64 field. | Field operations |
 | `field/mixed` | Embedding, mixed multiplication, and embedding followed by ordinary multiplication for both degree-64 to degree-128 quadratic extensions. | Field operations |
 | `field/convert/{source}-{destination}` | All eight directions. Compare the default `scan` and input-indexed `public` methods on the same 65,536 values. | Converted elements |
-| `mle/{field}` | Borrowed and in-place folds, table cloning, and full MLE evaluation for Binary64, Direct128, Quadratic128, and Tower128. Sizes are 8, 12, and 16 variables. | Output entries for folds, input entries for clone and evaluation |
+| `mle/{field}` | Borrowed and in-place folds, table cloning, and full MLE evaluation for Binary64, Binary128, Quadratic128, and Tower128. Sizes are 8, 12, and 16 variables. | Output entries for folds, input entries for clone and evaluation |
 | `mle/{base}-{extension}` | Borrowed folds and full evaluations for Binary64 to Quadratic128, Tower64 to Tower128, and F2 to Tower2. The first fold produces a table in the challenge field. Sizes are 8, 12, and 16 variables. | Output entries for folds, input entries for evaluation |
 | `mle/equality-quadratic128`, `mle/basis-binary64` | Equality at a point, equality over the cube, and both directions of the multilinear basis transform. | Coordinates for point equality, table entries for the rest |
 | `univariate/horner` | Horner evaluation with 16, 256, or 4,096 Binary64 coefficients at a base or extension point. | Input coefficients |
@@ -57,10 +57,10 @@ One short run on Apple M1 with Rust 1.100.1 and PMULL gave the following filtere
 | --- | ---: | ---: |
 | Binary64 → Tower64 | 8.30 | 1.63 |
 | Tower64 → Binary64 | 8.71 | 1.74 |
-| Direct128 → Tower128 | 26.59 | 4.93 |
-| Tower128 → Direct128 | 28.36 | 5.04 |
-| Direct128 → Quadratic128 | 27.35 | 5.01 |
-| Quadratic128 → Direct128 | 27.24 | 5.17 |
+| Binary128 → Tower128 | 26.59 | 4.93 |
+| Tower128 → Binary128 | 28.36 | 5.04 |
+| Binary128 → Quadratic128 | 27.35 | 5.01 |
+| Quadratic128 → Binary128 | 27.24 | 5.17 |
 | Quadratic128 → Tower128 | 21.95 | 5.30 |
 | Tower128 → Quadratic128 | 20.49 | 5.16 |
 
@@ -73,7 +73,7 @@ python3 benches/report.py --run conversions
 ### Cross-library comparisons
 
 - **gf256 0.3.1** uses the same polynomial and word basis as Binary64. Both consume identical operands. The benchmark checks addition, multiplication, squaring and inversion before timing. Each uses its native inverse API and gf256 squares via multiplication. [gf256 modulus and type](https://docs.rs/gf256/0.3.1/src/gf256/gf.rs.html)
-- **RustCrypto GHASH 0.6.0** uses the same field polynomial as Direct128. The kyet side accounts for GHASH's bit order at the byte boundary. The comparison includes RustCrypto's CPU dispatch and parallel block processing where available. [RustCrypto GHASH](https://docs.rs/ghash/0.6.0/ghash/) · [POLYVAL backend documentation](https://docs.rs/polyval/0.7.3/polyval/)
+- **RustCrypto GHASH 0.6.0** uses the same field polynomial as Binary128. The kyet side accounts for GHASH's bit order at the byte boundary. The comparison includes RustCrypto's CPU dispatch and parallel block processing where available. [RustCrypto GHASH](https://docs.rs/ghash/0.6.0/ghash/) · [POLYVAL backend documentation](https://docs.rs/polyval/0.7.3/polyval/)
 - **arkworks 0.5.0** uses the same cube order and 64-bit scalar storage. Its Goldilocks prime field has different arithmetic from Binary64. Read this as a comparison of public dense-MLE evaluation workflows. A nontrivial Boolean vertex checks that the table order agrees. In this version arkworks starts the fold with a full-length copy of the input. [arkworks dense MLE source, 7ad88c4](https://github.com/arkworks-rs/algebra/blob/7ad88c46e859a94ab8e0b19fd8a217c3dc472f1c/poly/src/evaluations/multivariate/multilinear/dense.rs)
 
 ## Stable comparisons across revisions
@@ -97,26 +97,26 @@ The TSV includes the median per iteration, the median after removing severe outl
 
 ### Portable shift-and-XOR reduction
 
-`Binary64` and `Direct128` form the carryless product in portable Rust and reduce it using shifts and XORs for their respective moduli. The high half folds into the low half, and any overflow folds once more. This uses the reduction identity discussed in Plonky3 for both moduli. [Plonky3 degree 64, merged at `4035852`](https://github.com/Plonky3/Plonky3/pull/2322) · [Plonky3 degree 128, issue #2327](https://github.com/Plonky3/Plonky3/issues/2327)
+`Binary64` and `Binary128` form the carryless product in portable Rust and reduce it using shifts and XORs for their respective moduli. The high half folds into the low half, and any overflow folds once more. This uses the reduction identity discussed in Plonky3 for both moduli. [Plonky3 degree 64, merged at `4035852`](https://github.com/Plonky3/Plonky3/pull/2322) · [Plonky3 degree 128, issue #2327](https://github.com/Plonky3/Plonky3/issues/2327)
 
-On an Apple M1 with Rust 1.92.0 and the default bench profile, the existing batches of 512 field multiplications gave these filtered medians in ns per product. The baseline was `f3b5de3` with reduction at each multiplier bit. Both runs used the filter `^field/kyet-(binary64|direct128)/(mul|mul_chain)$` and the default measurement settings.
+On an Apple M1 with Rust 1.92.0 and the default bench profile, the existing batches of 512 field multiplications gave these filtered medians in ns per product. The baseline was `f3b5de3` with reduction at each multiplier bit. Both runs used the default measurement settings. The current filter for those cases is `^field/kyet-(binary64|binary128)/(mul|mul_chain)$`.
 
 | Field | Workload | Before | After | Speedup |
 | --- | --- | ---: | ---: | ---: |
 | `Binary64` | Independent products | 73.64 | 21.66 | 3.40× |
 | `Binary64` | Dependent chain | 73.95 | 23.15 | 3.19× |
-| `Direct128` | Independent products | 163.55 | 64.38 | 2.54× |
-| `Direct128` | Dependent chain | 162.71 | 64.44 | 2.53× |
+| `Binary128` | Independent products | 163.55 | 64.38 | 2.54× |
+| `Binary128` | Dependent chain | 162.71 | 64.44 | 2.53× |
 
 ### Apple Silicon PMULL
 
-On Apple AArch64 targets with `aes` and `neon` enabled, `Binary64` and `Direct128` use `vmull_p64` for the carryless products and share the portable shift-and-XOR reducers. The portable build on the same host disables `aes` to select the software carryless multiply. [Rust `vmull_p64` documentation](https://doc.rust-lang.org/stable/core/arch/aarch64/fn.vmull_p64.html)
+On Apple AArch64 targets with `aes` and `neon` enabled, `Binary64` and `Binary128` use `vmull_p64` for the carryless products and share the portable shift-and-XOR reducers. The portable build on the same host disables `aes` to select the software carryless multiply. [Rust `vmull_p64` documentation](https://doc.rust-lang.org/stable/core/arch/aarch64/fn.vmull_p64.html)
 
 ```sh
-python3 benches/record.py --run direct-mul-pmull --filter '^field/kyet-(binary64|direct128)/(mul|mul_chain)$'
-RUSTFLAGS='-C target-feature=-aes' python3 benches/record.py --run direct-mul-portable-apple --filter '^field/kyet-(binary64|direct128)/(mul|mul_chain)$'
-python3 benches/report.py --run direct-mul-pmull
-python3 benches/report.py --run direct-mul-portable-apple
+python3 benches/record.py --run binary-mul-pmull --filter '^field/kyet-(binary64|binary128)/(mul|mul_chain)$'
+RUSTFLAGS='-C target-feature=-aes' python3 benches/record.py --run binary-mul-portable-apple --filter '^field/kyet-(binary64|binary128)/(mul|mul_chain)$'
+python3 benches/report.py --run binary-mul-pmull
+python3 benches/report.py --run binary-mul-portable-apple
 ```
 
 Filtered medians on an Apple M1 with Rust 1.92.0, in ns per product. Both builds used the same seeded batches of 512 products and the default measurement settings.
@@ -125,8 +125,8 @@ Filtered medians on an Apple M1 with Rust 1.92.0, in ns per product. Both builds
 | --- | --- | ---: | ---: | ---: |
 | `Binary64` | Independent products | 22.08 | 1.26 | 17.49× |
 | `Binary64` | Dependent chain | 23.59 | 7.67 | 3.08× |
-| `Direct128` | Independent products | 65.49 | 2.39 | 27.42× |
-| `Direct128` | Dependent chain | 65.47 | 8.40 | 7.79× |
+| `Binary128` | Independent products | 65.49 | 2.39 | 27.42× |
+| `Binary128` | Dependent chain | 65.47 | 8.40 | 7.79× |
 
 ### MLE folds and full evaluation with PMULL
 
@@ -138,8 +138,8 @@ A single fold produces 32,768 entries. The borrowed and mixed-field fold timings
 | --- | ---: | ---: | ---: |
 | `Binary64`, borrowed | 715.0 | 47.4 | 15.08× |
 | `Binary64`, in place | 726.0 | 52.4 | 13.86× |
-| `Direct128`, borrowed | 2,132.4 | 94.5 | 22.58× |
-| `Direct128`, in place | 2,122.5 | 91.2 | 23.28× |
+| `Binary128`, borrowed | 2,132.4 | 94.5 | 22.58× |
+| `Binary128`, in place | 2,122.5 | 91.2 | 23.28× |
 | `Binary64` → `Quadratic128` | 1,387.8 | 51.2 | 27.09× |
 
 Full evaluation includes scratch allocation and all 16 folds. The mixed evaluation folds the `Binary64` table at the first challenge, then performs the remaining 15 folds in `Quadratic128`.
@@ -147,15 +147,15 @@ Full evaluation includes scratch allocation and all 16 folds. The mixed evaluati
 | Full evaluation | Portable (ms) | PMULL (ms) | Speedup |
 | --- | ---: | ---: | ---: |
 | `Binary64` | 1.4387 | 0.0998 | 14.42× |
-| `Direct128` | 4.2513 | 0.1972 | 21.55× |
+| `Binary128` | 4.2513 | 0.1972 | 21.55× |
 | `Binary64` → `Quadratic128` | 4.2053 | 0.2102 | 20.00× |
 
 Run these commands from the workspace root on Apple Silicon. They use a fresh directory for each set of recordings. Divide the portable report's `filtered_ns` by the PMULL report's `filtered_ns` for the same case to get the speedup.
 
 ```sh
 mle_run_root=$(mktemp -d "${TMPDIR:-/tmp}/kyet-mle-runs.XXXXXX")
-mle_fold_filter='^mle/((binary64|direct128)/fold_(borrowed|in_place)|binary64-quadratic128/fold_ext)/16$'
-mle_eval_filter='^mle/((binary64|direct128)/evaluate|binary64-quadratic128/evaluate_ext)/16$'
+mle_fold_filter='^mle/((binary64|binary128)/fold_(borrowed|in_place)|binary64-quadratic128/fold_ext)/16$'
+mle_eval_filter='^mle/((binary64|binary128)/evaluate|binary64-quadratic128/evaluate_ext)/16$'
 
 (
   unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
