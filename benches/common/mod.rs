@@ -1,10 +1,7 @@
 use std::time::Duration;
 
 use criterion::{BenchmarkGroup, Criterion, SamplingMode, measurement::WallTime};
-use kyet_field::{
-    Binary64, Direct128, F2, Quadratic128, Tower2, Tower4, Tower8, Tower16, Tower32, Tower64,
-    Tower128,
-};
+use kyet_field::{Binary64, Direct128, Quadratic128, Tower64, Tower128};
 
 pub const SEED: u64 = 0xffc7_451a_8e63_019b;
 
@@ -59,25 +56,9 @@ pub fn quadratic128(inputs: &mut Inputs) -> Quadratic128 {
 }
 
 pub fn tower64(inputs: &mut Inputs) -> Tower64 {
-    fn tower2(bits: u64) -> Tower2 {
-        Tower2::new(F2::from(bits & 1 != 0), F2::from(bits & 2 != 0))
-    }
-    fn tower4(bits: u64) -> Tower4 {
-        Tower4::new(tower2(bits), tower2(bits >> 2))
-    }
-    fn tower8(bits: u64) -> Tower8 {
-        Tower8::new(tower4(bits), tower4(bits >> 4))
-    }
-    fn tower16(bits: u64) -> Tower16 {
-        Tower16::new(tower8(bits), tower8(bits >> 8))
-    }
-    fn tower32(bits: u64) -> Tower32 {
-        Tower32::new(tower16(bits), tower16(bits >> 16))
-    }
-    let bits = inputs.word();
-    Tower64::new(tower32(bits), tower32(bits >> 32))
+    Tower64::from_bits(inputs.word()).unwrap()
 }
 
 pub fn tower128(inputs: &mut Inputs) -> Tower128 {
-    Tower128::new(tower64(inputs), tower64(inputs))
+    Tower128::from_bits(inputs.word128()).unwrap()
 }

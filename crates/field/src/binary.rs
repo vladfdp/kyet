@@ -67,6 +67,17 @@ pub(crate) use impl_binary_ops;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct F2(bool);
 
+impl F2 {
+    // The bottom tower layer splits and joins bits in const constructors.
+    pub(crate) const fn from_low_bits(bits: u8) -> Self {
+        Self(bits & 1 != 0)
+    }
+
+    pub(crate) const fn to_bits(self) -> u8 {
+        self.0 as u8
+    }
+}
+
 impl From<bool> for F2 {
     fn from(value: bool) -> Self {
         Self(value)

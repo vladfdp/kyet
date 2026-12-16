@@ -96,6 +96,107 @@ fn packed_coordinates_treat_word_width_as_storage() {
 }
 
 #[test]
+fn tower_storage_matches_the_backing_word() {
+    fn check<T, Word>() {
+        assert_eq!(size_of::<T>(), size_of::<Word>());
+        assert_eq!(align_of::<T>(), align_of::<Word>());
+    }
+
+    check::<F4, u8>();
+    check::<Tower4, u8>();
+    check::<Tower8, u8>();
+    check::<Tower16, u16>();
+    check::<Tower32, u32>();
+    check::<Tower64, u64>();
+    check::<Tower128, u128>();
+}
+
+#[test]
+fn tower_words_split_low_coordinate_first() {
+    for bits in 0..=u8::MAX {
+        assert_eq!(
+            F4::from_bits(bits).map(F4::to_bits),
+            (bits < 4).then_some(bits)
+        );
+        assert_eq!(
+            Tower4::from_bits(bits).map(Tower4::to_bits),
+            (bits < 16).then_some(bits)
+        );
+    }
+
+    // Follow every individual coefficient all the way down to the F2 leaves.
+    for bit in 0..128 {
+        let word = 1u128 << bit;
+        let value = Tower128::from_bits(word).unwrap();
+        assert_eq!(value.to_bits(), word);
+        macro_rules! descend {
+            ($value:expr, $field:ty, $half:literal) => {{
+                let (lo, hi) = $value.into_components();
+                assert_eq!(<$field>::new(lo, hi), $value);
+                assert_eq!(
+                    u128::from(<$field>::embed(lo).to_bits()),
+                    u128::from(lo.to_bits())
+                );
+                if bit & $half == 0 {
+                    assert!(hi.is_zero());
+                    lo
+                } else {
+                    assert!(lo.is_zero());
+                    hi
+                }
+            }};
+        }
+        let v64 = descend!(value, Tower128, 64);
+        let v32 = descend!(v64, Tower64, 32);
+        let v16 = descend!(v32, Tower32, 16);
+        let v8 = descend!(v16, Tower16, 8);
+        let v4 = descend!(v8, Tower8, 4);
+        let v2 = descend!(v4, Tower4, 2);
+        assert_eq!(
+            v2.into_components(),
+            (F2::from(bit & 1 == 0), F2::from(bit & 1 != 0))
+        );
+    }
+}
+
+#[test]
+fn tower8_matches_schoolbook_multiplication() {
+    let z2 = Tower4::new(F4::ZERO, F4::ONE);
+    for i in 0..=u8::MAX {
+        let a = Tower8::from_bits(i).unwrap();
+        let (a0, a1) = a.into_components();
+        assert_eq!((a0.to_bits(), a1.to_bits()), (i & 15, i >> 4));
+        assert_eq!(
+            a.try_inverse().map(|inv| a * inv),
+            (i != 0).then_some(Tower8::ONE)
+        );
+        for j in 0..=u8::MAX {
+            let b = Tower8::from_bits(j).unwrap();
+            let (b0, b1) = b.into_components();
+            let hi = a1 * b1;
+            let product = Tower8::new(a0 * b0 + hi, a0 * b1 + a1 * b0 + hi * z2);
+            assert_eq!(a * b, product);
+            assert_eq!((a + b).to_bits(), i ^ j);
+        }
+    }
+}
+
+#[test]
+fn tower_products_match_independent_polynomial_basis_vectors() {
+    // Computed by mapping the tower monomials to the direct polynomial
+    // basis, multiplying with long division and applying the inverse map.
+    let a = Tower128::from_bits(0xb234_5678_9abc_def0_ffee_ddcc_bbaa_9988).unwrap();
+    let b = Tower128::from_bits(0xfedc_ba98_7654_3210_8877_6655_4433_2211).unwrap();
+    let (a0, a1) = a.into_components();
+    let b0 = b.into_components().0;
+    assert_eq!((a0 * b0).to_bits(), 0xe880_4873_155b_d990);
+    assert_eq!((a * b).to_bits(), 0x59b4_8da4_2de9_4e1c_a379_5d4e_1253_d52f);
+    assert_eq!(a.mul_base(b0), Tower128::new(a0 * b0, a1 * b0));
+    assert_eq!(a.mul_base(b0), a * Tower128::embed(b0));
+    assert_eq!((a * b) / b, a);
+}
+
+#[test]
 fn direct_fields_match_polynomial_reduction_vectors() {
     let b64 = |bits| Binary64::from_bits(bits).unwrap();
     let d128 = |bits| Direct128::from_bits(bits).unwrap();

@@ -1,27 +1,11 @@
 use crate::{Binary64, BinaryField, ExtensionField, Field, QuadraticExtension};
 
-/// Defines a concrete quadratic field with the relation `X^2 = linear*X + 1`.
-macro_rules! quadratic_field {
-    ($(#[$doc:meta])* $name:ident, $base:ident, $linear:expr) => {
-        $(#[$doc])*
-        #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-        pub struct $name {
-            c0: $base,
-            c1: $base,
-        }
-
+/// Shared arithmetic for a quadratic with `X^2 = linear*X + 1`.
+/// Each representation supplies addition, `new` and `into_components`.
+macro_rules! impl_quadratic_field {
+    ($name:ident, $base:ident, $linear:expr) => {
         impl $name {
             const LINEAR: $base = $linear;
-
-            /// Constructs the element `c0 + c1*X`.
-            pub const fn new(c0: $base, c1: $base) -> Self {
-                Self { c0, c1 }
-            }
-
-            /// Returns the constant and linear coordinates in that order.
-            pub const fn into_components(self) -> ($base, $base) {
-                (self.c0, self.c1)
-            }
         }
 
         impl Field for $name {
@@ -57,17 +41,18 @@ macro_rules! quadratic_field {
                 let [c0, c1] = output else {
                     return None;
                 };
-                *c0 = self.c0;
-                *c1 = self.c1;
+                (*c0, *c1) = self.into_components();
                 Some(())
             }
 
             fn add_base(self, scalar: $base) -> Self {
-                Self::new(self.c0 + scalar, self.c1)
+                let (a, b) = self.into_components();
+                Self::new(a + scalar, b)
             }
 
             fn mul_base(self, scalar: $base) -> Self {
-                Self::new(self.c0 * scalar, self.c1 * scalar)
+                let (a, b) = self.into_components();
+                Self::new(a * scalar, b * scalar)
             }
         }
 
@@ -82,20 +67,14 @@ macro_rules! quadratic_field {
 
             fn conjugate(self) -> Self {
                 // The second root is X + LINEAR in characteristic two.
-                Self::new(self.c0 + self.c1 * Self::LINEAR, self.c1)
+                let (a, b) = self.into_components();
+                Self::new(a + b * Self::LINEAR, b)
             }
 
             fn norm(self) -> $base {
                 // The linear terms cancel and X * (X + LINEAR) is one.
-                self.c0 * self.conjugate().c0 + self.c1.square()
-            }
-        }
-
-        impl core::ops::Add for $name {
-            type Output = Self;
-
-            fn add(self, rhs: Self) -> Self {
-                Self::new(self.c0 + rhs.c0, self.c1 + rhs.c1)
+                let (a, b) = self.into_components();
+                a * (a + b * Self::LINEAR) + b.square()
             }
         }
 
@@ -103,11 +82,15 @@ macro_rules! quadratic_field {
             type Output = Self;
 
             fn mul(self, rhs: Self) -> Self {
-                // Substitute X^2 = LINEAR*X + 1.
-                let degree_two = self.c1 * rhs.c1;
+                let (a, b) = self.into_components();
+                let (c, d) = rhs.into_components();
+                // X^2 = 1 + LINEAR*X. Reuse the constant term in the
+                // Karatsuba cross product: ad + bc = (a+b)(c+d) + (ac+bd).
+                let degree_two = b * d;
+                let constant = a * c + degree_two;
                 Self::new(
-                    self.c0 * rhs.c0 + degree_two,
-                    self.c0 * rhs.c1 + self.c1 * rhs.c0 + degree_two * Self::LINEAR,
+                    constant,
+                    (a + b) * (c + d) + constant + degree_two * Self::LINEAR,
                 )
             }
         }
@@ -116,13 +99,35 @@ macro_rules! quadratic_field {
     };
 }
 
-pub(crate) use quadratic_field;
+pub(crate) use impl_quadratic_field;
 
-quadratic_field!(
-    /// A quadratic extension of [`Binary64`] with `2^128` elements.
-    /// The defining polynomial is `Y^2 + x*Y + 1`, where `x` is the
-    /// residue of `X` in the base field. The basis is `[1, Y]`.
-    Quadratic128,
-    Binary64,
-    Binary64::X
-);
+/// A quadratic extension of [`Binary64`] with `2^128` elements.
+/// The defining polynomial is `Y^2 + x*Y + 1`, where `x` is the
+/// residue of `X` in the base field. The basis is `[1, Y]`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Quadratic128 {
+    c0: Binary64,
+    c1: Binary64,
+}
+
+impl Quadratic128 {
+    /// Constructs the element `c0 + c1*Y`.
+    pub const fn new(c0: Binary64, c1: Binary64) -> Self {
+        Self { c0, c1 }
+    }
+
+    /// Returns the constant and linear coordinates in that order.
+    pub const fn into_components(self) -> (Binary64, Binary64) {
+        (self.c0, self.c1)
+    }
+}
+
+impl core::ops::Add for Quadratic128 {
+    type Output = Self;
+
+    fn add(self, rhs: Self) -> Self {
+        Self::new(self.c0 + rhs.c0, self.c1 + rhs.c1)
+    }
+}
+
+impl_quadratic_field!(Quadratic128, Binary64, Binary64::X);
