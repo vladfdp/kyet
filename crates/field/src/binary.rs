@@ -6,6 +6,7 @@ use crate::{
 };
 
 /// Implements the operators shared by fields of characteristic two.
+/// Every element is its own additive inverse, so subtraction is addition.
 macro_rules! impl_binary_ops {
     ($field:ty) => {
         impl core::ops::AddAssign for $field {
@@ -64,6 +65,9 @@ macro_rules! impl_binary_ops {
 pub(crate) use impl_binary_ops;
 
 /// The prime field with two elements, represented by a Boolean.
+///
+/// `false` represents zero and `true` represents one. Addition is XOR and
+/// multiplication is AND.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct F2(bool);
 

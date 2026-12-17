@@ -91,7 +91,9 @@ python3 benches/report.py --root /tmp/kyet-runs --run after --against before
 
 The report compares runs only when their benchmark definitions, dependency lock, Cargo manifests and configuration, recorded build environment, toolchain, platform, and measurement options agree. The selected case IDs, throughput units and counts, sampling modes, and sample counts must also agree. Use the same `--filter` for both recordings or use the report's `--filter` to select the same subset from each. A different Git revision is expected in a revision comparison. For hardware and software backend builds, produce a standalone report for each run.
 
-The report reads only completed run snapshots. Older data collected directly with Cargo remains available in Criterion's original directories. Re-record those cases through the recorder to produce comparable reports.
+The [recorder](record.py) hashes the full Rust source of both benchmark targets and their [shared helpers](common/mod.rs). Even edits to comments in those files affect compatibility. Keep those files identical across the revisions you compare.
+
+The [report](report.py) reads only completed run snapshots. Older data collected directly with Cargo remains available in Criterion's original directories. Re-record those cases through the recorder to produce comparable reports.
 
 The TSV includes the median per iteration, the median after removing severe outliers outside `[Q1 − 3×IQR, Q3 + 3×IQR]`, retained counts, and time per throughput unit. A positive change percentage means the candidate took longer. Criterion's raw estimates and confidence intervals describe variation within a run. To estimate run-to-run variation, repeat the same build on the same machine before judging small changes, then alternate baseline and candidate runs with consistent power policy and background load.
 

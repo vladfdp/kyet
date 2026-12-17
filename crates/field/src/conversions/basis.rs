@@ -1,5 +1,4 @@
-//! Compile-time construction. Column j is the image of input bit j.
-//! Both sizes use u128 during generation so they share the same elimination.
+//! Builds the basis conversion matrices at compile time.
 
 use crate::arithmetic::mul_for_basis;
 
@@ -25,6 +24,7 @@ const ROOTS128: [u128; 7] = [
     0x9cfc_a256_33f9_993f_4e1f_5110_70b2_3e78,
 ];
 
+// The low terms of the degree-64 and degree-128 moduli pack into 0x1b and 0x87.
 pub(super) const TOWER_TO_BINARY64: [u128; 64] = tower(&ROOTS64, 0x1b);
 pub(super) const BINARY64_TO_TOWER: [u128; 64] = inverse(TOWER_TO_BINARY64);
 pub(super) const TOWER_TO_BINARY128: [u128; 128] = tower(&ROOTS128, 0x87);
@@ -36,6 +36,7 @@ pub(super) const QUADRATIC_TO_BINARY128: [u128; 128] =
 pub(super) const BINARY128_TO_QUADRATIC: [u128; 128] =
     compose(&TOWER_TO_QUADRATIC, &BINARY128_TO_TOWER);
 
+/// Builds the matrix that converts tower coordinates to polynomial coefficients.
 const fn tower<const N: usize>(roots: &[u128], reduction: u128) -> [u128; N] {
     assert!(1 << roots.len() == N);
     let mut columns = [0; N];
@@ -58,10 +59,10 @@ const fn tower<const N: usize>(roots: &[u128], reduction: u128) -> [u128; N] {
     columns
 }
 
-// Express z_7 over Binary64, so z_7^2 = beta*z_7 + 1, beta = R(z_6).
-// The image Y = A + B*z_7 must satisfy Y^2 + x*Y + 1 = 0.
-// Hence B*beta = x and A^2 + x*A + B^2 = 1. Choose the smaller of A and A+x.
+/// Builds the conversion matrix from `Quadratic128` to `Tower128`.
 const fn quadratic_to_tower() -> [u128; 128] {
+    // The generator Y = A + B*z_7 must satisfy Y² + x*Y + 1 = 0.
+    // Of the two roots, use the one with the smaller constant coordinate A.
     const A: u128 = 0x9b85_80e9_92ee_8074;
     const B: u128 = 0xaa82_b912_16e8_616f;
     const X: u128 = 2;
@@ -74,7 +75,7 @@ const fn quadratic_to_tower() -> [u128; 128] {
     let mut columns = [0; 128];
     let mut i = 0;
     while i < 64 {
-        // a + b*Y maps to (P(a + A*b), P(B*b)) in tower coordinates.
+        // a + b*Y = (a + A*b) + (B*b)*z_7. Convert each half to Tower64.
         columns[i] = BINARY64_TO_TOWER[i];
         let lo = apply(&BINARY64_TO_TOWER, mul(A, 1 << i));
         let hi = apply(&BINARY64_TO_TOWER, mul(B, 1 << i));
@@ -84,6 +85,7 @@ const fn quadratic_to_tower() -> [u128; 128] {
     columns
 }
 
+/// Applies a basis conversion matrix to a single value at compile time.
 const fn apply(columns: &[u128], mut bits: u128) -> u128 {
     let mut result = 0;
     while bits != 0 {
@@ -93,6 +95,7 @@ const fn apply(columns: &[u128], mut bits: u128) -> u128 {
     result
 }
 
+/// Builds one matrix that applies `inner` first and `outer` second.
 const fn compose(outer: &[u128; 128], inner: &[u128; 128]) -> [u128; 128] {
     let mut columns = [0; 128];
     let mut i = 0;
@@ -103,7 +106,9 @@ const fn compose(outer: &[u128; 128], inner: &[u128; 128]) -> [u128; 128] {
     columns
 }
 
-// Gauss-Jordan on columns. Apply the same column operations to the identity.
+/// Inverts a basis conversion matrix using [Gauss–Jordan elimination] on columns.
+///
+/// [Gauss–Jordan elimination]: https://en.wikipedia.org/wiki/Gaussian_elimination#Finding_the_inverse_of_a_matrix
 const fn inverse<const N: usize>(mut columns: [u128; N]) -> [u128; N] {
     let mut inv = [0; N];
     let mut i = 0;

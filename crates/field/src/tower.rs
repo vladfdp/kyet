@@ -18,8 +18,10 @@ macro_rules! tower_field {
                 Self(bits & Self::MASK)
             }
 
-            /// Reads packed tower coordinates, rejecting any nonzero unused bits.
-            /// The constant coordinate is the low half at every level.
+            /// Reads packed tower coordinates with the constant half low at every level.
+            ///
+            /// Returns `None` if any bit at index [`BinaryField::DEGREE`] or
+            /// higher is set. Only [`Tower2`] and [`Tower4`] have unused bits.
             pub const fn from_bits(bits: $word) -> Option<Self> {
                 let value = Self::from_low_bits(bits);
                 if value.0 == bits { Some(value) } else { None }
@@ -61,49 +63,64 @@ macro_rules! tower_field {
 
 // CompPoly's tower uses z_i^2 = z_(i-1)*z_i + 1, starting at z_0 = 1.
 tower_field!(
-    /// Degree-two tower field, with `z_1^2 = z_1 + 1`. Uses the low two bits of a byte.
+    /// The quadratic extension of [`F2`] with `z_1^2 = z_1 + 1`.
+    /// Uses the low two bits of a byte.
     Tower2,
     u8,
     F2,
     F2::ONE
 );
 tower_field!(
-    /// Degree-four tower field over [`Tower2`]. Uses the low four bits of a byte.
+    /// The quadratic extension of [`Tower2`] with `z_2^2 = z_1*z_2 + 1`.
+    ///
+    /// The low four bits of a byte correspond to `[1, z_1, z_2, z_1*z_2]`.
+    ///
+    /// ```
+    /// use kyet_field::{Field, Tower2, Tower4};
+    ///
+    /// let z1 = Tower2::from_bits(0b10).unwrap();
+    /// let z2 = Tower4::new(Tower2::ZERO, Tower2::ONE);
+    /// assert_eq!(z2.to_bits(), 0b0100);
+    /// assert_eq!(z2.square().into_components(), (Tower2::ONE, z1));
+    /// assert_eq!(Tower4::from_bits(0b1_0000), None);
+    /// ```
     Tower4,
     u8,
     Tower2,
     Tower2::new(F2::ZERO, F2::ONE)
 );
 tower_field!(
-    /// Degree-eight tower field over [`Tower4`].
+    /// The quadratic extension of [`Tower4`] with `z_3^2 = z_2*z_3 + 1`.
     Tower8,
     u8,
     Tower4,
     Tower4::new(Tower2::ZERO, Tower2::ONE)
 );
 tower_field!(
-    /// Degree-sixteen tower field over [`Tower8`].
+    /// The quadratic extension of [`Tower8`] with `z_4^2 = z_3*z_4 + 1`.
     Tower16,
     u16,
     Tower8,
     Tower8::new(Tower4::ZERO, Tower4::ONE)
 );
 tower_field!(
-    /// Degree-thirty-two tower field over [`Tower16`].
+    /// The quadratic extension of [`Tower16`] with `z_5^2 = z_4*z_5 + 1`.
     Tower32,
     u32,
     Tower16,
     Tower16::new(Tower8::ZERO, Tower8::ONE)
 );
 tower_field!(
-    /// Degree-sixty-four tower field over [`Tower32`].
+    /// The quadratic extension of [`Tower32`] with `z_6^2 = z_5*z_6 + 1`.
     Tower64,
     u64,
     Tower32,
     Tower32::new(Tower16::ZERO, Tower16::ONE)
 );
 tower_field!(
-    /// The field with `2^128` elements in CompPoly's recursive tower basis.
+    /// The quadratic extension of [`Tower64`] with `z_7^2 = z_6*z_7 + 1`.
+    ///
+    /// CompPoly's recursive tower gives this field `2^128` elements.
     /// Each layer adjoins `z_i` with `z_i^2 + z_(i-1)*z_i + 1 = 0`,
     /// starting at `z_0 = 1` over [`F2`].
     /// Each layer packs the constant coordinate into the low half.

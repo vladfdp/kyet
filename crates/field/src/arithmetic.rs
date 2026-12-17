@@ -13,6 +13,7 @@ pub(crate) const fn mul_for_basis<const N: usize>(
         if b & 1 != 0 {
             product ^= a;
         }
+        // A carry represents X^N, which reduces to the low terms of the modulus.
         let carry = a >> (N - 1);
         a = (a << 1) & mask;
         if carry != 0 {
@@ -63,6 +64,7 @@ fn carryless_mul64(lhs: u64, rhs: u64) -> u128 {
         }
     }
 
+    // Skip only complete leading zero windows, then work from high to low.
     let mut shift = u64::BITS - (rhs.leading_zeros() & !3);
     let mut product = 0;
     while shift != 0 {

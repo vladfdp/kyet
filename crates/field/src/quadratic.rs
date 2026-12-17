@@ -102,8 +102,11 @@ macro_rules! impl_quadratic_field {
 pub(crate) use impl_quadratic_field;
 
 /// A quadratic extension of [`Binary64`] with `2^128` elements.
+///
 /// The defining polynomial is `Y^2 + x*Y + 1`, where `x` is the
-/// residue of `X` in the base field. The basis is `[1, Y]`.
+/// residue of `X` in the base field. In the basis `[1, Y]`, [`Self::embed`]
+/// sends `a` to `(a, 0)` and [`Self::mul_base`] scales both coordinates.
+/// Use [`Self::to_binary`] to express the result in the [`crate::Binary128`] basis.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Quadratic128 {
     c0: Binary64,

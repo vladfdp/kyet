@@ -12,6 +12,7 @@ from run_data import DEFAULT_ROOT, check_case_set, iteration_times, read_run
 
 
 def select_samples(run, pattern):
+    """Return cases whose full IDs match the filter, rejecting an empty selection."""
     samples = {
         benchmark_id: sample
         for benchmark_id, sample in run["samples"].items()
@@ -23,6 +24,7 @@ def select_samples(run, pattern):
 
 
 def check_compatibility(current_run, baseline_run, current, baseline):
+    """Check run settings globally and sampling details only for the selected cases."""
     settings = current_run["settings"]
     previous = baseline_run["settings"]
     differences = sorted(
@@ -41,6 +43,7 @@ def check_compatibility(current_run, baseline_run, current, baseline):
 
 
 def summarize(samples):
+    """Return raw and filtered medians, sample counts, and throughput for each case."""
     results = {}
     for benchmark_id, sample in samples.items():
         try:
@@ -48,6 +51,7 @@ def summarize(samples):
         except ValueError as error:
             raise ValueError(f"{benchmark_id}: {error}") from error
         q1, _, q3 = statistics.quantiles(times, n=4, method="inclusive")
+        # Keep mild outliers. Only samples beyond the outer Tukey fences are excluded.
         fence = 3 * (q3 - q1)
         kept = [t for t in times if q1 - fence <= t <= q3 + fence]
         results[benchmark_id] = (
@@ -58,6 +62,7 @@ def summarize(samples):
 
 
 def write_report(current, baseline):
+    """Write TSV rows using filtered medians for unit costs and percentage changes."""
     report = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
     columns = ["benchmark", "raw_ns", "filtered_ns", "kept", "total", "ns_per_unit", "unit"]
     if baseline:

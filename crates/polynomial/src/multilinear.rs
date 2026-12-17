@@ -34,6 +34,10 @@ impl fmt::Display for PointDimensionError {
 impl core::error::Error for PointDimensionError {}
 
 /// A multilinear polynomial over `F`.
+///
+/// Points list coordinates in the order `[x_0, x_1, ...]`. A polynomial
+/// with zero variables takes the empty point. Both evaluation methods check
+/// the point length before doing any arithmetic.
 pub trait MultilinearPoly<F: Field> {
     /// Returns the number of variables.
     fn num_vars(&self) -> usize;
@@ -55,6 +59,10 @@ pub trait MultilinearPoly<F: Field> {
 /// represents the product of the variables whose bits are set in `i`, with
 /// variable zero in the least-significant bit. Index zero is the constant
 /// coefficient. A zero-variable polynomial stores a single coefficient.
+///
+/// For example, the four coefficients `[a, b, c, d]` represent
+/// `a + b*x_0 + c*x_1 + d*x_0*x_1`. Even if `c` and `d` vanish, the
+/// polynomial still takes two coordinates.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MultilinearCoefficientPolynomial<F: Field> {
     coefficients: Vec<F>,
@@ -79,8 +87,11 @@ impl<F: Field> MultilinearCoefficientPolynomial<F> {
 
     /// Converts monomial coefficients to Boolean-hypercube evaluations.
     ///
-    /// Sums coefficients over subsets of each evaluation index using the
-    /// subset zeta transform. Uses `O(n * 2^n)` additions and reuses the
+    /// At a Boolean vertex, a monomial is one exactly when all its variables
+    /// are set to one. Each value is therefore the sum over subsets of the
+    /// vertex's set bits.
+    ///
+    /// The subset zeta transform uses `O(n * 2^n)` additions and reuses the
     /// coefficient vector with constant additional scratch.
     pub fn into_evaluations(self) -> MultilinearEvaluationPolynomial<F> {
         let mut evaluations = self.coefficients;
@@ -112,6 +123,11 @@ impl<F: Field> MultilinearPoly<F> for MultilinearCoefficientPolynomial<F> {
 /// A polynomial in `n` variables stores exactly `2^n` values. Variable `i` is
 /// bit `i` of the evaluation index, with variable zero in the least-significant
 /// bit. A zero-variable polynomial stores a single value.
+///
+/// The table determines a unique multilinear extension (MLE) to arbitrary
+/// field points. For example, the table `[0, 1]` extends to `x_0`. Squaring
+/// its entries leaves the same table, even though `x_0^2` can differ from
+/// `x_0` away from the Boolean cube.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MultilinearEvaluationPolynomial<F: Field> {
     evaluations: Vec<F>,
@@ -145,7 +161,7 @@ impl<F: Field> MultilinearEvaluationPolynomial<F> {
 
     /// Returns the polynomial obtained by setting `x_0` to `challenge`.
     ///
-    /// The remaining variables keep their order: the first input coordinate
+    /// The remaining variables keep their order. The first input coordinate
     /// of the result is the original `x_1`.
     ///
     /// For each output index `i`, interpolates between input entries `2 * i`
@@ -181,9 +197,9 @@ impl<F: Field> MultilinearEvaluationPolynomial<F> {
 
     /// Binds variable zero at an extension-field challenge.
     ///
-    /// Allocates only the half-length extension table. Each adjacent pair is
-    /// read from the base-field table and combined using mixed-field arithmetic.
-    /// Returns `None` for a zero-variable polynomial.
+    /// Uses the same pairs as [`Self::fold`] and returns a table over `E`.
+    /// Only the half-length output is allocated. Returns `None` for a
+    /// zero-variable polynomial.
     pub fn fold_ext<E: ExtensionField<F>>(
         &self,
         challenge: E,
@@ -196,6 +212,7 @@ impl<F: Field> MultilinearEvaluationPolynomial<F> {
         self.evaluations.iter().copied().fold(F::ZERO, |a, b| a + b)
     }
 
+    /// Builds the smaller table by applying `bind` to each adjacent pair.
     fn fold_pairs<E: Field>(
         &self,
         mut bind: impl FnMut(F, F) -> E,
@@ -210,7 +227,7 @@ impl<F: Field> MultilinearEvaluationPolynomial<F> {
         Some(MultilinearEvaluationPolynomial { evaluations })
     }
 
-    // The remaining point has one coordinate for each remaining variable.
+    /// Evaluates the remaining coordinates in the buffer from the first fold.
     fn finish_evaluation(mut self, point: &[F]) -> F {
         for &challenge in point {
             self.fold_in_place(challenge)
@@ -274,6 +291,7 @@ fn evaluate_monomials<F: Field, E: Field>(
         + last * evaluate_monomials(with_last, remaining, embed)
 }
 
+/// Converts coefficients to cube values with addition, or back with subtraction.
 fn transform_subsets<F: Field>(table: &mut [F], combine: impl Fn(F, F) -> F) {
     // TODO: Vectorize or parallelize the independent pairs within each bit pass.
     for bit in 0..table.len().ilog2() {

@@ -19,6 +19,9 @@ pub trait UnivariatePoly<F: Field> {
 ///
 /// A nonempty coefficient vector ends with a nonzero coefficient. The empty
 /// vector represents the zero polynomial.
+///
+/// Both [`UnivariatePoly::evaluate`] and [`UnivariatePoly::evaluate_ext`] use
+/// Horner's method with constant scratch space.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UnivariateCoefficientPolynomial<F: Field> {
     coefficients: Vec<F>,
@@ -26,6 +29,9 @@ pub struct UnivariateCoefficientPolynomial<F: Field> {
 
 impl<F: Field> UnivariateCoefficientPolynomial<F> {
     /// Takes ownership of coefficients and removes trailing zeros in place.
+    ///
+    /// Entry `i` multiplies `X^i`. Zeros below the leading term retain their
+    /// positions, so `[a, 0, b]` represents `a + b*X^2`.
     pub fn from_coefficients(mut coefficients: Vec<F>) -> Self {
         while coefficients.last().is_some_and(Field::is_zero) {
             coefficients.pop();
@@ -40,10 +46,26 @@ impl<F: Field> UnivariateCoefficientPolynomial<F> {
 
     /// Evaluates this polynomial on the given points in their supplied order.
     ///
-    /// The points must be distinct and at least as numerous as the normalized
-    /// coefficients. An empty domain therefore represents the zero polynomial.
-    /// Uses pairwise domain validation and independent Horner evaluations,
-    /// allocating one output vector for the evaluations.
+    /// The result must contain enough information to recover the polynomial.
+    /// Returns [`UnivariateEvaluationError::TooFewPoints`] for fewer points than
+    /// normalized coefficients or [`UnivariateEvaluationError::DuplicatePoint`]
+    /// for a repeated point. Only the zero polynomial accepts an empty domain.
+    ///
+    /// Uses pairwise domain validation and independent Horner evaluations.
+    /// Keeps the supplied points and allocates one vector for the values.
+    ///
+    /// ```
+    /// use kyet_field::{Binary64, Field};
+    /// use kyet_polynomial::UnivariateCoefficientPolynomial;
+    ///
+    /// let (zero, one) = (Binary64::ZERO, Binary64::ONE);
+    /// let x = Binary64::from_bits(2).unwrap();
+    /// let p = UnivariateCoefficientPolynomial::from_coefficients(vec![one, one, zero]);
+    /// assert_eq!(p.coefficients(), &[one, one]); // p(t) = 1 + t
+    /// let table = p.to_evaluations(vec![x, one, zero]).unwrap();
+    /// assert_eq!(table.evaluations(), &[one + x, zero, one]);
+    /// assert_eq!(table.into_coefficients(), p);
+    /// ```
     pub fn to_evaluations(
         &self,
         points: Vec<F>,
@@ -141,6 +163,10 @@ impl core::error::Error for UnivariateEvaluationError {}
 /// For `n` distinct points, this represents the unique polynomial with at most
 /// `n` normalized monomial coefficients that agrees with all the evaluations.
 /// Empty points and evaluations represent the zero polynomial.
+///
+/// Evaluating at a stored point uses a linear search. For repeated evaluation
+/// elsewhere, use [`Self::into_coefficients`] once to avoid interpolating on
+/// every call.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UnivariateEvaluationPolynomial<F: Field> {
     points: Vec<F>,
@@ -150,8 +176,11 @@ pub struct UnivariateEvaluationPolynomial<F: Field> {
 impl<F: Field> UnivariateEvaluationPolynomial<F> {
     /// Takes ownership of distinct points and their corresponding evaluations.
     ///
-    /// Preserves the supplied order. Returns an error for unequal lengths or
-    /// a repeated point. Validates distinctness by pairwise comparison.
+    /// Entry `evaluations[i]` is the value at `points[i]`. Preserves both
+    /// vectors in their supplied order and checks distinctness by pairwise
+    /// comparison. Returns [`UnivariateEvaluationError::LengthMismatch`] for
+    /// unequal lengths or [`UnivariateEvaluationError::DuplicatePoint`] for
+    /// a repeated point.
     pub fn from_evaluations(
         points: Vec<F>,
         evaluations: Vec<F>,
@@ -191,6 +220,7 @@ impl<F: Field> UnivariateEvaluationPolynomial<F> {
         divided_differences(&points, &mut coefficients);
 
         // Expand each nested Newton factor (X - points[i]) from the inside out.
+        // Going left to right keeps the next higher coefficient intact until read.
         for i in (0..points.len().saturating_sub(1)).rev() {
             for j in i..coefficients.len() - 1 {
                 let higher = coefficients[j + 1];
@@ -216,7 +246,8 @@ impl<F: Field> UnivariatePoly<F> for UnivariateEvaluationPolynomial<F> {
             .rposition(|coefficient| !coefficient.is_zero())
     }
 
-    /// Looks up a domain point or interpolates using one scratch vector.
+    /// Searches the domain without allocating. A miss requires quadratic-time
+    /// interpolation with one scratch vector of `points.len()` field elements.
     fn evaluate(&self, point: F) -> F {
         if let Some(index) = self.points.iter().position(|&node| node == point) {
             return self.evaluations[index];
@@ -230,8 +261,8 @@ impl<F: Field> UnivariatePoly<F> for UnivariateEvaluationPolynomial<F> {
             })
     }
 
-    /// Interpolates over the base field using one scratch vector, then evaluates
-    /// the Newton form over the extension field.
+    /// Interpolates in quadratic time using one base-field scratch vector,
+    /// then evaluates the Newton form over the extension field.
     fn evaluate_ext<E: ExtensionField<F>>(&self, point: E) -> E {
         self.newton_coefficients()
             .iter()
@@ -251,10 +282,12 @@ fn check_distinct_points<F: Field>(points: &[F]) -> Result<(), UnivariateEvaluat
     Ok(())
 }
 
+/// Replaces the values at `points` with the polynomial's Newton coefficients.
 fn divided_differences<F: Field>(points: &[F], values: &mut [F]) {
     // TODO: Accelerate interpolation on structured domains or with fast
     // multipoint algorithms for arbitrary points.
     for order in 1..values.len() {
+        // Walk backwards so each pair still holds values from the previous pass.
         for end in (order..values.len()).rev() {
             values[end] = (values[end] - values[end - 1]) / (points[end] - points[end - order]);
         }

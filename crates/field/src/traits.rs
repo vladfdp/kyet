@@ -48,6 +48,7 @@ pub trait Field:
     /// for every element, including zero.
     fn pow(mut self, mut exponent: u128) -> Self {
         let mut result = Self::ONE;
+        // Each step preserves result * self^exponent while consuming the low bit.
         while exponent != 0 {
             if exponent & 1 == 1 {
                 result *= self;
@@ -66,7 +67,10 @@ pub trait BinaryField: Field {
     /// The positive dimension over `GF(2)`. The field has `2^DEGREE` elements.
     const DEGREE: usize;
 
-    /// Applies repeated squaring `power` times, reduced modulo the degree.
+    /// Returns `self^(2^power)` by repeated squaring.
+    ///
+    /// After [`Self::DEGREE`] squarings every element returns to itself, so
+    /// only the remainder of `power` modulo the degree is needed.
     fn frobenius(mut self, power: usize) -> Self {
         for _ in 0..(power % Self::DEGREE) {
             self = self.square();
@@ -76,6 +80,7 @@ pub trait BinaryField: Field {
 
     /// Returns the unique square root.
     fn sqrt(self) -> Self {
+        // One more squaring completes a full Frobenius cycle.
         self.frobenius(Self::DEGREE - 1)
     }
 }
@@ -83,8 +88,23 @@ pub trait BinaryField: Field {
 /// An extension with a chosen unital embedding of `Base` and an ordered
 /// basis over `Base`.
 ///
-/// Each implementation specifies its embedding and basis. The interface
-/// describes the field relationship independently of physical storage.
+/// The embedding preserves zero, one, addition, and multiplication. Coordinates
+/// describe an element in the chosen basis independently of physical storage.
+/// For example, [`crate::Quadratic128`] embeds a scalar as its constant term.
+///
+/// ```
+/// use kyet_field::{Binary64, ExtensionField, Field, Quadratic128};
+///
+/// let x = Binary64::from_bits(2).unwrap();
+/// let y = Quadratic128::new(Binary64::ZERO, Binary64::ONE);
+/// let value = y.mul_base(x).add_base(Binary64::ONE);
+/// assert_eq!(value, y * Quadratic128::embed(x) + Quadratic128::ONE);
+///
+/// let mut coordinates = [Binary64::ZERO; 2];
+/// value.write_coordinates(&mut coordinates).unwrap();
+/// assert_eq!(coordinates, [Binary64::ONE, x]);
+/// assert_eq!(Quadratic128::from_coordinates(&coordinates), Some(value));
+/// ```
 pub trait ExtensionField<Base: Field>: Field {
     /// The positive dimension of `Self` over `Base`.
     const RELATIVE_DEGREE: usize;
@@ -101,12 +121,12 @@ pub trait ExtensionField<Base: Field>: Field {
     /// `RELATIVE_DEGREE`.
     fn write_coordinates(&self, output: &mut [Base]) -> Option<()>;
 
-    /// Adds the embedded base-field scalar.
+    /// Adds a base-field scalar to this extension-field element.
     fn add_base(self, scalar: Base) -> Self {
         self + Self::embed(scalar)
     }
 
-    /// Multiplies by the embedded base-field scalar.
+    /// Multiplies this extension-field element by a base-field scalar.
     fn mul_base(self, scalar: Base) -> Self {
         self * Self::embed(scalar)
     }
@@ -124,7 +144,7 @@ pub trait QuadraticExtension<Base: Field>: ExtensionField<Base> {
     /// Returns the constant and linear coordinates in that order.
     fn components(self) -> (Base, Base);
 
-    /// Applies the nonidentity automorphism over the base field.
+    /// Evaluates `a + b*X` at the other root of the defining quadratic.
     fn conjugate(self) -> Self;
 
     /// Returns the product with the conjugate, expressed in the base field.

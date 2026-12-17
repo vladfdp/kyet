@@ -1,5 +1,5 @@
-//! Scalar isomorphisms. The default methods scan columns with fixed addresses.
-//! The explicitly public-input variants use a separate byte table per map.
+//! Converts field elements between bases. Each matrix column gives the
+//! output when only the corresponding input bit is set.
 
 mod basis;
 
@@ -7,6 +7,8 @@ use crate::{Binary64, Binary128, Quadratic128, Tower64, Tower128};
 
 type Columns = [u64; 64];
 
+/// Extracts a 64×64 block from a conversion matrix. Its first input bit
+/// is `start` and its first output bit is `shift`.
 const fn block(columns: &[u128], start: usize, shift: usize) -> Columns {
     let mut result = [0; 64];
     let mut i = 0;
@@ -17,6 +19,7 @@ const fn block(columns: &[u128], start: usize, shift: usize) -> Columns {
     result
 }
 
+/// Applies a 64×64 conversion block to one word, reading all 64 columns.
 #[inline]
 fn scan(bits: u64, columns: &Columns) -> u64 {
     let mut result = 0;
@@ -27,8 +30,7 @@ fn scan(bits: u64, columns: &Columns) -> u64 {
     result
 }
 
-// Q <-> T sends the low half to the low half, so only three blocks are needed.
-// Store the optional low-to-high block last.
+/// Splits a 128×128 conversion matrix into 64×64 blocks for `scan128`.
 const fn blocks<const N: usize>(columns: &[u128; 128]) -> [Columns; N] {
     let mut result = [[0; 64]; N];
     result[0] = block(columns, 0, 0);
@@ -37,6 +39,8 @@ const fn blocks<const N: usize>(columns: &[u128; 128]) -> [Columns; N] {
     if N == 4 {
         result[3] = block(columns, 0, 64);
     } else {
+        // Between quadratic and tower bases, low input bits never affect
+        // the high output half, so the fourth block can be omitted.
         let mut i = 0;
         while i < 64 {
             assert!(columns[i] >> 64 == 0);
@@ -46,6 +50,7 @@ const fn blocks<const N: usize>(columns: &[u128; 128]) -> [Columns; N] {
     result
 }
 
+/// Converts a 128-bit field element to the target basis using the matrix blocks.
 #[inline]
 fn scan128<const N: usize>(bits: u128, matrix: &[Columns; N]) -> u128 {
     let a = bits as u64;
@@ -58,8 +63,7 @@ fn scan128<const N: usize>(bits: u128, matrix: &[Columns; N]) -> u128 {
     u128::from(lo) | (u128::from(hi) << 64)
 }
 
-// Table row i contains the 256 images of a byte shifted left by 8*i.
-// Each entry reuses the result for the byte with its lowest set bit cleared.
+/// Converts a public field element using a lookup table for each byte position.
 macro_rules! lookup {
     ($word:ty, $bits:expr, $columns:expr) => {{
         const BYTES: usize = size_of::<$word>();
@@ -77,8 +81,7 @@ macro_rules! lookup {
             }
             table
         };
-        // Separate row addresses let the compiler hoist them out of a
-        // caller's loop over many values.
+        // Cache the row addresses for repeated conversions.
         static ROWS: [&[$word; 256]; BYTES] = {
             let mut rows = [&TABLE[0]; BYTES];
             let mut i = 1;
@@ -157,7 +160,7 @@ impl Binary128 {
 }
 
 impl Quadratic128 {
-    // Word coordinates for the matrices, independent of Rust's struct layout.
+    // The conversion matrices expect the constant coordinate in the low half.
     fn word(self) -> u128 {
         let (a, b) = self.into_components();
         u128::from(a.to_bits()) | (u128::from(b.to_bits()) << 64)
@@ -170,7 +173,7 @@ impl Quadratic128 {
         )
     }
 
-    /// Changes to the GHASH basis using the embedding induced by the two tower maps.
+    /// Converts the same element to the GHASH polynomial basis.
     #[inline]
     pub fn to_binary(self) -> Binary128 {
         static MATRIX: [Columns; 4] = blocks(&basis::QUADRATIC_TO_BINARY128);

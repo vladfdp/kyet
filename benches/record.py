@@ -21,6 +21,7 @@ def digest(path):
 
 
 def cargo_configs():
+    """Collect config digests in lookup order without copying local config contents."""
     cargo_home = (WORKSPACE / os.environ.get("CARGO_HOME", Path.home() / ".cargo")).resolve()
     directories = [WORKSPACE / ".cargo", *(p / ".cargo" for p in WORKSPACE.parents), cargo_home]
     configs = []
@@ -34,6 +35,7 @@ def cargo_configs():
 
 
 def build_environment():
+    """Capture build settings while allowing output directories to vary across runs."""
     exact = {
         "CARGO_ENCODED_RUSTFLAGS",
         "CARGO_INCREMENTAL",
@@ -59,6 +61,8 @@ def command_output(*args):
 
 
 def run_settings(features, measurement):
+    """Collect the settings that must match when comparing two revisions."""
+    # Hash benchmark definitions separately from the library code being compared.
     definitions = sorted(
         [*WORKSPACE.glob("benches/common/**/*.rs"), *WORKSPACE.glob("crates/*/benches/**/*.rs")]
     )
@@ -89,6 +93,7 @@ def run_settings(features, measurement):
 
 
 def read_samples(directory):
+    """Pair each fresh Criterion sample with its throughput by full benchmark ID."""
     samples = {}
     for path in directory.rglob("new/sample.json"):
         metadata = json.loads(path.with_name("benchmark.json").read_text())
@@ -105,6 +110,7 @@ def read_samples(directory):
 
 
 def record(args):
+    """Publish a named run only after verifying that every selected case was measured."""
     root = args.root.resolve()
     destination = run_path(root, args.run)
     if destination.exists() or destination.is_symlink():
@@ -134,6 +140,7 @@ def record(args):
         for value in (f"--{option}", str(setting))
     ]
 
+    # Stage beside the destination so one rename publishes the samples and manifest together.
     with tempfile.TemporaryDirectory(prefix=".recording-", dir=root) as temporary:
         staged = Path(temporary) / "run"
         criterion = staged / "criterion"

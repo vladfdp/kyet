@@ -10,12 +10,14 @@ SCHEMA_VERSION = 1
 
 
 def run_path(root, name):
+    """Return the run directory, rejecting names with path separators or leading dots."""
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", name):
         raise ValueError(f"invalid run name: {name!r}")
     return root / name
 
 
 def read_run(root, name):
+    """Load a completed snapshot and check its schema version and run name."""
     path = run_path(root, name) / "run.json"
     try:
         run = json.loads(path.read_text())
@@ -27,6 +29,7 @@ def read_run(root, name):
 
 
 def iteration_times(sample):
+    """Validate a Criterion sample and return nanoseconds per iteration for each batch."""
     elapsed = sample["times"]
     iterations = sample["iters"]
     if len(elapsed) != len(iterations) or len(elapsed) < 10:
@@ -40,6 +43,7 @@ def iteration_times(sample):
 
 
 def check_case_set(actual, expected):
+    """Raise ValueError listing both missing and unexpected benchmark IDs."""
     missing = sorted(expected - actual)
     extra = sorted(actual - expected)
     differences = []
