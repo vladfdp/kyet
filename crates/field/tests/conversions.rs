@@ -1,6 +1,6 @@
 use kyet_field::{
-    Binary64, Binary128, BinaryField, ExtensionField, Field, Quadratic128, QuadraticExtension,
-    Tower64, Tower128,
+    Binary64, Binary128, BinaryField, ExtensionField, F2, Field, Quadratic128, QuadraticExtension,
+    Tower2, Tower4, Tower8, Tower16, Tower32, Tower64, Tower128,
 };
 
 fn binary64(word: u128) -> Binary64 {
@@ -216,4 +216,37 @@ fn subfield_embeddings_and_mixed_products_commute() {
         assert_eq!(value.trace().to_tower(), tower.trace());
         power *= ex;
     }
+}
+
+#[test]
+fn frobenius_matches_repeated_multiplication() {
+    fn check<F: BinaryField>(element: impl Fn(u128) -> F) {
+        assert_eq!(F::ZERO.frobenius(usize::MAX), F::ZERO);
+        // Each Frobenius power is linear over F2. Check every column, using
+        // ordinary multiplication as an independent reference.
+        for bit in 0..F::DEGREE {
+            let a = element(1 << bit);
+            let mut expected = a;
+            for power in 0..F::DEGREE {
+                assert_eq!(a.frobenius(power), expected, "bit {bit}, power {power}");
+                expected *= expected;
+            }
+            assert_eq!(expected, a);
+            assert_eq!(a.frobenius(F::DEGREE), a);
+            assert_eq!(a.frobenius(usize::MAX), a.sqrt());
+            assert_eq!(a.sqrt().square(), a);
+        }
+    }
+
+    check(|x| F2::from(x != 0));
+    check(|x| Tower2::from_bits(x as u8).unwrap());
+    check(|x| Tower4::from_bits(x as u8).unwrap());
+    check(|x| Tower8::from_bits(x as u8).unwrap());
+    check(|x| Tower16::from_bits(x as u16).unwrap());
+    check(|x| Tower32::from_bits(x as u32).unwrap());
+    check(tower64);
+    check(tower128);
+    check(binary64);
+    check(binary128);
+    check(quadratic);
 }

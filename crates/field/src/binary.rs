@@ -175,6 +175,17 @@ impl Field for Binary64 {
 
 impl BinaryField for Binary64 {
     const DEGREE: usize = 64;
+
+    /// Squares directly for short runs and composes native maps for longer runs.
+    #[inline]
+    fn frobenius(self, power: usize) -> Self {
+        const FIRST_MAP: usize = if PMULL { 12 } else { 4 };
+        let k = power % Self::DEGREE;
+        if k < FIRST_MAP {
+            return (0..k).fold(self, |x, _| x.square());
+        }
+        self.frobenius_map(k)
+    }
 }
 
 impl Add for Binary64 {
@@ -232,6 +243,17 @@ impl Field for Binary128 {
 
 impl BinaryField for Binary128 {
     const DEGREE: usize = 128;
+
+    /// Squares directly for short runs and composes native maps for longer runs.
+    #[inline]
+    fn frobenius(self, power: usize) -> Self {
+        const FIRST_MAP: usize = if PMULL { 12 } else { 6 };
+        let k = power % Self::DEGREE;
+        if k < FIRST_MAP {
+            return (0..k).fold(self, |x, _| x.square());
+        }
+        self.frobenius_map(k)
+    }
 }
 
 impl Add for Binary128 {

@@ -67,10 +67,12 @@ pub trait BinaryField: Field {
     /// The positive dimension over `GF(2)`. The field has `2^DEGREE` elements.
     const DEGREE: usize;
 
-    /// Returns `self^(2^power)` by repeated squaring.
+    /// Returns `self^(2^power)`. The default uses repeated squaring.
     ///
     /// After [`Self::DEGREE`] squarings every element returns to itself, so
     /// only the remainder of `power` modulo the degree is needed.
+    /// The built-in fields combine short runs of squares, conjugation and
+    /// precomputed linear maps in the native basis without allocating.
     fn frobenius(mut self, power: usize) -> Self {
         for _ in 0..(power % Self::DEGREE) {
             self = self.square();

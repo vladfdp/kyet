@@ -29,6 +29,12 @@ macro_rules! impl_quadratic_field {
 
         impl BinaryField for $name {
             const DEGREE: usize = 2 * $base::DEGREE;
+
+            /// Applies Frobenius in the native basis, reducing the power modulo the degree.
+            #[inline]
+            fn frobenius(self, power: usize) -> Self {
+                self.frobenius_map(power)
+            }
         }
 
         impl ExtensionField<$base> for $name {
@@ -74,10 +80,12 @@ macro_rules! impl_quadratic_field {
                 self.into_components()
             }
 
+            /// Applies the half-degree Frobenius power.
+            #[inline]
             fn conjugate(self) -> Self {
                 // The second root is X + LINEAR in characteristic two.
                 let (a, b) = self.into_components();
-                Self::new(a + b * Self::LINEAR, b)
+                Self::new(a + b.mul_generator(), b)
             }
 
             fn norm(self) -> $base {

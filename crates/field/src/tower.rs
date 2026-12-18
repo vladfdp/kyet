@@ -2,6 +2,17 @@ use crate::{
     BinaryField, ExtensionField, F2, Field, QuadraticExtension, quadratic::impl_quadratic_field,
 };
 
+// Multiplication by z_i sends (a,b) to (b,a + z_(i-1)*b).
+trait MulGenerator {
+    fn mul_generator(self) -> Self;
+}
+
+impl MulGenerator for F2 {
+    fn mul_generator(self) -> Self {
+        self
+    }
+}
+
 // The constant coordinate occupies the low half of the meaningful bits.
 // Tower2 and Tower4 keep the unused high bits of their byte zero.
 macro_rules! tower_field {
@@ -11,8 +22,33 @@ macro_rules! tower_field {
         #[repr(transparent)]
         pub struct $name($word);
 
+        impl MulGenerator for $name {
+            #[inline]
+            fn mul_generator(self) -> Self {
+                let (a, b) = self.into_components();
+                Self::new(b, a + b.mul_generator())
+            }
+        }
+
         impl $name {
             const MASK: $word = <$word>::MAX >> (<$word>::BITS as usize - Self::DEGREE);
+
+            /// Applies a Frobenius power in packed tower coordinates.
+            #[inline(always)]
+            fn frobenius_map(self, power: usize) -> Self {
+                let power = power % Self::DEGREE;
+                if power == 0 {
+                    return self;
+                }
+                // Tower4's four-column scan is cheaper than its conjugation.
+                if Self::DEGREE != 4 && power == Self::DEGREE / 2 {
+                    return self.conjugate();
+                }
+                let bits = crate::conversions::tower_frobenius::<{ Self::DEGREE }>(
+                    self.0 as u128, power, |bits| Self(bits as $word).conjugate().0 as u128,
+                );
+                Self(bits as $word)
+            }
 
             const fn from_low_bits(bits: $word) -> Self {
                 Self(bits & Self::MASK)

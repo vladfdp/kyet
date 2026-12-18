@@ -1,9 +1,12 @@
-//! Converts field elements between bases. Each matrix column gives the
-//! output when only the corresponding input bit is set.
+//! Linear maps for basis conversions and Frobenius powers. Each column
+//! gives the output when only the corresponding input bit is set.
 
 mod basis;
 
-use crate::{Binary64, Binary128, Quadratic128, Tower64, Tower128};
+use crate::{
+    Binary64, Binary128, Field, Quadratic128, QuadraticExtension, Tower64, Tower128,
+    arithmetic::PMULL,
+};
 
 type Columns = [u64; 64];
 
@@ -19,9 +22,9 @@ const fn block(columns: &[u128], start: usize, shift: usize) -> Columns {
     result
 }
 
-/// Applies a 64×64 conversion block to one word, reading all 64 columns.
+/// Applies a binary matrix, reading every supplied column.
 #[inline]
-fn scan(bits: u64, columns: &Columns) -> u64 {
+fn scan(bits: u64, columns: &[u64]) -> u64 {
     let mut result = 0;
     for (i, &column) in columns.iter().enumerate() {
         let mask = 0u64.wrapping_sub((bits >> i) & 1);
@@ -39,8 +42,7 @@ const fn blocks<const N: usize>(columns: &[u128; 128]) -> [Columns; N] {
     if N == 4 {
         result[3] = block(columns, 0, 64);
     } else {
-        // Between quadratic and tower bases, low input bits never affect
-        // the high output half, so the fourth block can be omitted.
+        // Maps preserving the low subfield can omit the fourth block.
         let mut i = 0;
         while i < 64 {
             assert!(columns[i] >> 64 == 0);
@@ -101,7 +103,51 @@ macro_rules! lookup {
     }};
 }
 
+/// Applies a precomputed sequence of native steps for a reduced power.
+#[inline(always)]
+fn frobenius<T>(mut x: T, mut k: usize, steps: &[(u8, u8)], step: impl Fn(T, usize) -> T) -> T {
+    while k != 0 {
+        let (i, rest) = steps[k];
+        x = step(x, i as usize);
+        k = rest as usize;
+    }
+    x
+}
+
+/// Restricts a nonidentity Frobenius power to the first N tower vectors.
+#[inline(always)]
+pub(crate) fn tower_frobenius<const N: usize>(
+    bits: u128,
+    k: usize,
+    conjugate: impl Fn(u128) -> u128,
+) -> u128 {
+    // A tower square is itself a scan. For the larger layers, composing
+    // with conjugation also saves scans away from the half-degree power.
+    let steps = const { &basis::steps::<N>(2, N >= 32) };
+    frobenius(bits, k, steps, |bits, i| {
+        if N >= 32 && i == basis::CONJUGATION {
+            return conjugate(bits);
+        }
+        let map = &basis::TOWER_FROBENIUS[i];
+        if N == 128 {
+            scan128(bits, map)
+        } else {
+            u128::from(scan(bits as u64, &map[0][..N]))
+        }
+    })
+}
+
 impl Binary64 {
+    /// Restricts the quadratic maps to their constant coordinate.
+    #[inline]
+    pub(crate) fn frobenius_map(self, k: usize) -> Self {
+        let steps = const { &basis::steps::<64>(if PMULL { 4 } else { 3 }, false) };
+        frobenius(self, k, steps, |x, i| match i {
+            0 => x.square(),
+            _ => Self::from_bits(scan(x.to_bits(), &basis::QUADRATIC_FROBENIUS[i - 1][0])).unwrap(),
+        })
+    }
+
     /// Changes to the tower basis. The image of X is `0x4d12d23e481d71dd`.
     #[inline]
     pub fn to_tower(self) -> Tower64 {
@@ -132,6 +178,16 @@ impl Tower64 {
 }
 
 impl Binary128 {
+    /// Composes native maps and polynomial squares.
+    #[inline]
+    pub(crate) fn frobenius_map(self, k: usize) -> Self {
+        let steps = const { &basis::steps::<128>(if PMULL { 8 } else { 4 }, false) };
+        frobenius(self, k, steps, |x, i| match i {
+            0 => x.square(),
+            _ => Self::from_bits(scan128(x.to_bits(), &basis::BINARY_FROBENIUS[i - 1])).unwrap(),
+        })
+    }
+
     /// Changes from the GHASH polynomial basis to the recursive tower basis.
     #[inline]
     pub fn to_tower(self) -> Tower128 {
@@ -160,6 +216,25 @@ impl Binary128 {
 }
 
 impl Quadratic128 {
+    /// Uses conjugation at power 64 and coordinate squares for short runs.
+    #[inline(always)]
+    pub(crate) fn frobenius_map(mut self, power: usize) -> Self {
+        const FIRST_MAP: usize = if PMULL { 12 } else { 4 };
+        let k = power % 128;
+        if k % 64 >= FIRST_MAP {
+            let steps = const { &basis::steps::<128>(if PMULL { 8 } else { 3 }, true) };
+            return frobenius(self, k, steps, |x, i| match i {
+                0 => x.square(),
+                basis::CONJUGATION => x.conjugate(),
+                _ => Self::from_word(scan128(x.word(), &basis::QUADRATIC_FROBENIUS[i - 1])),
+            });
+        }
+        if k >= 64 {
+            self = self.conjugate();
+        }
+        (0..k % 64).fold(self, |x, _| x.square())
+    }
+
     // The conversion matrices expect the constant coordinate in the low half.
     fn word(self) -> u128 {
         let (a, b) = self.into_components();
