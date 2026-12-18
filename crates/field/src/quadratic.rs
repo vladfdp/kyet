@@ -3,7 +3,7 @@ use crate::{Binary64, BinaryField, ExtensionField, Field, QuadraticExtension};
 /// Shared arithmetic for a quadratic with `X^2 = linear*X + 1`.
 /// Each representation supplies addition, `new` and `into_components`.
 macro_rules! impl_quadratic_field {
-    ($name:ident, $base:ident, $linear:expr) => {
+    ($name:ident, $base:ident, $linear:expr $(, $square:ident)?) => {
         impl $name {
             const LINEAR: $base = $linear;
         }
@@ -11,6 +11,14 @@ macro_rules! impl_quadratic_field {
         impl Field for $name {
             const ZERO: Self = Self::new($base::ZERO, $base::ZERO);
             const ONE: Self = Self::new($base::ONE, $base::ZERO);
+
+            $(
+                /// Squares using the two base-field coordinates.
+                #[inline]
+                fn square(self) -> Self {
+                    self.$square()
+                }
+            )?
 
             fn try_inverse(self) -> Option<Self> {
                 // Dividing the conjugate by the norm gives the inverse.
@@ -114,6 +122,13 @@ pub struct Quadratic128 {
 }
 
 impl Quadratic128 {
+    // Y² = 1 + xY, so (a + bY)² = (a + b)² + x b² Y.
+    #[inline]
+    fn square_coordinates(self) -> Self {
+        let (a, b) = self.into_components();
+        Self::new((a + b).square(), b.square().mul_generator())
+    }
+
     /// Constructs the element `c0 + c1*Y`.
     pub const fn new(c0: Binary64, c1: Binary64) -> Self {
         Self { c0, c1 }
@@ -133,4 +148,4 @@ impl core::ops::Add for Quadratic128 {
     }
 }
 
-impl_quadratic_field!(Quadratic128, Binary64, Binary64::X);
+impl_quadratic_field!(Quadratic128, Binary64, Binary64::X, square_coordinates);

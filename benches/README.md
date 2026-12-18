@@ -112,7 +112,9 @@ On an Apple M1 with Rust 1.92.0 and the default bench profile, the existing batc
 
 ### Apple Silicon PMULL
 
-On Apple AArch64 targets with `aes` and `neon` enabled, `Binary64` and `Binary128` use `vmull_p64` for the carryless products and share the portable shift-and-XOR reducers. The portable build on the same host disables `aes` to select the software carryless multiply. [Rust `vmull_p64` documentation](https://doc.rust-lang.org/stable/core/arch/aarch64/fn.vmull_p64.html)
+On Apple AArch64 targets with `aes` and `neon` enabled, `Binary64` and `Binary128` use PMULL for both carryless products and reduction. Disable `aes` to select the portable implementation. The Rust 1.92.0 measurements below used the earlier shift-and-XOR reducers for both builds. [Rust `vmull_p64` documentation](https://doc.rust-lang.org/stable/core/arch/aarch64/fn.vmull_p64.html)
+
+On Apple M1 with Rust 1.100.1, three paired runs against `56f94cd` measured 512-element batches in native field layouts. Median speedups for Binary64, Binary128 and Quadratic128 respectively were 2.85×, 2.19× and 1.77× for independent products and 2.81×, 4.03× and 3.73× for squares. Folding the Karatsuba cross term directly into the Binary128 reduction also improved dependent multiplication by 1.08×.
 
 ```sh
 python3 benches/record.py --run binary-mul-pmull --filter '^field/kyet-(binary64|binary128)/(mul|mul_chain)$'
@@ -130,7 +132,20 @@ Filtered medians on an Apple M1 with Rust 1.92.0, in ns per product. Both builds
 | `Binary128` | Independent products | 65.49 | 2.39 | 27.42× |
 | `Binary128` | Dependent chain | 65.47 | 8.40 | 7.79× |
 
-### MLE folds and full evaluation with PMULL
+### MLE speedups over `56f94cd` with PMULL
+
+Both revisions used PMULL on an Apple M1 with Rust 1.100.1 and the same seeded 65,536-entry tables. Each speedup is the median of five paired ratios of filtered medians, alternating revision order. Each run used 30 flat samples per case, a 0.2 s warm-up and a 0.6 s measurement target. Borrowed folds and full evaluations include allocation. In-place folds exclude cloning.
+
+| Table → challenge field | Borrowed fold | In-place fold | Full evaluation |
+| --- | ---: | ---: | ---: |
+| `Binary64` | 2.38× | 2.38× | 2.32× |
+| `Binary128` | 2.21× | 2.36× | 2.19× |
+| `Quadratic128` | 1.70× | 1.63× | 1.69× |
+| `Binary64` → `Quadratic128` | 1.07× | — | 1.43× |
+
+Only the first mixed fold uses `mul_base`. The remaining 15 folds multiply in `Quadratic128`. Evaluating four such tables at one point improved by 1.43× when folding each table and 1.30× when building shared equality weights and taking dot products.
+
+### MLE folds and full evaluation with PMULL versus portable arithmetic
 
 These are filtered medians on an Apple M1 with Rust 1.92.0. Both builds used the same seeded inputs and evaluation points for 16-variable MLEs with 65,536 entries. Each case used a 1-second warm-up, a 2-second measurement target, and 100 flat samples.
 

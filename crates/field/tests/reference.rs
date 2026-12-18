@@ -217,6 +217,7 @@ fn binary_fields_match_polynomial_reduction_vectors() {
     let rhs64 = b64(0x8877_6655_4433_2211);
     let product64 = b64(0x9b28_4890_9003_63d4);
     assert_eq!(a64 * rhs64, product64);
+    assert_eq!(a64.square(), b64(0x4545_5f5f_2d2d_3771));
     assert_eq!(product64 / rhs64, a64);
     assert_eq!(Binary64::ZERO.try_inverse(), None);
 
@@ -224,6 +225,10 @@ fn binary_fields_match_polynomial_reduction_vectors() {
     let rhs128 = b128(0xfedc_ba98_7654_3210_8877_6655_4433_2211);
     let product128 = b128(0x7d9b_f159_f462_0a8b_dbf0_bf17_1cac_faef);
     assert_eq!(a128 * rhs128, product128);
+    assert_eq!(
+        a128.square(),
+        b128(0x0c4b_c72c_ac37_9ab1_21ba_36dd_5dc6_7a29)
+    );
     assert_eq!(product128 / rhs128, a128);
     assert_eq!(Binary128::ZERO.try_inverse(), None);
 }
@@ -234,6 +239,13 @@ fn quadratic128_matches_leanvm_polynomial() {
     let x = b64(2);
     let y = Quadratic128::new(Binary64::ZERO, Binary64::ONE);
     assert_eq!(y.square(), Quadratic128::new(Binary64::ONE, x));
+    // Equal coordinates cancel in the constant term. The leading bit of
+    // (x^63)^2 forces another reduction when multiplied by x.
+    let high = b64(1 << 63);
+    assert_eq!(
+        Quadratic128::new(high, high).square(),
+        Quadratic128::new(Binary64::ZERO, b64(0x8000_0000_0000_00af))
+    );
     assert_eq!(y.conjugate(), Quadratic128::new(x, Binary64::ONE));
     assert_eq!(y.norm(), Binary64::ONE);
     assert_eq!(y.trace(), x);
@@ -242,6 +254,7 @@ fn quadratic128_matches_leanvm_polynomial() {
     let rhs = Quadratic128::new(b64(0xfedc_ba98_7654_3210), b64(0x8877_6655_4433_2211));
     let product = Quadratic128::new(b64(0xbc23_4cee_e659_36e1), b64(0xa2fb_13b2_653b_d3b2));
     assert_eq!(a * rhs, product);
+    assert_eq!(a.square(), a * a);
     assert_eq!(product / rhs, a);
     assert_eq!(
         Quadratic128::embed(x).into_components(),

@@ -24,28 +24,24 @@ pub(crate) const fn mul_for_basis<const N: usize>(
     product
 }
 
-/// Forms the full carryless product of two 64-bit coefficient words using PMULL.
-#[cfg(all(
+/// Whether the target enables Apple AArch64 polynomial multiplication.
+pub(crate) const PMULL: bool = cfg!(all(
     target_arch = "aarch64",
     target_vendor = "apple",
     target_feature = "aes",
     target_feature = "neon"
-))]
-#[allow(unsafe_code)]
-fn carryless_mul64(lhs: u64, rhs: u64) -> u128 {
-    // SAFETY: this function is compiled only with `aes` (which includes PMULL)
-    // and `neon` enabled for the entire target.
-    unsafe { core::arch::aarch64::vmull_p64(lhs, rhs) }
-}
+));
 
 /// Forms the full carryless product of two 64-bit coefficient words.
-#[cfg(not(all(
-    target_arch = "aarch64",
-    target_vendor = "apple",
-    target_feature = "aes",
-    target_feature = "neon"
-)))]
+#[inline]
+#[allow(unsafe_code)]
 fn carryless_mul64(lhs: u64, rhs: u64) -> u128 {
+    #[cfg(target_arch = "aarch64")]
+    if PMULL {
+        // SAFETY: PMULL requires both AES and NEON for the entire target.
+        return unsafe { core::arch::aarch64::vmull_p64(lhs, rhs) };
+    }
+
     let lhs = u128::from(lhs);
     if rhs == 0 {
         return 0;
@@ -74,10 +70,40 @@ fn carryless_mul64(lhs: u64, rhs: u64) -> u128 {
     product
 }
 
+/// Inserts zero coefficients at odd powers to square a polynomial limb.
+#[inline]
+pub(crate) fn square_limb(a: u64) -> u128 {
+    if PMULL {
+        return carryless_mul64(a, a);
+    }
+
+    fn spread(x: u32) -> u64 {
+        let mut x = u64::from(x);
+        x = (x | (x << 16)) & 0x0000_ffff_0000_ffff;
+        x = (x | (x << 8)) & 0x00ff_00ff_00ff_00ff;
+        x = (x | (x << 4)) & 0x0f0f_0f0f_0f0f_0f0f;
+        x = (x | (x << 2)) & 0x3333_3333_3333_3333;
+        (x | (x << 1)) & 0x5555_5555_5555_5555
+    }
+    u128::from(spread(a as u32)) | (u128::from(spread((a >> 32) as u32)) << 64)
+}
+
 /// Multiplies modulo `X^64 + X^4 + X^3 + X + 1`.
+#[inline]
 pub(crate) fn mul_binary64(lhs: u64, rhs: u64) -> u64 {
-    let product = carryless_mul64(lhs, rhs);
+    reduce64(carryless_mul64(lhs, rhs))
+}
+
+/// Reduces a full polynomial product modulo the Binary64 polynomial.
+#[inline]
+pub(crate) fn reduce64(product: u128) -> u64 {
     let high = (product >> 64) as u64;
+    if PMULL {
+        // X^64 = 0x1b. Only the first fold can overflow the low word.
+        let first = carryless_mul64(high, 0x1b);
+        let second = carryless_mul64((first >> 64) as u64, 0x1b);
+        return (product ^ first ^ second) as u64;
+    }
 
     // Fold the high word by X^64 = 1 + X + X^3 + X^4. XOR the overflow
     // into `high` first so the final shifts fold both terms at once.
@@ -86,6 +112,7 @@ pub(crate) fn mul_binary64(lhs: u64, rhs: u64) -> u64 {
 }
 
 /// Multiplies modulo `X^128 + X^7 + X^2 + X + 1`.
+#[inline]
 pub(crate) fn mul_binary128(lhs: u128, rhs: u128) -> u128 {
     let (a0, a1) = (lhs as u64, (lhs >> 64) as u64);
     let (b0, b1) = (rhs as u64, (rhs >> 64) as u64);
@@ -94,6 +121,40 @@ pub(crate) fn mul_binary128(lhs: u128, rhs: u128) -> u128 {
     let low = carryless_mul64(a0, b0);
     let high = carryless_mul64(a1, b1);
     let cross = carryless_mul64(a0 ^ a1, b0 ^ b1) ^ low ^ high;
+    reduce128(low, cross, high)
+}
+
+/// Squares modulo the Binary128 polynomial. Both cross terms cancel.
+#[inline]
+pub(crate) fn square_binary128(a: u128) -> u128 {
+    reduce128(square_limb(a as u64), 0, square_limb((a >> 64) as u64))
+}
+
+/// Reduces `low + cross*t + high*t²` for `t = X^64` using Horner's method on PMULL.
+#[inline]
+#[allow(unsafe_code)]
+fn reduce128(low: u128, cross: u128, high: u128) -> u128 {
+    #[cfg(target_arch = "aarch64")]
+    if PMULL {
+        use core::arch::aarch64::{
+            vdupq_n_p64, veorq_u64, vextq_u64, vmull_high_p64, vreinterpretq_p64_u64,
+            vreinterpretq_p128_u64, vreinterpretq_u64_p128 as limbs,
+        };
+
+        // SAFETY: NEON and AES are enabled. Lane 1 holds the high limb on Apple AArch64.
+        unsafe {
+            // Swapping (l,h) gives h + l*t. Since t² = 0x87, XORing in
+            // h*0x86 completes multiplication by t.
+            let mul_t = |pair| {
+                let correction = vmull_high_p64(vreinterpretq_p64_u64(pair), vdupq_n_p64(0x86));
+                let swapped = vextq_u64::<1>(pair, pair);
+                veorq_u64(swapped, limbs(correction))
+            };
+            let mid = veorq_u64(limbs(cross), mul_t(limbs(high)));
+            return vreinterpretq_p128_u64(veorq_u64(limbs(low), mul_t(mid)));
+        }
+    }
+
     let low = low ^ (cross << 64);
     let high = high ^ (cross >> 64);
 

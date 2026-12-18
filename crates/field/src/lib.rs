@@ -2,7 +2,9 @@
 //!
 //! The binary fields provide portable, variable-time arithmetic. On Apple
 //! Silicon builds with `aes` and `neon`, [`Binary64`] and [`Binary128`] use PMULL
-//! for carryless multiplication.
+//! for carryless multiplication and reduction. Each polynomial field shares
+//! its reducer between multiplication and squaring. Portable squares spread
+//! bits into even powers. [`Quadratic128`] uses two [`Binary64`] squares.
 //!
 //! # Choosing a representation
 //!

@@ -2,7 +2,7 @@ use core::ops::{Add, Mul};
 
 use crate::{
     BinaryField, Field,
-    arithmetic::{mul_binary64, mul_binary128},
+    arithmetic::{PMULL, mul_binary64, mul_binary128, reduce64, square_binary128, square_limb},
 };
 
 /// Implements the operators shared by fields of characteristic two.
@@ -137,6 +137,12 @@ pub struct Binary64(u64);
 impl Binary64 {
     pub(crate) const X: Self = Self(0b10);
 
+    /// Multiplies by X, folding the leading bit with the low modulus terms.
+    #[inline]
+    pub(crate) fn mul_generator(self) -> Self {
+        Self((self.0 << 1) ^ (0x1b & 0u64.wrapping_sub(self.0 >> 63)))
+    }
+
     /// Constructs an element from its coefficient word. Every word is valid.
     pub const fn from_bits(bits: u64) -> Option<Self> {
         Some(Self(bits))
@@ -151,6 +157,15 @@ impl Binary64 {
 impl Field for Binary64 {
     const ZERO: Self = Self(0);
     const ONE: Self = Self(1);
+
+    /// Uses ordinary multiplication on PMULL and bit spreading otherwise.
+    #[inline]
+    fn square(self) -> Self {
+        if PMULL {
+            return self * self;
+        }
+        Self(reduce64(square_limb(self.0)))
+    }
 
     fn try_inverse(self) -> Option<Self> {
         // Fermat's little theorem gives a^(-1) = a^(2^64 - 2).
@@ -174,6 +189,7 @@ impl Add for Binary64 {
 impl Mul for Binary64 {
     type Output = Self;
 
+    #[inline]
     fn mul(self, rhs: Self) -> Self {
         Self(mul_binary64(self.0, rhs.0))
     }
@@ -202,6 +218,12 @@ impl Field for Binary128 {
     const ZERO: Self = Self(0);
     const ONE: Self = Self(1);
 
+    /// Squares the two polynomial limbs independently, then reduces them.
+    #[inline]
+    fn square(self) -> Self {
+        Self(square_binary128(self.0))
+    }
+
     fn try_inverse(self) -> Option<Self> {
         // Fermat's little theorem gives a^(-1) = a^(2^128 - 2).
         (!self.is_zero()).then(|| self.pow(u128::MAX - 1))
@@ -224,6 +246,7 @@ impl Add for Binary128 {
 impl Mul for Binary128 {
     type Output = Self;
 
+    #[inline]
     fn mul(self, rhs: Self) -> Self {
         Self(mul_binary128(self.0, rhs.0))
     }
