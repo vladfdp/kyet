@@ -145,6 +145,18 @@ Both revisions used PMULL on an Apple M1 with Rust 1.100.1 and the same seeded 6
 
 Only the first mixed fold uses `mul_base`. The remaining 15 folds multiply in `Quadratic128`. Evaluating four such tables at one point improved by 1.43× when folding each table and 1.30× when building shared equality weights and taking dot products.
 
+### Inlining `mul_base` for mixed MLEs
+
+Adding `#[inline]` to `mul_base` removed one call per input pair and moved the reduction constant outside the `Binary64` → `Quadratic128` fold loop on Apple M1. We compared against `e32ec38` using the same Rust 1.100.1 PMULL build and sampling settings as above. Times are medians for each build. Speedups are medians of six paired ratios, alternating build order.
+
+| Entries | Fold (µs), before → after | Speedup | Full evaluation (µs), before → after | Speedup |
+| ---: | ---: | ---: | ---: | ---: |
+| 256 | 0.192 → 0.142 | 1.36× | 0.595 → 0.525 | 1.13× |
+| 4,096 | 2.78 → 1.86 | 1.50× | 7.11 → 6.07 | 1.17× |
+| 65,536 | 42.0 → 28.9 | 1.45× | 113.9 → 99.2 | 1.16× |
+
+At 65,536 entries, evaluating four tables at one point sped up by 1.18× with separate folds and 1.20× with shared equality weights. The shared macro also applies to towers. In two paired runs at this size, folding and evaluation for `Tower64` → `Tower128` and `F2` → `Tower2` stayed within 0.2% of baseline.
+
 ### MLE folds and full evaluation with PMULL versus portable arithmetic
 
 These are filtered medians on an Apple M1 with Rust 1.92.0. Both builds used the same seeded inputs and evaluation points for 16-variable MLEs with 65,536 entries. Each case used a 1-second warm-up, a 2-second measurement target, and 100 flat samples.

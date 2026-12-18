@@ -58,6 +58,7 @@ macro_rules! impl_quadratic_field {
                 Self::new(a + scalar, b)
             }
 
+            #[inline]
             fn mul_base(self, scalar: $base) -> Self {
                 let (a, b) = self.into_components();
                 Self::new(a * scalar, b * scalar)
