@@ -188,5 +188,5 @@ tower_field!(
     u128,
     Tower64,
     Tower64::new(Tower32::ZERO, Tower32::ONE),
-    |a: Tower128| a.to_quadratic().try_inverse().map(|v| v.to_tower())
+    |a: Tower128| inverse_by_norm(a.to_quadratic()).map(|v| v.to_tower())
 );
