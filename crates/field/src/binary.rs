@@ -167,9 +167,30 @@ impl Field for Binary64 {
         Self(reduce64(square_limb(self.0)))
     }
 
+    /// Returns the [Itoh–Tsujii] inverse, or `None` for zero.
+    ///
+    /// [Plonky3's chain] reaches `a^(2^63 - 1)` in eight products.
+    /// The final square gives `a^(2^64 - 2)`.
+    ///
+    /// [Itoh–Tsujii]: https://en.wikipedia.org/wiki/Itoh%E2%80%93Tsujii_inversion_algorithm
+    /// [Plonky3's chain]: https://github.com/Plonky3/Plonky3/blob/0d803737b681774186cd283b1fd2d8e493655c82/binary-field/src/clmul/gf64.rs#L299-L330
     fn try_inverse(self) -> Option<Self> {
-        // Fermat's little theorem gives a^(-1) = a^(2^64 - 2).
-        (!self.is_zero()).then(|| self.pow(u128::from(u64::MAX) - 1))
+        if self.is_zero() {
+            return None;
+        }
+
+        // b_k = self^(2^k - 1), so b_(i+j) = b_i.frobenius(j) * b_j.
+        let b2 = self.square() * self;
+        let b3 = b2.square() * self;
+        // Dependent shifts favor a map even for three or six squares.
+        let b6 = b3.frobenius_map(3) * b3;
+        let b12 = b6.frobenius_map(6) * b6;
+        let b24 = b12.frobenius_map(12) * b12;
+        let b48 = b24.frobenius_map(24) * b24;
+        // Shift the earlier factors so both scans can overlap the doublings.
+        let b60 = b12.frobenius_map(48) * b48;
+        let b63 = b3.frobenius_map(60) * b60;
+        Some(b63.square())
     }
 }
 
@@ -235,9 +256,10 @@ impl Field for Binary128 {
         Self(square_binary128(self.0))
     }
 
+    /// Returns the Itoh–Tsujii inverse via [`crate::Quadratic128`], or `None` for zero.
+    #[inline]
     fn try_inverse(self) -> Option<Self> {
-        // Fermat's little theorem gives a^(-1) = a^(2^128 - 2).
-        (!self.is_zero()).then(|| self.pow(u128::MAX - 1))
+        crate::quadratic::inverse_by_norm(self.to_quadratic()).map(|v| v.to_binary())
     }
 }
 

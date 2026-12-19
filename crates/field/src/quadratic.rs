@@ -1,9 +1,19 @@
 use crate::{Binary64, BinaryField, ExtensionField, Field, QuadraticExtension};
 
+/// Computes the [Itoh–Tsujii] inverse relative to the quadratic's base field.
+/// For base size q, the conjugate is a^q and the norm is a^(q+1).
+///
+/// [Itoh–Tsujii]: https://en.wikipedia.org/wiki/Itoh%E2%80%93Tsujii_inversion_algorithm
+#[inline]
+pub(crate) fn inverse_by_norm<B: Field, E: QuadraticExtension<B>>(a: E) -> Option<E> {
+    let inverse_norm = a.norm().try_inverse()?;
+    Some(a.conjugate().mul_base(inverse_norm))
+}
+
 /// Shared arithmetic for a quadratic with `X^2 = linear*X + 1`.
 /// Each representation supplies addition, `new` and `into_components`.
 macro_rules! impl_quadratic_field {
-    ($name:ident, $base:ident, $linear:expr $(, $square:ident)?) => {
+    ($name:ident, $base:ident, $linear:expr, $inverse:expr $(, $square:ident)?) => {
         impl $name {
             const LINEAR: $base = $linear;
         }
@@ -20,10 +30,9 @@ macro_rules! impl_quadratic_field {
                 }
             )?
 
+            /// Returns the inverse, or `None` for zero.
             fn try_inverse(self) -> Option<Self> {
-                // Dividing the conjugate by the norm gives the inverse.
-                let inverse_norm = self.norm().try_inverse()?;
-                Some(self.conjugate().mul_base(inverse_norm))
+                $inverse(self)
             }
         }
 
@@ -88,10 +97,12 @@ macro_rules! impl_quadratic_field {
                 Self::new(a + b.mul_generator(), b)
             }
 
+            /// Returns the product with the conjugate in the base field.
+            #[inline]
             fn norm(self) -> $base {
                 // The linear terms cancel and X * (X + LINEAR) is one.
                 let (a, b) = self.into_components();
-                a * (a + b * Self::LINEAR) + b.square()
+                a * (a + b.mul_generator()) + b.square()
             }
         }
 
@@ -123,6 +134,7 @@ pub(crate) use impl_quadratic_field;
 /// The defining polynomial is `Y^2 + x*Y + 1`, where `x` is the
 /// residue of `X` in the base field. In the basis `[1, Y]`, [`Self::embed`]
 /// sends `a` to `(a, 0)` and [`Self::mul_base`] scales both coordinates.
+/// Inversion scales the conjugate by the inverse of the norm in [`Binary64`].
 /// Use [`Self::to_binary`] to express the result in the [`crate::Binary128`] basis.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Quadratic128 {
@@ -157,4 +169,10 @@ impl core::ops::Add for Quadratic128 {
     }
 }
 
-impl_quadratic_field!(Quadratic128, Binary64, Binary64::X, square_coordinates);
+impl_quadratic_field!(
+    Quadratic128,
+    Binary64,
+    Binary64::X,
+    inverse_by_norm,
+    square_coordinates
+);

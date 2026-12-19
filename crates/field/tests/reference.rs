@@ -231,6 +231,12 @@ fn binary_fields_match_polynomial_reduction_vectors() {
     );
     assert_eq!(product128 / rhs128, a128);
     assert_eq!(Binary128::ZERO.try_inverse(), None);
+
+    // For either modulus f, X * ((f + 1) / X) reduces to one.
+    assert_eq!(b64(2).try_inverse(), Some(b64((1 << 63) | 0x0d)));
+    assert_eq!(b128(2).try_inverse(), Some(b128((1 << 127) | 0x43)));
+    assert_eq!(a64.try_inverse(), Some(a64.pow(u128::from(u64::MAX) - 1)));
+    assert_eq!(a128.try_inverse(), Some(a128.pow(u128::MAX - 1)));
 }
 
 #[test]
@@ -272,6 +278,10 @@ fn tower_generator<Base: Field, Ext: QuadraticExtension<Base>>(previous: Base) -
         Ext::from_components(Base::ONE, previous)
     );
     assert_eq!(generator * generator.conjugate(), Ext::ONE);
+    assert_eq!(Ext::ZERO.try_inverse(), None);
+    assert_eq!(generator.try_inverse(), Some(generator.conjugate()));
+    let a = generator + Ext::ONE;
+    assert_eq!(a * a.try_inverse().unwrap(), Ext::ONE);
     generator
 }
 
