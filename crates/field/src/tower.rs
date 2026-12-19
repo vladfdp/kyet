@@ -33,6 +33,12 @@ macro_rules! tower_field {
         impl $name {
             const MASK: $word = <$word>::MAX >> (<$word>::BITS as usize - Self::DEGREE);
 
+            /// Squares using the first Frobenius power in packed coordinates.
+            #[inline]
+            fn square_frobenius(self) -> Self {
+                self.frobenius_map(1)
+            }
+
             /// Applies a Frobenius power in packed tower coordinates.
             #[inline(always)]
             fn frobenius_map(self, power: usize) -> Self {
@@ -93,7 +99,7 @@ macro_rules! tower_field {
             }
         }
 
-        impl_quadratic_field!($name, $base, $linear);
+        impl_quadratic_field!($name, $base, $linear, square_frobenius);
     };
 }
 

@@ -226,6 +226,7 @@ fn frobenius_matches_repeated_multiplication() {
         // ordinary multiplication as an independent reference.
         for bit in 0..F::DEGREE {
             let a = element(1 << bit);
+            assert_eq!(a.square(), a * a, "bit {bit}");
             let mut expected = a;
             for power in 0..F::DEGREE {
                 assert_eq!(a.frobenius(power), expected, "bit {bit}, power {power}");

@@ -13,7 +13,7 @@ macro_rules! impl_quadratic_field {
             const ONE: Self = Self::new($base::ONE, $base::ZERO);
 
             $(
-                /// Squares using the two base-field coordinates.
+                /// Squares the element in its native basis.
                 #[inline]
                 fn square(self) -> Self {
                     self.$square()
