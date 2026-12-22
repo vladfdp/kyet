@@ -19,7 +19,9 @@ Open `target/doc/kyet_field/index.html` or `target/doc/kyet_polynomial/index.htm
 | --- | --- |
 | Scalar arithmetic, inversion, and mixed products | [`Field` and `ExtensionField`](crates/field/src/traits.rs) |
 | Coefficients and values at distinct points | [`UnivariatePoly` and its dense implementations](crates/polynomial/src/univariate.rs) |
+| Polynomial products, long division, and division by `X - r` | [`UnivariateCoefficientPolynomial`](crates/polynomial/src/univariate.rs) |
 | Boolean tables, variable order, and folding | [`MultilinearPoly` and its dense implementations](crates/polynomial/src/multilinear.rs) |
+| Weighted sums in either multilinear basis and pointwise products on the cube | [Dense multilinear arithmetic](crates/polynomial/src/multilinear.rs) |
 | Reusing weights across tables at the same point | [`equality_hypercube`](crates/polynomial/src/equality.rs) |
 
 ## Field conversions

@@ -12,6 +12,29 @@
 //! Univariate conversions use Horner evaluation and Newton interpolation.
 //! Multilinear conversions use subset sums and Möbius inversion in place.
 //!
+//! # Arithmetic
+//!
+//! Borrow univariate coefficient polynomials to add, subtract or multiply them.
+//! [Long division](UnivariateCoefficientPolynomial::div_rem) returns both
+//! polynomials and rejects a zero divisor. For a divisor `X - r`, use
+//! [synthetic division](UnivariateCoefficientPolynomial::div_by_linear).
+//!
+//! ```
+//! use kyet_field::{Binary64, Field};
+//! use kyet_polynomial::UnivariateCoefficientPolynomial as Poly;
+//!
+//! let x = Poly::from_coefficients(vec![Binary64::ZERO, Binary64::ONE]);
+//! let divisor = &x + &Poly::one();
+//! let dividend = &(&x * &divisor) + &Poly::one();
+//! assert_eq!(dividend.div_rem(&divisor), Some((x, Poly::one())));
+//! assert_eq!(dividend.div_rem(&Poly::zero()), None);
+//! ```
+//!
+//! Both multilinear bases support `checked_add`, `checked_sub`, `scale` and
+//! `linear_combination`. All operands must have the same number of variables.
+//! [Pointwise multiplication](MultilinearEvaluationPolynomial::pointwise_mul)
+//! multiplies values at Boolean vertices and returns their multilinear extension.
+//!
 //! # Folding a multilinear extension
 //!
 //! The first coordinate `x_0` is the least significant bit of the table index.
@@ -50,8 +73,8 @@ mod univariate;
 
 pub use equality::{equality_hypercube, evaluate_equality};
 pub use multilinear::{
-    MultilinearCoefficientPolynomial, MultilinearEvaluationPolynomial, MultilinearPoly,
-    PointDimensionError,
+    MultilinearArithmeticError, MultilinearCoefficientPolynomial, MultilinearEvaluationPolynomial,
+    MultilinearPoly, PointDimensionError,
 };
 pub use univariate::{
     UnivariateCoefficientPolynomial, UnivariateEvaluationError, UnivariateEvaluationPolynomial,
