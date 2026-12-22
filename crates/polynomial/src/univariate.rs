@@ -86,6 +86,80 @@ impl<F: Field> UnivariateCoefficientPolynomial<F> {
         }
     }
 
+    /// Returns the quotient and remainder by [polynomial long division].
+    ///
+    /// Returns `None` for a zero divisor. Otherwise `p = q * divisor + r`
+    /// with `r` zero or of smaller degree than the divisor. A smaller
+    /// dividend gives a zero quotient and a copy of the dividend.
+    ///
+    /// For a dividend of length `n` and a divisor of degree `d < n`, uses
+    /// at most one inversion and `O((n - d) * (d + 1))` field operations.
+    /// The two output buffers hold `n` coefficients in total before trimming.
+    /// Additional scratch is constant.
+    ///
+    /// [polynomial long division]: https://en.wikipedia.org/wiki/Polynomial_long_division
+    pub fn div_rem(&self, divisor: &Self) -> Option<(Self, Self)> {
+        let (&leading, lower) = divisor.coefficients.split_last()?;
+        if self.coefficients.len() <= lower.len() {
+            return Some((Self::zero(), self.clone()));
+        }
+        let inverse = if leading.is_one() {
+            F::ONE
+        } else {
+            leading.try_inverse()?
+        };
+        let (low, high) = self.coefficients.split_at(lower.len());
+        let mut remainder = low.to_vec();
+        let mut quotient = high.to_vec();
+
+        // The two buffers initially store the dividend in ascending order.
+        // Each cancelled leading term frees its slot for a quotient coefficient.
+        for i in (0..quotient.len()).rev() {
+            let factor = quotient[i] * inverse;
+            quotient[i] = factor;
+            // Subtract the shifted divisor from the d slots just below it.
+            let prefix = remainder.iter_mut().chain(&mut quotient[..i]);
+            for (slot, &coefficient) in prefix.rev().zip(lower.iter().rev()) {
+                *slot -= factor * coefficient;
+            }
+        }
+        Some((
+            Self::from_coefficients(quotient),
+            Self::from_coefficients(remainder),
+        ))
+    }
+
+    /// Returns the quotient by `X - r` and the scalar remainder `self(r)`.
+    ///
+    /// [Synthetic division] uses linear time, one output vector with one
+    /// fewer coefficient and constant scratch. A constant (including zero)
+    /// yields a zero quotient and its value without allocating.
+    ///
+    /// [Synthetic division]: https://en.wikipedia.org/wiki/Synthetic_division
+    ///
+    /// ```
+    /// use kyet_field::{F2, Field};
+    /// use kyet_polynomial::UnivariateCoefficientPolynomial as Poly;
+    ///
+    /// // X² + X + 1 = (X - 1)X + 1 over F₂.
+    /// let p = Poly::from_coefficients(vec![F2::ONE; 3]);
+    /// let (q, remainder) = p.div_by_linear(F2::ONE);
+    /// assert_eq!(q.coefficients(), &[F2::ZERO, F2::ONE]);
+    /// assert_eq!(remainder, F2::ONE);
+    /// ```
+    pub fn div_by_linear(&self, r: F) -> (Self, F) {
+        let Some((&leading, lower)) = self.coefficients.split_last() else {
+            return (Self::zero(), F::ZERO);
+        };
+        let mut quotient = vec![F::ZERO; lower.len()];
+        let mut remainder = leading;
+        for (slot, &coefficient) in quotient.iter_mut().zip(lower).rev() {
+            *slot = remainder;
+            remainder = remainder * r + coefficient;
+        }
+        (Self::from_coefficients(quotient), remainder)
+    }
+
     /// Combines coefficients of equal degree, treating absent terms as zero.
     fn combine(&self, rhs: &Self, op: impl Fn(F, F) -> F) -> Self {
         let len = self.coefficients.len().max(rhs.coefficients.len());
