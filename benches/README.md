@@ -27,6 +27,8 @@ python3 benches/record.py --run workloads --filter '^workload/'
 | `mle/{base}-{extension}` | Borrowed folds and full evaluations for Binary64 to Quadratic128, Tower64 to Tower128, and F2 to Tower2. The first fold produces a table in the challenge field. Sizes are 8, 12, and 16 variables. | Output entries for folds, input entries for evaluation |
 | `mle/equality-quadratic128`, `mle/basis-binary64` | Equality at a point, equality over the cube, and both directions of the multilinear basis transform. | Coordinates for point equality, table entries for the rest |
 | `univariate/horner` | Horner evaluation with 16, 256, or 4,096 Binary64 coefficients at a base or extension point. | Input coefficients |
+| `arithmetic/univariate-binary64` | Schoolbook product of two length-`N` polynomials, long division of `N` coefficients by `N/2` coefficients, or synthetic division of `N` coefficients by `X - r`. Sizes are 16 and 256. | Coefficients in the first input |
+| `arithmetic/mle-binary64` | Pointwise product of two Boolean tables or a weighted sum of four tables, with 12 or 16 variables. | Output entries |
 | `workload/mle_shared_point_binary64-quadratic128` | Evaluate four MLEs at one extension point by folding each table or building equality weights once and taking four mixed dot products. The equality-table construction is timed. | Total original entries across the four tables |
 | `workload/product_sumcheck_round_binary64-quadratic128` | Build the degree-two round polynomial for a product of two MLEs, evaluate it at an extension challenge, and bind both tables for the next round. The two passes read both base tables once each. The challenge is presampled. | Total original entries across the two tables |
 | `workload/mle_evaluate` | Public dense-MLE evaluation API on a ready-to-use table and point in kyet Binary64 and arkworks Goldilocks. Both APIs time their own scratch management. | Input entries |
@@ -44,6 +46,12 @@ Allocating APIs include their allocation and the output's destruction. The in-pl
 | Shared point, folding | `4N` base elements plus `N/2` extension elements at a time |
 | Shared point, weights | `4N` base elements plus `N` extension elements |
 | Product sumcheck round | `2N` base elements plus `N` extension elements across the two outputs |
+| Schoolbook product | `2N` inputs plus `2N - 1` output coefficients |
+| Long division | `N + N/2` inputs plus `N` coefficients across quotient and remainder before trimming |
+| Synthetic division | `N` inputs plus `N - 1` quotient coefficients and a scalar remainder |
+| Pointwise product or weighted sum | Two or four `N`-entry input tables plus one `N`-entry output table. The benchmark holds all four inputs for both cases. |
+
+The arithmetic benchmarks start with seeded native `Binary64` inputs. They include output allocation and destruction. Input generation, correctness checks and basis conversions are outside the timed operations.
 
 ### Field conversions
 
