@@ -51,6 +51,22 @@ fn division_by_nonmonic_linear_polynomial() {
     assert_eq!(Poly::zero().div_rem(&Poly::zero()), None);
 }
 
+/// Expands a cubic times a quadratic directly from their base-four digits.
+fn gf4_product_coefficients(lhs: usize, rhs: usize) -> [Tower2; 6] {
+    // Digits encode 0, 1, x, x + 1. Addition is XOR and x² = x + 1.
+    const MUL: [[u8; 4]; 4] = [[0, 0, 0, 0], [0, 1, 2, 3], [0, 2, 3, 1], [0, 3, 1, 2]];
+    let term = |i: usize, j: usize| MUL[(lhs >> (2 * i)) & 3][(rhs >> (2 * j)) & 3];
+    [
+        term(0, 0),
+        term(0, 1) ^ term(1, 0),
+        term(0, 2) ^ term(1, 1) ^ term(2, 0),
+        term(1, 2) ^ term(2, 1) ^ term(3, 0),
+        term(2, 2) ^ term(3, 1),
+        term(3, 2),
+    ]
+    .map(|bits| Tower2::from_bits(bits).unwrap())
+}
+
 #[test]
 fn exhaustive_small_field_products_and_divisions() {
     type SmallPoly = UnivariateCoefficientPolynomial<Tower2>;
@@ -62,15 +78,26 @@ fn exhaustive_small_field_products_and_divisions() {
             SmallPoly::from_coefficients((0..4).map(|i| field[(bits >> (2 * i)) & 3]).collect())
         })
         .collect();
-    for p in &polynomials {
+    for (p_bits, p) in polynomials.iter().enumerate() {
         for &r in &field {
             let (q, rem) = p.div_by_linear(r);
             assert_eq!(rem, p.evaluate(r));
             let linear = SmallPoly::from_coefficients(vec![-r, Tower2::ONE]);
             assert_eq!(p.div_rem(&linear), Some((q, SmallPoly::constant(rem))));
         }
-        for d in &polynomials[..64] {
+        for (d_bits, d) in polynomials[..64].iter().enumerate() {
             let product = p * d;
+            // Products can have degree five, and T⁴ - T vanishes everywhere in GF(4).
+            let expected = gf4_product_coefficients(p_bits, d_bits);
+            let len = expected
+                .iter()
+                .rposition(|&c| c != Tower2::ZERO)
+                .map_or(0, |i| i + 1);
+            assert_eq!(
+                product.coefficients(),
+                &expected[..len],
+                "p = {p:?}, d = {d:?}"
+            );
             assert_eq!(
                 product.degree(),
                 p.degree().zip(d.degree()).map(|(m, n)| m + n)
