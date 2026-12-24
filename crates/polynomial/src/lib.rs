@@ -30,6 +30,8 @@
 //! assert_eq!(dividend.div_rem(&Poly::zero()), None);
 //! ```
 //!
+//! Import [`MultilinearPoly`] for `zero(num_vars)`, `one(num_vars)` and
+//! [`constant(num_vars, value)`](MultilinearPoly::constant) in either basis.
 //! Both multilinear bases support `checked_add`, `checked_sub`, `scale` and
 //! `linear_combination`. All operands must have the same number of variables.
 //! [Pointwise multiplication](MultilinearEvaluationPolynomial::pointwise_mul)

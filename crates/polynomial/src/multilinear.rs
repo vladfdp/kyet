@@ -68,6 +68,49 @@ impl core::error::Error for MultilinearArithmeticError {}
 /// with zero variables takes the empty point. Both evaluation methods check
 /// the point length before doing any arithmetic.
 pub trait MultilinearPoly<F: Field> {
+    /// Returns the zero polynomial in `num_vars` variables.
+    ///
+    /// Has the same storage costs and failure cases as [`Self::constant`].
+    fn zero(num_vars: usize) -> Option<Self>
+    where
+        Self: Sized,
+    {
+        Self::constant(num_vars, F::ZERO)
+    }
+
+    /// Returns the constant one in `num_vars` variables.
+    ///
+    /// Has the same storage costs and failure cases as [`Self::constant`].
+    fn one(num_vars: usize) -> Option<Self>
+    where
+        Self: Sized,
+    {
+        Self::constant(num_vars, F::ONE)
+    }
+
+    /// Returns the polynomial that evaluates to `value` at every point of length `num_vars`.
+    ///
+    /// The dense representations allocate one table of `2^num_vars` elements
+    /// and use constant scratch. Zero variables give a single entry. Returns
+    /// `None` if the table length overflows or storage cannot be reserved.
+    ///
+    /// ```
+    /// use kyet_field::{F2, Field};
+    /// use kyet_polynomial::{
+    ///     MultilinearCoefficientPolynomial as Coeffs,
+    ///     MultilinearEvaluationPolynomial as Evals, MultilinearPoly,
+    /// };
+    ///
+    /// let c = Coeffs::<F2>::one(2).unwrap();
+    /// let e = Evals::constant(2, F2::ONE).unwrap();
+    /// assert_eq!(c.coefficients(), &[F2::ONE, F2::ZERO, F2::ZERO, F2::ZERO]);
+    /// assert_eq!(e.evaluations(), &[F2::ONE; 4]);
+    /// assert_eq!(c.into_evaluations(), e);
+    /// ```
+    fn constant(num_vars: usize, value: F) -> Option<Self>
+    where
+        Self: Sized;
+
     /// Returns the number of variables.
     fn num_vars(&self) -> usize;
 
@@ -170,6 +213,13 @@ impl<F: Field> MultilinearCoefficientPolynomial<F> {
 }
 
 impl<F: Field> MultilinearPoly<F> for MultilinearCoefficientPolynomial<F> {
+    /// Stores `value` at monomial mask zero and zeros at every other mask.
+    fn constant(num_vars: usize, value: F) -> Option<Self> {
+        let mut coefficients = filled_table(num_vars, F::ZERO)?;
+        coefficients[0] = value;
+        Some(Self { coefficients })
+    }
+
     fn num_vars(&self) -> usize {
         self.coefficients.len().ilog2() as usize
     }
@@ -369,6 +419,13 @@ impl<F: Field> MultilinearEvaluationPolynomial<F> {
 }
 
 impl<F: Field> MultilinearPoly<F> for MultilinearEvaluationPolynomial<F> {
+    /// Stores `value` at every Boolean vertex.
+    fn constant(num_vars: usize, value: F) -> Option<Self> {
+        Some(Self {
+            evaluations: filled_table(num_vars, value)?,
+        })
+    }
+
     fn num_vars(&self) -> usize {
         self.evaluations.len().ilog2() as usize
     }
@@ -400,6 +457,14 @@ impl<F: Field> MultilinearPoly<F> for MultilinearEvaluationPolynomial<F> {
             .expect("a nonempty validated point implies a nonconstant table");
         Ok(folded.finish_evaluation(remaining))
     }
+}
+
+fn filled_table<F: Field>(num_vars: usize, value: F) -> Option<Vec<F>> {
+    let len = 1usize.checked_shl(num_vars.try_into().ok()?)?;
+    let mut entries = Vec::new();
+    entries.try_reserve_exact(len).ok()?;
+    entries.resize(len, value);
+    Some(entries)
 }
 
 // Dense tables have nonzero power-of-two lengths. Report mismatches in variables.

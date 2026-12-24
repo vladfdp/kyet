@@ -98,6 +98,48 @@ fn table<const N: usize>(values: [u64; N]) -> Table {
 }
 
 #[test]
+fn multilinear_constants_keep_the_declared_variables_in_both_bases() {
+    let value = binary(7);
+    for n in 0..=3 {
+        let coefficients = Coefficients::constant(n, value).unwrap();
+        let evaluations = Table::constant(n, value).unwrap();
+        assert_eq!(coefficients.num_vars(), n);
+        assert_eq!(evaluations.num_vars(), n);
+        assert_eq!(coefficients.coefficients()[0], value);
+        assert_eq!(
+            &coefficients.coefficients()[1..],
+            vec![Binary64::ZERO; (1 << n) - 1]
+        );
+        assert_eq!(evaluations.evaluations(), vec![value; 1 << n]);
+        let point = vec![binary(2); n];
+        assert_eq!(coefficients.evaluate(&point), Ok(value));
+        assert_eq!(evaluations.evaluate(&point), Ok(value));
+        assert_eq!(coefficients.into_evaluations(), evaluations);
+
+        let zero = Table::zero(n).unwrap();
+        let one = Table::one(n).unwrap();
+        assert_eq!(Coefficients::zero(n).unwrap().into_evaluations(), zero);
+        assert_eq!(Coefficients::one(n).unwrap().into_evaluations(), one);
+        assert_eq!(evaluations.checked_add(&zero).unwrap(), evaluations);
+        assert_eq!(evaluations.pointwise_mul(&one).unwrap(), evaluations);
+    }
+}
+
+#[test]
+fn multilinear_constructors_reject_impossible_table_sizes() {
+    // Cover a length too large in bytes, a shift overflow and a huge variable count.
+    let bits = usize::BITS as usize;
+    for n in [bits - 1, bits, usize::MAX] {
+        assert_eq!(Coefficients::zero(n), None);
+        assert_eq!(Coefficients::one(n), None);
+        assert_eq!(Coefficients::constant(n, binary(7)), None);
+        assert_eq!(Table::zero(n), None);
+        assert_eq!(Table::one(n), None);
+        assert_eq!(Table::constant(n, binary(7)), None);
+    }
+}
+
+#[test]
 fn multilinear_operations_agree_in_both_bases_and_over_an_extension() {
     let a = table([0, 1, 2, 3]);
     let b = table([2, 2, 1, 1]);
