@@ -33,12 +33,84 @@ impl fmt::Display for PointDimensionError {
 
 impl core::error::Error for PointDimensionError {}
 
+/// Multilinear operands that do not determine a common variable count.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MultilinearArithmeticError {
+    /// A weighted sum has no first term to determine its variable count.
+    EmptyCombination,
+    /// An operand has a different number of variables from the first.
+    VariableCountMismatch {
+        /// The number of variables in the first polynomial.
+        expected: usize,
+        /// The number of variables in the first mismatched polynomial.
+        actual: usize,
+    },
+}
+
+impl fmt::Display for MultilinearArithmeticError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::EmptyCombination => {
+                f.write_str("a linear combination requires at least one polynomial")
+            }
+            Self::VariableCountMismatch { expected, actual } => {
+                write!(f, "expected {expected} variables, received {actual}")
+            }
+        }
+    }
+}
+
+impl core::error::Error for MultilinearArithmeticError {}
+
 /// A multilinear polynomial over `F`.
 ///
 /// Points list coordinates in the order `[x_0, x_1, ...]`. A polynomial
 /// with zero variables takes the empty point. Both evaluation methods check
 /// the point length before doing any arithmetic.
 pub trait MultilinearPoly<F: Field> {
+    /// Returns the zero polynomial in `num_vars` variables.
+    ///
+    /// Has the same storage costs and failure cases as [`Self::constant`].
+    fn zero(num_vars: usize) -> Option<Self>
+    where
+        Self: Sized,
+    {
+        Self::constant(num_vars, F::ZERO)
+    }
+
+    /// Returns the constant one in `num_vars` variables.
+    ///
+    /// Has the same storage costs and failure cases as [`Self::constant`].
+    fn one(num_vars: usize) -> Option<Self>
+    where
+        Self: Sized,
+    {
+        Self::constant(num_vars, F::ONE)
+    }
+
+    /// Returns the polynomial that evaluates to `value` at every point of length `num_vars`.
+    ///
+    /// The dense representations allocate one table of `2^num_vars` elements
+    /// and use constant scratch. Zero variables give a single entry. Returns
+    /// `None` if the table length overflows or storage cannot be reserved.
+    ///
+    /// ```
+    /// use kyet_field::{F2, Field};
+    /// use kyet_polynomial::{
+    ///     MultilinearCoefficientPolynomial as Coeffs,
+    ///     MultilinearEvaluationPolynomial as Evals, MultilinearPoly,
+    /// };
+    ///
+    /// let c = Coeffs::<F2>::one(2).unwrap();
+    /// let e = Evals::constant(2, F2::ONE).unwrap();
+    /// assert_eq!(c.coefficients(), &[F2::ONE, F2::ZERO, F2::ZERO, F2::ZERO]);
+    /// assert_eq!(e.evaluations(), &[F2::ONE; 4]);
+    /// assert_eq!(c.into_evaluations(), e);
+    /// ```
+    fn constant(num_vars: usize, value: F) -> Option<Self>
+    where
+        Self: Sized;
+
     /// Returns the number of variables.
     fn num_vars(&self) -> usize;
 
@@ -85,6 +157,46 @@ impl<F: Field> MultilinearCoefficientPolynomial<F> {
         &self.coefficients
     }
 
+    /// Adds corresponding monomial coefficients, preserving the variable count.
+    ///
+    /// Rejects different variable counts before allocating. Uses linear time,
+    /// one output table and constant scratch.
+    pub fn checked_add(&self, rhs: &Self) -> Result<Self, MultilinearArithmeticError> {
+        Ok(Self {
+            coefficients: combine_entries(&self.coefficients, &rhs.coefficients, |a, b| a + b)?,
+        })
+    }
+
+    /// Subtracts corresponding monomial coefficients, preserving the variable count.
+    ///
+    /// Rejects different variable counts before allocating. Uses linear time,
+    /// one output table and constant scratch.
+    pub fn checked_sub(&self, rhs: &Self) -> Result<Self, MultilinearArithmeticError> {
+        Ok(Self {
+            coefficients: combine_entries(&self.coefficients, &rhs.coefficients, |a, b| a - b)?,
+        })
+    }
+
+    /// Scales all coefficients, retaining the full table even for a zero scalar.
+    ///
+    /// Uses linear time, one output table and constant scratch.
+    pub fn scale(&self, scalar: F) -> Self {
+        Self {
+            coefficients: scale_entries(&self.coefficients, scalar),
+        }
+    }
+
+    /// Returns the sum of the supplied `(weight, polynomial)` terms in coefficient form.
+    ///
+    /// The first term determines the variable count. Rejects an empty list
+    /// or mismatched variable counts before allocating, even for zero weights.
+    /// Reads each table once and uses one output table and constant scratch.
+    pub fn linear_combination(terms: &[(F, &Self)]) -> Result<Self, MultilinearArithmeticError> {
+        Ok(Self {
+            coefficients: weighted_sum(terms, Self::coefficients)?,
+        })
+    }
+
     /// Converts monomial coefficients to Boolean-hypercube evaluations.
     ///
     /// At a Boolean vertex, a monomial is one exactly when all its variables
@@ -101,6 +213,13 @@ impl<F: Field> MultilinearCoefficientPolynomial<F> {
 }
 
 impl<F: Field> MultilinearPoly<F> for MultilinearCoefficientPolynomial<F> {
+    /// Stores `value` at monomial mask zero and zeros at every other mask.
+    fn constant(num_vars: usize, value: F) -> Option<Self> {
+        let mut coefficients = filled_table(num_vars, F::ZERO)?;
+        coefficients[0] = value;
+        Some(Self { coefficients })
+    }
+
     fn num_vars(&self) -> usize {
         self.coefficients.len().ilog2() as usize
     }
@@ -147,6 +266,68 @@ impl<F: Field> MultilinearEvaluationPolynomial<F> {
     /// Borrows the evaluations in hypercube index order.
     pub fn evaluations(&self) -> &[F] {
         &self.evaluations
+    }
+
+    /// Adds values at corresponding Boolean vertices, preserving the variable count.
+    ///
+    /// Rejects different variable counts before allocating. Uses linear time,
+    /// one output table and constant scratch.
+    pub fn checked_add(&self, rhs: &Self) -> Result<Self, MultilinearArithmeticError> {
+        Ok(Self {
+            evaluations: combine_entries(&self.evaluations, &rhs.evaluations, |a, b| a + b)?,
+        })
+    }
+
+    /// Subtracts values at corresponding Boolean vertices, preserving the variable count.
+    ///
+    /// Rejects different variable counts before allocating. Uses linear time,
+    /// one output table and constant scratch.
+    pub fn checked_sub(&self, rhs: &Self) -> Result<Self, MultilinearArithmeticError> {
+        Ok(Self {
+            evaluations: combine_entries(&self.evaluations, &rhs.evaluations, |a, b| a - b)?,
+        })
+    }
+
+    /// Scales all evaluations, retaining the full table even for a zero scalar.
+    ///
+    /// Uses linear time, one output table and constant scratch.
+    pub fn scale(&self, scalar: F) -> Self {
+        Self {
+            evaluations: scale_entries(&self.evaluations, scalar),
+        }
+    }
+
+    /// Returns the sum of the supplied `(weight, polynomial)` terms in evaluation form.
+    ///
+    /// The first term determines the variable count. Rejects an empty list
+    /// or mismatched variable counts before allocating, even for zero weights.
+    /// Reads each table once and uses one output table and constant scratch.
+    pub fn linear_combination(terms: &[(F, &Self)]) -> Result<Self, MultilinearArithmeticError> {
+        Ok(Self {
+            evaluations: weighted_sum(terms, Self::evaluations)?,
+        })
+    }
+
+    /// Returns the multilinear extension of the pointwise Boolean-cube product.
+    ///
+    /// Returns an error before allocating if the variable counts differ.
+    /// Uses one field product per vertex, one output table and constant scratch.
+    /// Off the cube, the result can differ from the ordinary polynomial product.
+    ///
+    /// ```
+    /// use kyet_field::{F2, Field, Tower2};
+    /// use kyet_polynomial::{MultilinearEvaluationPolynomial, MultilinearPoly};
+    ///
+    /// let x = MultilinearEvaluationPolynomial::from_evaluations(vec![F2::ZERO, F2::ONE]).unwrap();
+    /// let product = x.pointwise_mul(&x).unwrap();
+    /// let r = Tower2::new(F2::ZERO, F2::ONE);
+    /// assert_eq!(product.evaluate_ext(&[r]), Ok(r));
+    /// assert_ne!(r, r.square());
+    /// ```
+    pub fn pointwise_mul(&self, rhs: &Self) -> Result<Self, MultilinearArithmeticError> {
+        Ok(Self {
+            evaluations: combine_entries(&self.evaluations, &rhs.evaluations, |a, b| a * b)?,
+        })
     }
 
     /// Converts Boolean-hypercube evaluations to monomial coefficients.
@@ -238,6 +419,13 @@ impl<F: Field> MultilinearEvaluationPolynomial<F> {
 }
 
 impl<F: Field> MultilinearPoly<F> for MultilinearEvaluationPolynomial<F> {
+    /// Stores `value` at every Boolean vertex.
+    fn constant(num_vars: usize, value: F) -> Option<Self> {
+        Some(Self {
+            evaluations: filled_table(num_vars, value)?,
+        })
+    }
+
     fn num_vars(&self) -> usize {
         self.evaluations.len().ilog2() as usize
     }
@@ -269,6 +457,60 @@ impl<F: Field> MultilinearPoly<F> for MultilinearEvaluationPolynomial<F> {
             .expect("a nonempty validated point implies a nonconstant table");
         Ok(folded.finish_evaluation(remaining))
     }
+}
+
+fn filled_table<F: Field>(num_vars: usize, value: F) -> Option<Vec<F>> {
+    let len = 1usize.checked_shl(num_vars.try_into().ok()?)?;
+    let mut entries = Vec::new();
+    entries.try_reserve_exact(len).ok()?;
+    entries.resize(len, value);
+    Some(entries)
+}
+
+// Dense tables have nonzero power-of-two lengths. Report mismatches in variables.
+fn check_table_lengths(expected: usize, actual: usize) -> Result<(), MultilinearArithmeticError> {
+    if expected != actual {
+        return Err(MultilinearArithmeticError::VariableCountMismatch {
+            expected: expected.ilog2() as usize,
+            actual: actual.ilog2() as usize,
+        });
+    }
+    Ok(())
+}
+
+fn combine_entries<F: Field>(
+    left: &[F],
+    right: &[F],
+    op: impl Fn(F, F) -> F,
+) -> Result<Vec<F>, MultilinearArithmeticError> {
+    check_table_lengths(left.len(), right.len())?;
+    Ok(left.iter().zip(right).map(|(&a, &b)| op(a, b)).collect())
+}
+
+fn scale_entries<F: Field>(entries: &[F], scalar: F) -> Vec<F> {
+    entries.iter().map(|&entry| entry * scalar).collect()
+}
+
+/// Borrows each polynomial's native table without collecting a list of slices.
+fn weighted_sum<F: Field, P>(
+    terms: &[(F, &P)],
+    entries: impl Fn(&P) -> &[F],
+) -> Result<Vec<F>, MultilinearArithmeticError> {
+    let (&(weight, first), rest) = terms
+        .split_first()
+        .ok_or(MultilinearArithmeticError::EmptyCombination)?;
+    let first = entries(first);
+    for &(_, polynomial) in rest {
+        check_table_lengths(first.len(), entries(polynomial).len())?;
+    }
+
+    let mut sum = scale_entries(first, weight);
+    for &(weight, polynomial) in rest {
+        for (slot, &entry) in sum.iter_mut().zip(entries(polynomial)) {
+            *slot += weight * entry;
+        }
+    }
+    Ok(sum)
 }
 
 fn bind_pair<F: Field>(a: F, b: F, challenge: F) -> F {

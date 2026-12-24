@@ -163,6 +163,78 @@ fn horner(c: &mut Criterion) {
     }
 }
 
+fn univariate_arithmetic(c: &mut Criterion) {
+    let mut group = common::flat_group(c, "arithmetic/univariate-binary64");
+    for n in [16, 256] {
+        let mut inputs = Inputs::new(SEED);
+        let mut polynomial = |len| {
+            let p = UnivariateCoefficientPolynomial::from_coefficients(inputs.table(len, binary64));
+            assert_eq!(p.coefficients().len(), len);
+            p
+        };
+        let a = polynomial(n);
+        group.throughput(Throughput::Elements(n as u64));
+        let b = polynomial(n);
+        group.bench_function(BenchmarkId::new("mul", n), |bench| {
+            bench.iter(|| black_box(&a) * black_box(&b));
+        });
+        drop(b);
+
+        let divisor = polynomial(n / 2);
+        {
+            let (q, rem) = a.div_rem(&divisor).unwrap();
+            assert_eq!(&(&q * &divisor) + &rem, a);
+        }
+        group.bench_function(BenchmarkId::new("div_rem", n), |bench| {
+            bench.iter(|| black_box(&a).div_rem(black_box(&divisor)).unwrap());
+        });
+        drop(divisor);
+
+        let r = binary64(&mut inputs);
+        assert_eq!(a.div_by_linear(r).1, a.evaluate(r));
+        group.bench_function(BenchmarkId::new("div_by_linear", n), |bench| {
+            bench.iter(|| black_box(&a).div_by_linear(black_box(r)));
+        });
+    }
+}
+
+fn multilinear_arithmetic(c: &mut Criterion) {
+    let mut group = common::flat_group(c, "arithmetic/mle-binary64");
+    for n_vars in [12, 16] {
+        let mut inputs = Inputs::new(SEED);
+        let tables: [BaseMle; COLUMNS] = array::from_fn(|_| mle(&mut inputs, n_vars, binary64));
+        let terms = tables
+            .each_ref()
+            .map(|table| (binary64(&mut inputs), table));
+        {
+            let sum = BaseMle::linear_combination(&terms).unwrap();
+            let product = tables[0].pointwise_mul(&tables[1]).unwrap();
+            for i in 0..1 << n_vars {
+                let expected = terms.iter().fold(Binary64::ZERO, |acc, &(weight, table)| {
+                    acc + weight * table.evaluations()[i]
+                });
+                assert_eq!(sum.evaluations()[i], expected);
+                assert_eq!(
+                    product.evaluations()[i],
+                    tables[0].evaluations()[i] * tables[1].evaluations()[i]
+                );
+            }
+        }
+
+        group.throughput(Throughput::Elements(1 << n_vars));
+        group.bench_function(BenchmarkId::new("pointwise_mul", n_vars), |bench| {
+            bench.iter(|| {
+                black_box(&tables[0])
+                    .pointwise_mul(black_box(&tables[1]))
+                    .unwrap()
+            });
+        });
+        group.bench_function(BenchmarkId::new("linear_combination", n_vars), |bench| {
+            bench.iter(|| BaseMle::linear_combination(black_box(&terms)).unwrap());
+        });
+    }
+}
+
 fn compare_arkworks(c: &mut Criterion) {
     let mut group = common::flat_group(c, "workload/mle_evaluate");
     for n_vars in SIZES {
@@ -328,6 +400,8 @@ fn benchmarks(c: &mut Criterion) {
     mixed_mle(c, "f2-tower2", bit, |rng| Tower2::new(bit(rng), bit(rng)));
     equality_and_basis(c);
     horner(c);
+    univariate_arithmetic(c);
+    multilinear_arithmetic(c);
     compare_arkworks(c);
     shared_point(c);
     sumcheck(c);

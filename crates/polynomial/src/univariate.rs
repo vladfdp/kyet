@@ -1,5 +1,8 @@
-use alloc::vec::Vec;
-use core::fmt;
+use alloc::{vec, vec::Vec};
+use core::{
+    fmt,
+    ops::{Add, Mul, Sub},
+};
 use kyet_field::{ExtensionField, Field};
 
 /// A univariate polynomial over `F`.
@@ -22,12 +25,39 @@ pub trait UnivariatePoly<F: Field> {
 ///
 /// Both [`UnivariatePoly::evaluate`] and [`UnivariatePoly::evaluate_ext`] use
 /// Horner's method with constant scratch space.
+///
+/// Use `&p + &q`, `&p - &q` and `&p * &q` for arithmetic with borrowed
+/// polynomials. Each operation allocates at most one result vector and
+/// removes trailing zeros, including when leading terms cancel.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UnivariateCoefficientPolynomial<F: Field> {
     coefficients: Vec<F>,
 }
 
 impl<F: Field> UnivariateCoefficientPolynomial<F> {
+    /// Returns the zero polynomial without allocating.
+    pub fn zero() -> Self {
+        Self {
+            coefficients: Vec::new(),
+        }
+    }
+
+    /// Returns the constant polynomial one, allocating one coefficient.
+    pub fn one() -> Self {
+        Self::constant(F::ONE)
+    }
+
+    /// Returns a constant, allocating one coefficient only for a nonzero value.
+    pub fn constant(value: F) -> Self {
+        if value.is_zero() {
+            Self::zero()
+        } else {
+            Self {
+                coefficients: vec![value],
+            }
+        }
+    }
+
     /// Takes ownership of coefficients and removes trailing zeros in place.
     ///
     /// Entry `i` multiplies `X^i`. Zeros below the leading term retain their
@@ -42,6 +72,105 @@ impl<F: Field> UnivariateCoefficientPolynomial<F> {
     /// Borrows the normalized coefficients in ascending degree order.
     pub fn coefficients(&self) -> &[F] {
         &self.coefficients
+    }
+
+    /// Returns the product by a scalar in linear time.
+    ///
+    /// Allocates one result vector. A zero scalar returns zero without allocating.
+    pub fn scale(&self, scalar: F) -> Self {
+        if scalar.is_zero() {
+            return Self::zero();
+        }
+        Self {
+            coefficients: self.coefficients.iter().map(|&c| c * scalar).collect(),
+        }
+    }
+
+    /// Returns the quotient and remainder by [polynomial long division].
+    ///
+    /// Returns `None` for a zero divisor. Otherwise `p = q * divisor + r`
+    /// with `r` zero or of smaller degree than the divisor. A smaller
+    /// dividend gives a zero quotient and a copy of the dividend.
+    ///
+    /// For a dividend of length `n` and a divisor of degree `d < n`, uses
+    /// at most one inversion and `O((n - d) * (d + 1))` field operations.
+    /// The two output buffers hold `n` coefficients in total before trimming.
+    /// Additional scratch is constant.
+    ///
+    /// [polynomial long division]: https://en.wikipedia.org/wiki/Polynomial_long_division
+    pub fn div_rem(&self, divisor: &Self) -> Option<(Self, Self)> {
+        let (&leading, lower) = divisor.coefficients.split_last()?;
+        if self.coefficients.len() <= lower.len() {
+            return Some((Self::zero(), self.clone()));
+        }
+        let inverse = if leading.is_one() {
+            F::ONE
+        } else {
+            leading.try_inverse()?
+        };
+        let (low, high) = self.coefficients.split_at(lower.len());
+        let mut remainder = low.to_vec();
+        let mut quotient = high.to_vec();
+
+        // The two buffers initially store the dividend in ascending order.
+        // Each cancelled leading term frees its slot for a quotient coefficient.
+        for i in (0..quotient.len()).rev() {
+            let factor = quotient[i] * inverse;
+            quotient[i] = factor;
+            // Subtract the shifted divisor from the d slots just below it.
+            let prefix = remainder.iter_mut().chain(&mut quotient[..i]);
+            for (slot, &coefficient) in prefix.rev().zip(lower.iter().rev()) {
+                *slot -= factor * coefficient;
+            }
+        }
+        Some((
+            Self::from_coefficients(quotient),
+            Self::from_coefficients(remainder),
+        ))
+    }
+
+    /// Returns the quotient by `X - r` and the scalar remainder `self(r)`.
+    ///
+    /// [Synthetic division] uses linear time, one output vector with one
+    /// fewer coefficient and constant scratch. A constant (including zero)
+    /// yields a zero quotient and its value without allocating.
+    ///
+    /// [Synthetic division]: https://en.wikipedia.org/wiki/Synthetic_division
+    ///
+    /// ```
+    /// use kyet_field::{F2, Field};
+    /// use kyet_polynomial::UnivariateCoefficientPolynomial as Poly;
+    ///
+    /// // X² + X + 1 = (X - 1)X + 1 over F₂.
+    /// let p = Poly::from_coefficients(vec![F2::ONE; 3]);
+    /// let (q, remainder) = p.div_by_linear(F2::ONE);
+    /// assert_eq!(q.coefficients(), &[F2::ZERO, F2::ONE]);
+    /// assert_eq!(remainder, F2::ONE);
+    /// ```
+    pub fn div_by_linear(&self, r: F) -> (Self, F) {
+        let Some((&leading, lower)) = self.coefficients.split_last() else {
+            return (Self::zero(), F::ZERO);
+        };
+        let mut quotient = vec![F::ZERO; lower.len()];
+        let mut remainder = leading;
+        for (slot, &coefficient) in quotient.iter_mut().zip(lower).rev() {
+            *slot = remainder;
+            remainder = remainder * r + coefficient;
+        }
+        (Self::from_coefficients(quotient), remainder)
+    }
+
+    /// Combines coefficients of equal degree, treating absent terms as zero.
+    fn combine(&self, rhs: &Self, op: impl Fn(F, F) -> F) -> Self {
+        let len = self.coefficients.len().max(rhs.coefficients.len());
+        let coefficients = (0..len)
+            .map(|i| {
+                let a = self.coefficients.get(i).copied().unwrap_or(F::ZERO);
+                let b = rhs.coefficients.get(i).copied().unwrap_or(F::ZERO);
+                op(a, b)
+            })
+            .collect();
+        Self::from_coefficients(coefficients)
     }
 
     /// Evaluates this polynomial on the given points in their supplied order.
@@ -84,6 +213,46 @@ impl<F: Field> UnivariateCoefficientPolynomial<F> {
             points,
             evaluations,
         })
+    }
+}
+
+impl<F: Field> Add for &UnivariateCoefficientPolynomial<F> {
+    type Output = UnivariateCoefficientPolynomial<F>;
+
+    /// Adds in linear time, allocating room for the longer input.
+    fn add(self, rhs: Self) -> Self::Output {
+        self.combine(rhs, |a, b| a + b)
+    }
+}
+
+impl<F: Field> Sub for &UnivariateCoefficientPolynomial<F> {
+    type Output = UnivariateCoefficientPolynomial<F>;
+
+    /// Subtracts in linear time, allocating room for the longer input.
+    fn sub(self, rhs: Self) -> Self::Output {
+        self.combine(rhs, |a, b| a - b)
+    }
+}
+
+impl<F: Field> Mul for &UnivariateCoefficientPolynomial<F> {
+    type Output = UnivariateCoefficientPolynomial<F>;
+
+    /// Multiplies by schoolbook convolution.
+    ///
+    /// For nonempty inputs of lengths `m` and `n`, uses `m * n` field
+    /// products and one `m + n - 1` element output. A zero input returns
+    /// zero without allocating.
+    fn mul(self, rhs: Self) -> Self::Output {
+        if self.coefficients.is_empty() || rhs.coefficients.is_empty() {
+            return Self::Output::zero();
+        }
+        let mut product = vec![F::ZERO; self.coefficients.len() + rhs.coefficients.len() - 1];
+        for (i, &a) in self.coefficients.iter().enumerate() {
+            for (slot, &b) in product[i..].iter_mut().zip(&rhs.coefficients) {
+                *slot += a * b;
+            }
+        }
+        Self::Output::from_coefficients(product)
     }
 }
 
