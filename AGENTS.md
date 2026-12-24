@@ -6,6 +6,10 @@ kyet is a Rust library for binary-field arithmetic and multilinear polynomial op
 
 Keep library interfaces independent of any particular proof protocol or execution model. Use downstream workloads to establish which operations, fields, and layouts are useful.
 
+## API Stability
+
+Breaking API changes are expected and welcome during early development, including changes to public traits. Prefer clear, consistent interfaces over preserving backward compatibility. Update affected workspace callers, tests, and documentation together. During review, flag concrete regressions or missed updates. A break in downstream source compatibility alone does not block a PR.
+
 ## Pull Requests
 
 Open a pull request (PR) by default for substantial work, including large diffs, algorithm changes, public API changes, and cross-crate refactors. For work that spans several steps, open a draft PR early so reviewers can follow along.
