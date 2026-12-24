@@ -6,6 +6,22 @@ kyet is a Rust library for binary-field arithmetic and multilinear polynomial op
 
 Keep library interfaces independent of any particular proof protocol or execution model. Use downstream workloads to establish which operations, fields, and layouts are useful.
 
+## Pull Requests
+
+Open a pull request (PR) by default for substantial work, including large diffs, algorithm changes, public API changes, and cross-crate refactors. For work that spans several steps, open a draft PR early so reviewers can follow along.
+
+Use squash merging by default so each PR lands as a single commit on the target branch.
+
+Summarize the goal and scope in the PR description. Post a PR comment when a significant design decision is made, benchmark results arrive, or review feedback changes the implementation. Explain what changed, why you chose that approach, which alternatives you considered, and what tradeoffs remain. Include the checks you ran, their results, and any open questions.
+
+For algorithm changes, walk through the old and new approaches in the comment. Explain why the new approach preserves the required behavior and how it affects runtime and scratch space. Include a benchmark table with one row per representative case, including regressions.
+
+| Workload | Field and input size | Baseline time | New time | Speedup |
+| --- | --- | ---: | ---: | ---: |
+| MLE fold | Binary64, 16 variables | `before` µs | `after` µs | `before ÷ after`× |
+
+Use the [benchmark comparison guide](benches/README.md#stable-comparisons-across-revisions). Identify both revisions, hardware, build flags, and reproduction commands. State whether timings include allocation and conversion. If comparable measurements are unavailable, explain the gap and mark the speedup as unavailable.
+
 ## Rust Workspace
 
 Run workspace commands from the directory containing this guide. Both crates use stable Rust and support `no_std`. Dense polynomial storage uses `alloc`. Public types and traits are re-exported from each crate root.
@@ -102,6 +118,8 @@ Lean 4 and Aeneas are optional tools for verifying stable primitives. Start with
 Consult CompPoly for executable algebra and polynomial specifications, ArkLib for protocol formalization, and the Metal documentation for GPU capabilities and profiling. Record the inspected revisions and the definitions, results, or measurements that support decisions. [CompPoly](https://github.com/Verified-zkEVM/CompPoly) · [ArkLib](https://github.com/Verified-zkEVM/ArkLib) · [Apple Metal documentation](https://developer.apple.com/documentation/metal)
 
 ## Near-Term Work
+
+A local `PLAN.md`, when present, expands these priorities into a working checklist.
 
 1. Measure the existing CPU reference for MLE binding and evaluation, including mixed-field workloads and scratch use.
 2. Specify the next needed field embedding, basis conversion, or polynomial operation from a concrete consumer's requirements.
