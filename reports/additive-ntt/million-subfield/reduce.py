@@ -94,8 +94,8 @@ def summary(paths, m, grid, rounds):
                 return round(median(passes[j][0][key][control][i] / samples[j][i - 1]
                                     for j in sides for i in range(1, rounds + 1)), 6)
 
-            flat = ratio(name.replace("-split", "-flat")) if name.endswith("-split") else ""
-            runtime = ratio(name.replace("column", "runtime")) if name.startswith("column") else ""
+            flat = ratio(name.replace("-split", "-flat")) if name.endswith("-split") else "NA"
+            runtime = ratio(name.replace("column", "runtime")) if name.startswith("column") else "NA"
             print(bits, 1 << m, group, tile, split, name, info[0][0],
                   median([v[1] for v in info]), len(combined), median(combined), q25, q75,
                   *[median(p) for p in samples], ratio("legacy"), ratio("legacy", [0]),
