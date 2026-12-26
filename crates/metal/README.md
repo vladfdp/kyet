@@ -82,3 +82,16 @@ MTL_DEBUG_LAYER=1 cargo test -p kyet-metal -- --ignored --test-threads=1
 ```
 
 Compare CPU and GPU calls on identical inputs. Separate cold context and pipeline creation from warm calls. `gpu_seconds()` reports the latest submitted command's interval when available. Calls without a dispatch can leave the prior interval in place. Measure elapsed time around packing, preparation, submission, completion and readback to compare complete workloads.
+
+## Alternative algorithms
+
+The following operations are explicit experiments. They preserve the CPU field definitions and do not route existing calls automatically.
+
+- `evaluate_factor` splits a point into low and high equality weights. It takes one GPU dot-product pass and finishes the smaller high vector on the CPU. Use `prepare_factor` and `evaluate_factor_prepared` to amortize the two small weight tables across batches at a fixed point.
+- `evaluate_tiles` binds one to six coordinates with in-register shuffles and finishes the shared residual buffer in place on CPU. The control uses the original multiplication masks. Both require 32-lane SIMD groups.
+- `evaluate_packed` reads ordinary Boolean tables packed low bit first in 32-bit words. `evaluate_sliced` instead reads panels of 32 tables with one bit from each table in every word. Both borrow their inputs. They require 10 to 26 variables. Their prepared variants use a split of ten. A general Binary64 input cannot use this shortcut.
+- `scan128` specializes the fixed-access degree-128 conversion to a constant-address map and recycles both shared buffers. `scan128_control` retains the general shader with the same allocation policy.
+- `product_messages` computes the degree-two coefficients for the first sumcheck round over each consecutive pair of Binary64 tables. Receive the challenge **after** producing those messages. The preserved GPU batch can then be folded at that challenge. The transcript and later rounds belong to the caller.
+- `additive::AdditivePlan` evaluates coefficients in the normalized subspace basis on the span of the low polynomial-basis bits. Use `transform` for the CPU path, or `prepare_additive` and `additive_fft` for repeated GPU calls. Zero-pad in this basis to evaluate a lower-degree polynomial over a larger subspace. Monomial coefficients require a separate basis conversion.
+
+All these APIs report invalid shapes and propagate execution errors. The context retains its four-buffer cache after operations that recycle storage. Use `clear` between unrelated shapes when peak memory matters.

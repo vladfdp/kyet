@@ -64,10 +64,14 @@ pub use micro::ProductKernel;
 mod factor;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use factor::Factor;
+mod product_round;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod tiles;
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-mod scan;
-mod product_round;
 pub use product_round::product_messages;
 pub mod additive;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod packed;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod scan;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod sliced;
