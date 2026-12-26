@@ -19,6 +19,7 @@ pub use monomial::Monomial;
 #[derive(Clone, Copy)]
 enum Strategy {
     Ordinary,
+    Automatic(crate::Direct),
     Direct(crate::Direct),
     Monomial(Monomial),
 }
@@ -40,6 +41,41 @@ pub struct Prover<'a> {
     strategy: Strategy,
     #[cfg(feature = "parallel")]
     workers: parallel::Workers,
+}
+
+// Restrict the default to the Apple desktop target with the field crate's
+// compile-time PMULL requirements. Explicit Direct variants remain portable.
+const APPLE_PMULL: bool = cfg!(all(
+    target_arch = "aarch64",
+    target_vendor = "apple",
+    target_os = "macos",
+    target_feature = "aes",
+    target_feature = "neon"
+));
+const SIMD_WITH_CLAIM: bool = true;
+
+// These are the input field combinations measured for the complete proof.
+// Use input IDs at the designated root, including repeats and permutations.
+fn measured_product(circuit: &Circuit<Q>, tables: &[Table<'_>]) -> bool {
+    use Table::*;
+    if let Some([a, b]) = crate::kernels::product(circuit, circuit.output()) {
+        return matches!((tables[a], tables[b]), (Base(_), Base(_)));
+    }
+    let Some(ids) = crate::kernels::triple(circuit) else {
+        return false;
+    };
+    let mut factors = ids.map(|id| tables[id]);
+    factors.sort_unstable_by_key(|t| match t {
+        Bit(_) => 0,
+        Base(_) => 1,
+        Extension(_) => 2,
+    });
+    matches!(
+        factors,
+        [Base(_), Base(_), Base(_)]
+            | [Extension(_), Extension(_), Extension(_)]
+            | [Bit(_), Base(_), Extension(_)]
+    )
 }
 
 enum Pending {
@@ -106,6 +142,12 @@ impl<'a> Prover<'a> {
     /// the running sum. General graphs can use native first-message arithmetic
     /// and equal-operand squares. Construction allocates nothing.
     ///
+    /// On Apple Silicon macOS with target-wide AES and NEON, proofs of
+    /// eight or more variables prefer [`crate::Direct::Simd`] for unscaled
+    /// products of two base, three base, three extension, or one bit, one
+    /// base and one extension input. Repeated inputs are allowed. Explicit
+    /// worker configuration restores the general schedule on future scans.
+    ///
     /// Rejects inconsistent input counts or dimensions and unrepresentable
     /// working sizes. The explicit variable count also covers input-free circuits.
     pub fn new(
@@ -113,7 +155,7 @@ impl<'a> Prover<'a> {
         num_vars: usize,
         tables: &'a [Table<'a>],
     ) -> Result<Self, Error> {
-        Self::selected(circuit, num_vars, tables, None)
+        Self::selected(circuit, num_vars, tables, None, None)
     }
 
     /// Computes the Boolean sum and prepares the first message in one scan.
@@ -159,14 +201,15 @@ impl<'a> Prover<'a> {
     /// Uses the same checks as [`Self::new`]. Direct product kernels may
     /// use this sum for reconstruction even in the first round. The caller
     /// is responsible for its correctness. The prover does not scan input
-    /// values to obtain the sum.
+    /// values to obtain the sum. The target and product selection rules
+    /// match [`Self::new`].
     pub fn with_claim(
         circuit: &'a Circuit<Q>,
         num_vars: usize,
         tables: &'a [Table<'a>],
         claim: Q,
     ) -> Result<Self, Error> {
-        Self::selected(circuit, num_vars, tables, Some(claim))
+        Self::selected(circuit, num_vars, tables, Some(claim), None)
     }
 
     fn selected(
@@ -174,9 +217,22 @@ impl<'a> Prover<'a> {
         num_vars: usize,
         tables: &'a [Table<'a>],
         claim: Option<Q>,
+        requested: Option<crate::Direct>,
     ) -> Result<Self, Error> {
         let mut prover = Self::with_options(circuit, num_vars, tables, Options::default(), claim)?;
         prover.options = Options::selected(circuit, tables, claim.is_some());
+        prover.strategy = match requested {
+            Some(mode) => Strategy::Direct(mode),
+            None if APPLE_PMULL
+                && num_vars >= 8
+                && (claim.is_none() || SIMD_WITH_CLAIM)
+                && prover.options.product != crate::ProductKernel::Schoolbook
+                && measured_product(circuit, tables) =>
+            {
+                Strategy::Automatic(crate::Direct::Simd)
+            }
+            None => Strategy::Ordinary,
+        };
         Ok(prover)
     }
 
@@ -194,9 +250,7 @@ impl<'a> Prover<'a> {
         sum: Option<Q>,
         mode: crate::Direct,
     ) -> Result<Self, Error> {
-        let mut p = Self::selected(circuit, num_vars, tables, sum)?;
-        p.strategy = Strategy::Direct(mode);
-        Ok(p)
+        Self::selected(circuit, num_vars, tables, sum, Some(mode))
     }
 
     /// Returns the sum and undelivered first round using typed product slices.
@@ -281,7 +335,7 @@ impl<'a> Prover<'a> {
         if let Strategy::Monomial(mode) = self.strategy {
             return self.monomial_message(mode);
         }
-        if let Strategy::Direct(mode) = self.strategy {
+        if let Strategy::Direct(mode) | Strategy::Automatic(mode) = self.strategy {
             let result = match &self.tables {
                 Tables::Initial(tables) => {
                     crate::direct::message(self.circuit, tables, self.claim, mode)
@@ -399,6 +453,140 @@ mod tests {
     use super::*;
     use crate::Gate;
     use kyet_field::{Binary64, F2};
+
+    #[test]
+    fn automatic_slice_selection_requires_a_measured_root_and_target() {
+        use crate::{Direct, Gate::*};
+        // Nested products in unrelated gates, scalings and offsets do not qualify.
+        let gates = vec![
+            Input(2),
+            Input(0),
+            Input(1),
+            Mul(0, 1),
+            Mul(3, 2),
+            Mul(2, 3),
+            Mul(1, 1),
+            Constant(Q::ONE),
+            Mul(3, 7),
+            Add(4, 7),
+            Mul(4, 2),
+        ];
+        for n in [7, 8] {
+            let count = 1 << n;
+            let bits = Mle::from_evaluations(vec![F2::ONE; count]).unwrap();
+            let base = Mle::from_evaluations(vec![Binary64::ONE; count]).unwrap();
+            let wide = Mle::from_evaluations(vec![Q::ONE; count]).unwrap();
+            let f = Table::Bit(&bits);
+            let b = Table::Base(&base);
+            let q = Table::Extension(&wide);
+            for (root, tables, eligible) in [
+                (3, [b, f, b], true),
+                (6, [b, q, f], true),
+                (4, [b, b, b], true),
+                (5, [q, q, q], true),
+                (4, [f, b, q], true),
+                (5, [q, f, b], true),
+                (3, [q, b, b], false),
+                (3, [q, b, q], false),
+                (4, [b, b, q], false),
+                (5, [f, f, q], false),
+                (8, [b, b, b], false),
+                (9, [b, b, b], false),
+                (10, [b, b, b], false),
+            ] {
+                let c = Circuit::new(3, gates.clone(), root).unwrap();
+                assert_eq!(measured_product(&c, &tables), eligible);
+                let active = eligible && APPLE_PMULL && n >= 8;
+                let p = Prover::new(&c, n, &tables).unwrap();
+                assert_eq!(
+                    matches!(p.strategy, Strategy::Automatic(Direct::Simd)),
+                    active
+                );
+                let hinted = Prover::with_claim(&c, n, &tables, Q::ZERO).unwrap();
+                assert_eq!(
+                    matches!(hinted.strategy, Strategy::Automatic(Direct::Simd)),
+                    active && SIMD_WITH_CLAIM
+                );
+                let reference = Prover::reference(&c, n, &tables).unwrap();
+                assert!(matches!(reference.strategy, Strategy::Ordinary));
+                let custom =
+                    Prover::with_options(&c, n, &tables, Options::default(), None).unwrap();
+                assert!(matches!(custom.strategy, Strategy::Ordinary));
+                let explicit = Prover::direct(&c, n, &tables, None, Direct::Scalar).unwrap();
+                assert!(matches!(
+                    explicit.strategy,
+                    Strategy::Direct(Direct::Scalar)
+                ));
+                #[cfg(feature = "parallel")]
+                {
+                    assert!(matches!(
+                        p.with_workers(1).unwrap().strategy,
+                        Strategy::Ordinary
+                    ));
+                    assert!(matches!(
+                        hinted.with_workers(4).unwrap().strategy,
+                        Strategy::Ordinary
+                    ));
+                    assert!(matches!(
+                        explicit.with_workers(2).unwrap().strategy,
+                        Strategy::Direct(Direct::Scalar)
+                    ));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn selected_slices_match_full_convolution_with_and_without_a_sum() {
+        let n = 8;
+        let b = |i| Binary64::from_bits(i).unwrap();
+        let y = Q::new(Binary64::ZERO, Binary64::ONE);
+        let point = [y, Q::ZERO, Q::ONE, y + Q::ONE, y.square(), y, Q::ONE, y];
+        let count = 1u64 << n;
+        let bits =
+            Mle::from_evaluations((0..count).map(|i| F2::from(i % 3 == 2)).collect()).unwrap();
+        let base = Mle::from_evaluations((0..count).map(|i| b(i * i + 19)).collect()).unwrap();
+        let ext = Mle::from_evaluations((0..count).map(|i| Q::new(b(i), b(3 * i + 1))).collect())
+            .unwrap();
+        let f = Table::Bit(&bits);
+        let a = Table::Base(&base);
+        let e = Table::Extension(&ext);
+        for (degree, tables) in [
+            (2, [a, a, e]),
+            (3, [a, a, a]),
+            (3, [e, e, e]),
+            (3, [e, f, a]),
+        ] {
+            let c = Circuit::from_products(3, &[(Q::ONE, &[0, 1, 2][..degree])]).unwrap();
+            let (sum, prepared) = Prover::prepare(&c, n, &tables).unwrap();
+            assert_eq!(sum, crate::initial_claim(&c, n, &tables).unwrap());
+            assert_eq!(
+                matches!(prepared.strategy, Strategy::Automatic(crate::Direct::Simd)),
+                APPLE_PMULL
+            );
+            let mut reference = Prover::reference(&c, n, &tables).unwrap();
+            let mut provers = [
+                prepared,
+                Prover::new(&c, n, &tables).unwrap(),
+                Prover::with_claim(&c, n, &tables, sum).unwrap(),
+                #[cfg(feature = "parallel")]
+                Prover::prepare_parallel(&c, n, &tables, 1).unwrap().1,
+            ];
+            for r in point {
+                let g = reference.round_polynomial().unwrap();
+                for p in &mut provers {
+                    assert_eq!(p.bind(r), Err(Error::MissingRound));
+                    assert_eq!(p.round_polynomial().unwrap(), g);
+                    p.bind(r).unwrap();
+                }
+                reference.bind(r).unwrap();
+            }
+            let expected = reference.finish().unwrap();
+            for p in provers {
+                assert_eq!(p.finish().unwrap(), expected);
+            }
+        }
+    }
 
     #[test]
     fn one_switch_and_stable_working_buffers_even_for_boolean_challenges() {

@@ -161,3 +161,22 @@ other shapes and layouts. `Monomial::Iterative` multiplies by one affine
 factor at a time. `Monomial::Balanced` computes two partial products
 before convolving them with deferred reduction. Both scan serially and
 support parallel column folds with the optional worker feature.
+
+## Product selection
+
+The default selects `Direct::Simd` for a measured family of product roots on macOS builds targeting Apple AArch64 with AES and NEON. These are the field implementation's target-wide PMULL conditions with the additional macOS restriction. The decision uses the compile target. No runtime CPU detection, unsafe code or allocation is added. Measurements on one Apple M1 do not establish the performance of every compatible processor.
+
+The rule applies to `Prover::new`, `Prover::prepare` and `Prover::with_claim`. The original tables must have at least eight variables. The threshold is the smallest measured input size. The same schedule continues as the tables shrink. It applies only if the designated output is an unscaled product of input gates in one of these field combinations.
+
+| Degree | Original fields |
+| --- | --- |
+| 2 | Two Binary64 factors |
+| 3 | Three Binary64 factors |
+| 3 | Three Quadratic128 factors |
+| 3 | One each of F2, Binary64 and Quadratic128 |
+
+The check follows the actual gate and input IDs. It accepts both associations, permutations, repeated factors, dead gates and unused inputs. A scaling gate, constant offset, product of sums or higher power outside these roots keeps the former schedule. All other targets, smaller proofs and unmeasured field combinations keep the former schedule for the entire proof, including after widening.
+
+The prover still validates all columns and folds each one once per challenge. The typed kernel uses the same ordinary endpoint and leading-coefficient identities as explicit SIMD. It combines two suffixes before reducing the outer products. A final single suffix uses the deferred scalar path. The message needs fixed arithmetic scratch plus its coefficient vector and any tracked copy. No folded column or original opening is removed. Construction checks at most three root input descriptors in addition to the existing policy checks.
+
+`Prover::reference` still uses full convolution. `Prover::with_options` honors the caller's exact selection and `Prover::direct` and `Prover::prepare_direct` honor their explicit modes. The monomial path stays separate. With the optional `parallel` feature, configuring workers requests the former automatic schedule for future scans, even at one worker. This preserves range reductions when requested. An explicit direct choice still takes precedence over scan workers. Already prepared messages are unchanged.

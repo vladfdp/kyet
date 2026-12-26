@@ -78,6 +78,8 @@ impl<'a> Prover<'a> {
     /// Available with the `parallel` feature. Accepts 1 through 16 threads.
     /// Uses at least 2,048 suffix pairs per message worker. Each worker
     /// uses private round scratch. Separate folds distribute whole columns.
+    /// Requesting workers, even one, disables automatic slice scans.
+    /// Explicit [`Self::direct`] selections keep their serial slice scans.
     /// Fused binds and already prepared messages remain unchanged. If a
     /// thread cannot start, the remaining workers finish all jobs.
     pub fn with_workers(self, count: usize) -> Result<Self, Error> {
@@ -88,10 +90,14 @@ impl<'a> Prover<'a> {
     ///
     /// Returns [`Error::ResourceLimit`] for zero pairs or a count outside
     /// `1..=16`. Uses the serial path when fewer than two workers fit.
-    /// This changes future computation only and allocates nothing.
+    /// Uses the slice policy of [`Self::with_workers`]. This changes
+    /// future computation only and allocates nothing.
     pub fn with_worker_cutoff(mut self, count: usize, min_pairs: usize) -> Result<Self, Error> {
         if !(1..=MAX_THREADS).contains(&count) || min_pairs == 0 {
             return Err(Error::ResourceLimit);
+        }
+        if matches!(self.strategy, super::Strategy::Automatic(_)) {
+            self.strategy = super::Strategy::Ordinary;
         }
         self.workers = Workers {
             threads: count,

@@ -17,6 +17,9 @@ mod interleaved;
 mod monomial;
 #[path = "support/search.rs"]
 mod search;
+#[cfg(feature = "parallel")]
+#[path = "support/selection.rs"]
+mod selection;
 #[path = "support/selector.rs"]
 mod selector;
 #[path = "support/stream.rs"]
@@ -142,14 +145,18 @@ struct Fixture {
 
 impl Fixture {
     fn new(name: &str, n: usize) -> Self {
+        let held_out = matches!(name, "holdout" | "extension");
+        Self::seeded(name, n, if held_out { !SEED } else { SEED })
+    }
+
+    fn seeded(name: &str, n: usize, seed: u64) -> Self {
         let circuit = graph(name);
         let bit_count = match name {
             "mixed10" => 8,
             "mixed" | "permuted" | "constant" => 1,
             _ => 0,
         };
-        let held_out = matches!(name, "holdout" | "extension");
-        let mut rng = Inputs::new(if held_out { !SEED } else { SEED });
+        let mut rng = Inputs::new(seed);
         let bits = (0..bit_count)
             .map(|_| {
                 Mle::from_evaluations(rng.table(1 << n, |r| F2::from(r.word() & 1 == 1))).unwrap()
@@ -214,6 +221,8 @@ enum Engine {
     Reference,
     Default,
     WithClaim,
+    #[cfg(feature = "parallel")]
+    OldHint,
     Prepared,
     Direct(kyet_sumcheck::Direct, bool, bool),
     #[cfg(feature = "parallel")]
@@ -335,6 +344,10 @@ impl<'a> Instance<'a> {
                 }
                 Engine::Reference => Prover::reference(self.circuit, n, &self.tables),
                 Engine::Default => Prover::new(self.circuit, n, &self.tables),
+                #[cfg(feature = "parallel")]
+                Engine::OldHint => Prover::with_claim(self.circuit, n, &self.tables, sum)
+                    .unwrap()
+                    .with_workers(1),
                 Engine::WithClaim => Prover::with_claim(self.circuit, n, &self.tables, sum),
                 Engine::Unhinted(options) => {
                     Prover::with_options(self.circuit, n, &self.tables, options, None)
@@ -537,6 +550,11 @@ fn benchmarks(c: &mut Criterion) {
     #[cfg(feature = "parallel")]
     if matches!(mode.as_str(), "grid" | "grid_rev") {
         grid::benchmarks(c, mode == "grid_rev");
+        return;
+    }
+    #[cfg(feature = "parallel")]
+    if matches!(mode.as_str(), "previous" | "selected") {
+        selection::benchmarks(c, mode == "selected");
         return;
     }
     let mut product_set = false;

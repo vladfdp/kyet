@@ -365,3 +365,7 @@ control has only a total stage.
 Use `--features kyet-sumcheck/parallel` with `KYET_SUMCHECK=grid` or `grid_rev` and filter `^sumcheck/grid/`. The 300 cases cover four product shapes at 16 variables. Each shape includes three serial controls and 72 combinations of typed arithmetic, first-sum handling, delivery format and requested workers. Every proof checks its final claim against independent openings. Inputs and challenges are the same in both orders.
 
 Modes `none` and `hint` time the ordinary initial scan, with only the latter passing the sum to the prover. Mode `prepare` derives the same initial sum from the first message. Delivery is normalized full or fixed-width compressed. Typed product scans remain serial. Separate folds can use up to the number of columns or requested workers, whichever is smaller, and require at least 2,048 pairs per worker.
+
+### Held-out product dispatch
+
+Use `--features kyet-sumcheck/parallel` with `KYET_SUMCHECK=previous` or `selected` and filter `^sumcheck/check_`. Both run one thread. Each fixture resets the same held-out SplitMix64 seed `0x71b4983a26d51ce7`. The previous option explicitly requests a one-worker policy so that it retains ordinary accumulators. The selected option uses the constructor policy with no explicit workers. Both construct the ordinary options and evaluate eligibility. The total stage includes a separate claim scan. The supplied stage passes the known sum to both parties. The prepare stage computes the sum while producing the first message. The seven-variable cases check the lower boundary.
