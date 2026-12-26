@@ -4,16 +4,16 @@ This is a standalone [field experiment](../../crates/field/examples/ntt_pmull.rs
 
 ## Results
 
-A paired ordinary PMULL loop at eight words per iteration reached 264.90 µs at 65,536 points. The faster precomputed quotient variant reached 262.08 µs but doubled the twiddle footprint. These two kernels were within about 1% at that size. The register lookup did little for this loop, and the scalar version of that lookup made the fused approach slower. **A reduction trick that saves one PMULL need not speed up the transform.**
+A paired ordinary PMULL loop at eight butterflies per iteration reached 264.90 µs at 65,536 points. The faster precomputed quotient variant reached 262.08 µs but doubled the twiddle footprint. These two kernels were within about 1% at that size. The register lookup did little for this loop, and the scalar version of that lookup made the fused approach slower. **A reduction trick that saves one PMULL need not speed up the transform.**
 
-The [raw results](hardware/) cover 65 Binary64 schedules and 12 wider treatments at four sizes, with three independent shuffled orders and 21 samples each. Every run passed its full-output comparisons. Entries below are medians of the three run medians in µs. The ratios use the median of the three within-run ratios to the first treatment in the same family. All medians include every sample. Differences in the third decimal place do not establish an ordering.
+The [raw results](hardware/) cover 65 Binary64 schedules and 12 wider treatments at four sizes, with three independent shuffled orders and 21 samples each. Every run passed its full-output comparisons. Entries below are medians of the three run medians in µs. Speedups are medians of the three within-run control-to-treatment ratios. The control is the scalar loop for Binary64 and the corresponding native loop for Binary128, Quadratic128 and mixed products. All medians include every sample. Differences in the third decimal place do not establish an ordering.
 
 | Binary64 kernel | 256 | 4,096 | 65,536 | 524,288 | Speedup at 65,536 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Scalar control | 0.759 | 16.517 | 382.10 | 3,874.71 | 1.00× |
 | Serial, 8 | 0.569 | 12.680 | 264.90 | 2,678.33 | 1.44× |
 | Packed, 8 | 0.598 | 13.498 | 283.46 | 2,887.79 | 1.35× |
-| Table, 8 | 0.569 | 12.613 | 264.71 | 2,684.04 | 1.45× |
+| Table, 8 | 0.569 | 12.613 | 264.71 | 2,684.04 | 1.44× |
 | Shoup, 8 | 0.576 | 12.418 | 262.08 | 2,644.88 | 1.46× |
 | Shoup, 16 | 0.584 | 12.610 | 262.50 | 2,595.58 | 1.46× |
 | Shifts, 16 | 0.638 | 14.161 | 295.77 | 2,941.96 | 1.29× |
@@ -29,7 +29,7 @@ The [raw results](hardware/) cover 65 Binary64 schedules and 12 wider treatments
 | Wide kernel | 256 | 4,096 | 65,536 | 524,288 | Speedup at 65,536 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Binary128 native | 1.417 | 32.289 | 755.67 | 7,994.25 | 1.00× |
-| Binary128 schoolbook | 1.263 | 28.970 | 667.23 | 6,981.63 | 1.14× |
+| Binary128 schoolbook | 1.263 | 28.970 | 667.23 | 6,981.62 | 1.14× |
 | Binary128 prepared | 1.072 | 23.921 | 538.21 | 5,596.46 | 1.42× |
 | Binary128 runtime | 1.204 | 26.723 | 599.04 | 6,281.46 | 1.26× |
 | Quadratic128 native | 4.192 | 96.624 | 2,071.92 | 20,175.58 | 1.00× |
@@ -41,7 +41,7 @@ The [raw results](hardware/) cover 65 Binary64 schedules and 12 wider treatments
 | Mixed pair | 1.145 | 25.966 | 577.06 | 6,119.88 | 1.16× |
 | Mixed table | 1.053 | 23.906 | 536.08 | 5,713.54 | 1.25× |
 
-The native Quadratic128 product emits a call to its out-of-line multiplication implementation in this build. The alternatives inline their arithmetic. This accounts for part of the gap alongside fewer reductions. The third campaign showed substantial drift on wide cases. Mixed native at 65,536 took 667, 670 and 1,244 µs across campaigns. Its paired table variant took 536, 535 and 994 µs. Using the within-run ratio limits the effect of this variation. The prepared results also exclude building their extra columns. None of these ratios compares against another library.
+The native Quadratic128 product emits a call to its out-of-line multiplication implementation in this build. The alternatives inline their arithmetic. This comparison combines the effects of inlining and arithmetic changes. The third campaign showed substantial drift on wide cases. Mixed native at 65,536 took 667, 670 and 1,244 µs across campaigns. Its paired table variant took 536, 535 and 994 µs. Using the within-run ratio limits the effect of this variation. The prepared results also exclude building their extra columns. None of these ratios compares against another library.
 
 ### Retest after improving Quadratic128
 
@@ -84,7 +84,7 @@ Let `D = X^64`, `C = X^4 + X^3 + X + 1` and `P = D + C`. For any two-word polyno
 | serial | 3 | 8 | Complete each reduction before packing the two low halves |
 | packed | 3 | 8 | Pack each pair of corresponding low halves before XOR |
 | table | 2 | 8 | Register TBL on the remaining four-bit carry |
-| shoup | 3 | 16 | Quotient estimate from the high half, final PMULL |
+| shoup | 3 | 16 | Exact quotient from the high half, final PMULL |
 | shifts | 2 | 16 | Quotient times `(1 + X)(1 + X³)` by shifts and XOR |
 | mont | 3 | 16 | Montgomery correction by PMULL |
 | mont-table | 2 | 16 | Montgomery correction by register TBL |
@@ -97,7 +97,7 @@ Two other families precompute the division `Dt = Pq + r`. Here `q = t + hi(Ct)`,
 * **Shoup-style quotient.** The quotient of bt by P is exactly `hi(bq)`. In `bt/P = bq/D + br/(DP)` the second term has negative degree, so it contributes no polynomial part. The result is `lo(bt) + lo(hi(bq) C)`. The first two products can issue independently. [Harvey §2](https://arxiv.org/pdf/1205.2926#page=4) describes the analogous precomputation for prime fields. The degree argument here explains why the binary version needs no extra correction step.
 * **Montgomery form.** Put `z = lo(bq)`. Then `br + zP` is divisible by D, and division gives exactly `hi(br) + z + hi(zC)`, congruent to bt modulo P. The last carry uses only the top four bits of z. All transform inputs and outputs stay in the native representation. The precomputed q and r account for the additional twiddle traffic.
 
-Each staged variant tries 2, 4, 8, 16 and 32 words per inner loop iteration, falling back to pairs on shorter rows. The last stage uses LD2 and ST2 for adjacent butterflies. The [by-value kernels](../../crates/field/examples/ntt_pmull/pairs.rs) fuse two stages, unroll by 2, 4, 8 or 16 and finish in eight-point blocks. They compare scalar arithmetic, scalar TBL, paired arithmetic, paired TBL, a different XOR order and packed byte multiplication for the last carry. A by-value input is an array of two native words. No load or store through a field pointer is needed.
+Each staged vector variant tries 2, 4, 8, 16 and 32 words per half per inner loop iteration, falling back to pairs on shorter rows. The last stage uses LD2 and ST2 for adjacent butterflies. The [by-value kernels](../../crates/field/examples/ntt_pmull/pairs.rs) fuse two stages, process 2, 4, 8 or 16 words per quarter and finish in eight-point blocks. They compare scalar arithmetic, scalar TBL, paired arithmetic, paired TBL, a different XOR order and packed byte multiplication for the last carry. A by-value input is an array of two native words. No load or store through a field pointer is needed.
 
 ## Degree 128 and mixed products
 
@@ -113,11 +113,13 @@ Apple's [Metal Shading Language specification, 2026-06-04](https://developer.app
 
 ## Reproduction and safeguards
 
-All variants in a comparison live in the same example binary. This avoids changing the compiler, lockfile, schedule or machine between revisions. The first campaign used [8856d01](https://github.com/vladfdp/kyet/commit/8856d01), with the field and polynomial source from [ef8b916](https://github.com/vladfdp/kyet/commit/ef8b916). The scalar arithmetic is unchanged from `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. For the retest use `3813da7` and repeat only the WIDE commands, saving as `inline-$i.tsv`. These internal comparisons do not supply a historical additive NTT timing for that revision. See the [workspace comparison guide](../../benches/README.md#stable-comparisons-across-revisions) for the separate Criterion procedure. No extra Rust flags were set.
+Each campaign measures its alternatives and controls in a single executable built from the same lockfile. The first three campaigns used [8856d01](https://github.com/vladfdp/kyet/commit/8856d01), with the field and polynomial source from [ef8b916](https://github.com/vladfdp/kyet/commit/ef8b916). The scalar arithmetic in those runs is unchanged from `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. For the retest rebuild at `3813da7` and repeat only the WIDE commands, saving as `inline-$i.tsv`. These internal comparisons do not supply a historical additive NTT timing for main. See the [workspace comparison guide](../../benches/README.md#stable-comparisons-across-revisions) for the separate Criterion procedure. No extra Rust flags were set.
 
 ```sh
+unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS PROBE WIDE FILTER
 cargo rustc --locked --release -p kyet-field --example ntt_pmull -- --emit=asm
 cargo test --locked -p kyet-field --example ntt_pmull
+cargo clippy --locked -p kyet-field --example ntt_pmull --no-deps -- -D warnings
 bin=target/release/examples/ntt_pmull
 d=target/ntt-pmull-rerun
 mkdir -p "$d"
@@ -129,6 +131,29 @@ do
   "$bin" 8 12 16 19 > "$d/binary64-$i.tsv"
   WIDE=1 "$bin" 8 12 16 19 > "$d/wide-$i.tsv"
 done
+```
+
+The following command aggregates the archived observations without an M1. It prints the input exponent, kernel, median µs and within-run speedup for each case.
+
+```sh
+python3 - <<'PY'
+import csv
+from pathlib import Path
+from statistics import median
+
+for group in ("binary64", "wide", "inline"):
+    rows = {}
+    for path in sorted(Path("reports/additive-ntt/hardware").glob(f"{group}-[123].tsv")):
+        with path.open() as handle:
+            for row in csv.DictReader(handle, delimiter="\t"):
+                rows.setdefault((row["log_n"], row["kernel"]), []).append(row)
+    for (log, kernel), runs in rows.items():
+        assert len(runs) == 3
+        us = median(float(r["median_ns"]) for r in runs) / 1000
+        speedup = median(float(r["control_ratio"]) for r in runs)
+        digits = 3 if int(log) <= 12 else 2
+        print(group, log, kernel, f"{us:,.{digits}f}", f"{speedup:.2f}")
+PY
 ```
 
 The seeded shuffle changes order between rounds and campaigns. Each campaign uses the same deterministic input sequence. The Binary64 directions are polynomial words `1 << i` and the offset is `0xc243a68a971fe80e`. Wide domains use the same low-coordinate directions in their own representation and seeded offsets, with the upper coordinate forced to zero for mixed products. This gives per-field comparisons only.
