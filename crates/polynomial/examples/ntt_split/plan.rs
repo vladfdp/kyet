@@ -1,0 +1,149 @@
+//! Experimental radix-four affine maps on full-field coefficients.
+//!
+//! The expanded version applies the block matrix directly. The shared
+//! version keeps a polynomial product unreduced across two dependent rows.
+
+use kyet_field::{Binary64, Binary128, BinaryField};
+
+#[path = "arm.rs"]
+mod arm;
+use arm::{Map64, Map128};
+
+pub const SHARED: usize = 0;
+pub const EXPANDED: usize = 1;
+pub const STAGED: usize = 2;
+pub const DIFFERENCE: usize = 3;
+
+pub trait Coefficients<F>: Copy {
+    fn new(t: F, l: F, r: F, mode: usize) -> Self;
+    fn apply<const MODE: usize, const UNROLL: usize>(&self, chunk: &mut [F]);
+    fn leaves<const MODE: usize>(data: &mut [F], maps: &[Self]);
+}
+
+struct Maps<F, T> {
+    dim: usize,
+    shift: F,
+    rows: Vec<Vec<T>>,
+    tile: usize,
+}
+
+impl<F: BinaryField, T: Coefficients<F>> Maps<F, T> {
+    fn new(dim: usize, shift: F, basis: &[F], mode: usize, tile: usize) -> Self {
+        assert!(dim < usize::BITS as usize && dim <= F::DEGREE);
+        let mut origin = shift;
+        let mut rows = Vec::with_capacity(dim / 2);
+        for i in 0..dim / 2 {
+            let count = 1usize << (dim - 2 * i - 2);
+            let mut row = Vec::with_capacity(count);
+            let mut l = origin;
+            let mut t = origin.square() + origin;
+            for j in 0..count {
+                if j != 0 {
+                    let k = j.trailing_zeros() as usize;
+                    for &x in &basis[1..=k + 1] {
+                        t += x;
+                    }
+                    for &x in &basis[2..=k + 2] {
+                        l += x;
+                    }
+                }
+                row.push(T::new(t, l, l + basis[1], mode));
+            }
+            rows.push(row);
+            origin = origin.square() + origin;
+            origin = origin.square() + origin;
+        }
+        // Every pair of levels begins at an even bit. A lone top level
+        // therefore has twiddle w_(dim-1)(shift).
+        Self {
+            dim,
+            shift: origin,
+            rows,
+            tile: tile / 2,
+        }
+    }
+
+    #[inline]
+    fn run<const MODE: usize, const UNROLL: usize>(&self, data: &mut [F], width: usize) {
+        assert!(UNROLL >= 2 && UNROLL.is_multiple_of(2));
+        assert!(width == 1 || width.is_multiple_of(4) && width > 0);
+        assert_eq!(Some(data.len()), (1usize << self.dim).checked_mul(width));
+        if self.dim % 2 == 1 {
+            let (lo, hi) = data.split_at_mut(data.len() / 2);
+            if self.shift.is_zero() {
+                for (x, y) in lo.iter().zip(hi) {
+                    *y += *x;
+                }
+            } else {
+                for (x, y) in lo.iter_mut().zip(hi) {
+                    *x += y.mul_by_constant(self.shift);
+                    *y += *x;
+                }
+            }
+        }
+        if self.rows.is_empty() {
+            return;
+        }
+        let tile = self.rows.len().min(self.tile.max(1));
+        for i in (tile..self.rows.len()).rev() {
+            let h = (4 * width) << (2 * i);
+            for (block, map) in data.chunks_exact_mut(h).zip(&self.rows[i]) {
+                map.apply::<MODE, UNROLL>(block);
+            }
+        }
+        let stride = width << (2 * tile);
+        for (index, chunk) in data.chunks_exact_mut(stride).enumerate() {
+            for i in (1..tile).rev() {
+                let h = (4 * width) << (2 * i);
+                let start = (stride * index) / h;
+                for (block, map) in chunk.chunks_exact_mut(h).zip(&self.rows[i][start..]) {
+                    map.apply::<MODE, UNROLL>(block);
+                }
+            }
+            let groups = stride / (4 * width);
+            let maps = &self.rows[0][index * groups..][..groups];
+            if width == 1 {
+                T::leaves::<MODE>(chunk, maps);
+            } else {
+                for (block, map) in chunk.chunks_exact_mut(4 * width).zip(maps) {
+                    map.apply::<MODE, UNROLL>(block);
+                }
+            }
+        }
+    }
+
+    fn bytes(&self) -> usize {
+        self.rows.iter().map(|r| r.len() * size_of::<T>()).sum()
+    }
+}
+
+macro_rules! planner {
+    ($name:ident,$f:ty,$t:ty,$mode:ident,$unroll:literal,$tile:literal) => {
+        pub struct $name(Maps<$f, $t>);
+        impl $name {
+            pub fn new(log_n: usize, shift: $f) -> Self {
+                Self::configured(log_n, shift, $mode, $tile)
+            }
+            pub fn configured(log_n: usize, shift: $f, mode: usize, tile: usize) -> Self {
+                Self(Maps::new(log_n, shift, &<$f>::CANTOR_BASIS, mode, tile))
+            }
+            pub fn run<const MODE: usize, const UNROLL: usize>(&self, data: &mut [$f]) {
+                self.0.run::<MODE, UNROLL>(data, 1)
+            }
+            pub fn forward_batch(&mut self, data: &mut [$f], width: usize) {
+                self.0.run::<$mode, $unroll>(data, width)
+            }
+            pub fn bytes(&self) -> usize {
+                self.0.bytes()
+            }
+            pub fn forward(&mut self, values: &mut [$f]) {
+                self.run::<$mode, $unroll>(values);
+            }
+        }
+    };
+}
+
+planner!(Plan64, Binary64, Map64<2>, SHARED, 2, 12);
+planner!(Plan128, Binary128, Map128<2>, SHARED, 2, 12);
+planner!(Full64, Binary64, Map64<6>, SHARED, 2, 12);
+planner!(Full128, Binary128, Map128<6>, SHARED, 2, 12);
