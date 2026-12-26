@@ -84,3 +84,7 @@ Keep threading opt-in. Larger mixed proofs benefited from parallel preparation. 
 ## 2026-12-26 · SC14
 
 Prefer direct typed slices for the supported quadratic and cubic workloads on this M1. Paired lanes with first-message preparation are the main candidate for interleaved confirmation. Retain the scalar and deferred variants and the portable general prover. [Evidence and alternatives](019-sc14.md).
+
+## 2026-12-26 · SC16
+
+Keep first binding on CPU. The standalone M1 trial checked all outputs and found regressions on every complete host-to-host operation in both orders. Resident dispatch omits copies and cannot stand in for the full cost. [Evidence and alternatives](020-sc16.md).

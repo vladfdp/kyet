@@ -206,3 +206,10 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC14.11 | scalar_prepare | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-scalar_prepare](019-sc14.md) |
 | SC14.12 | deferred_prepare | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-deferred_prepare](019-sc14.md) |
 | SC14.13 | simd_prepare | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-simd_prepare](019-sc14.md) |
+| SC16.01 | Rust fold_ext | Device | SC01 | Products + Coordinator | verified | eb8f4d3 | [checks and trials](020-sc16.md) |
+| SC16.02 | 32-bit limbs full | Device | SC01 | Products + Coordinator | verified | eb8f4d3 | [checks and trials](020-sc16.md) |
+| SC16.03 | 32-bit limbs resident | Device | SC01 | Products + Coordinator | verified | eb8f4d3 | [checks and trials](020-sc16.md) |
+| SC16.04 | 64-bit words full | Device | SC01 | Products + Coordinator | verified | eb8f4d3 | [checks and trials](020-sc16.md) |
+| SC16.05 | 64-bit words resident | Device | SC01 | Products + Coordinator | verified | eb8f4d3 | [checks and trials](020-sc16.md) |
+| SC16.06 | setup and pipeline timings | Device | SC01 | Products + Coordinator | verified | eb8f4d3 | [checks and trials](020-sc16.md) |
+| SC16.07 | host, device and high-bit vectors | Device | SC01 | Products + Coordinator | verified | eb8f4d3 | [checks and trials](020-sc16.md) |

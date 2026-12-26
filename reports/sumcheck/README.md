@@ -25,5 +25,6 @@
 | SC13 | `bee10257863bdb374727fd746b76c6598267c3d4` | [Weighted and factored batches](017-sc13.md) | 6 runs, checks passed |
 | SC15 | `d5a41500ff137e60a6b6642db4117548a15cfa06` | [Scoped CPU workers and serial cutoff](018-sc15.md) | 22 runs, checks passed |
 | SC14 | `4f7e45ecb8e78f75eae42dbf8d07a404a830871f` | [Typed product slices and deferred reductions](019-sc14.md) | 26 runs, checks passed |
+| SC16 | `eb8f4d317d58edd473277d61d649df478855456c` | [First binding on Metal](020-sc16.md) | Two runs, all outputs checked |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The final [audit script](audit.py) checks the published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.
