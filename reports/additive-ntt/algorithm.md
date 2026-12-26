@@ -7,6 +7,8 @@
 | n normalized novel coefficients | `forward` | n values, in place | Constant |
 | n values | `inverse` | n novel coefficients, in place | Constant |
 | w columns of n coefficients or values | `forward_batch`, `inverse_batch` | Same interleaved layout | Constant |
+| Repeated Binary64 or Binary128 transforms | `prepare_radix4` then `forward`, `inverse` or their batch forms | Same interleaved layout | 2 floor(n/3) retained field elements, constant call scratch |
+| Repeated monomial conversions on a public domain | `prepare_monomial` then either conversion | Same length in place | O(√n) retained field elements on general directions, constant call scratch |
 | Tower8 or Tower16 columns on a public domain | `prepare_batch` then `forward_batch` or `inverse_batch` | Same interleaved layout | 8 KiB table per prepared plan on little-endian NEON and two 16-entry temporaries for partial vectors |
 | n extension coefficients or values on a base-field domain | `forward_ext`, `inverse_ext` | Same extension field, in place | Constant |
 | n monomial or normalized coefficients with trailing zeros retained | `monomial_to_novel`, `novel_to_monomial` | Other basis, in place | Constant |
@@ -15,6 +17,7 @@
 | k novel coefficients, k a power of two ≤ n | `forward_padded` | n values, coefficients implicitly padded | n caller-supplied output |
 | k evaluations on the first k points, same size constraints | `extend` | n evaluations, original prefix retained | n caller-supplied output |
 | n tower inputs | `forward_tower`, `inverse_tower` on a binary plan | n tower outputs, in place | n caller-supplied binary scratch |
+| Native Tower64 or Tower128, unshifted canonical Cantor domain up to 256 points | `prepare_tower_bytes` then `forward` or `inverse` | Native words in place | At most 6 KiB retained on little-endian NEON or 1.5 KiB elsewhere, constant call scratch |
 | One large transform with the optional `parallel` feature | `forward_parallel`, `inverse_parallel` | n entries, in place | No extra field buffer, Rayon task and stack space |
 
 All transform checks precede mutation. The zero-dimensional domain is a valid one-point transform. A zero-length message, zero batch width, an oversized monomial polynomial and linearly dependent directions are errors. The field type chooses the representation. All public-value-only conversion methods end in `_public`. No timing-independence guarantee applies to these variable-time fields.
@@ -64,6 +67,14 @@ For a nontrivial two-layer block with quarter length divisible by four, each pai
 
 For Tower8 and Tower16, a [prepared plan](../../crates/polynomial/src/additive/small.rs) evaluates 16 independent butterflies per vector with a table indexed by **public domain** factors. Nibble selection by data happens in registers. A partial final vector pads both halves with zeros and copies back valid entries. On scalar targets preparation stores no tables. For Tower64 and Tower128, [coordinate conversion](costs.md) gives a separate option that needs one n-element binary buffer and converts the results back into tower coordinates.
 
+### Reusing factors
+
+The [prepared radix-four plan](../../crates/polynomial/src/additive/binary.rs) accepts arbitrary independent public directions over Binary64 and Binary128. For a row consisting of two consecutive levels, store the parent and left factors for each block. The right factor is the left factor plus the first child increment. When j advances, the changed parent factor uses increment k where k is the number of trailing zero bits in the new j. The left factor uses increment k+1 plus increment zero, since the low bit of 2j stays clear. This works even when the directions are not a Cantor chain.
+
+There are floor(n/3) blocks across all such rows. The [field operations](../../crates/field/src/arithmetic/radix4.rs) use a scalar fallback and share unreduced products on Apple AArch64 with AES and NEON. The [derivation](split.md) covers both directions. The library stores two field elements even at degree 128, computing the two shifted columns once per block. The original 128-bit benchmark instead retains the columns in its tables. This reduces the library's stored payload by half. An unpaired top level runs first for evaluation and last for interpolation. An empty set of levels is the identity.
+
+The [tower plan](../../crates/polynomial/src/additive/prepared_tower.rs) is a separate choice for native coordinate words on tiny domains. Preparation returns `None` if the shift is nonzero, the basis is not the selected Cantor prefix or its length exceeds eight. At preparation, little-endian NEON uses an 8 KiB table and up to 128 factors to form the packed triples. Both directions use the same triples. The [subfield study](subfield.md) explains the byte linear maps.
+
 ### Parallel and systematic transforms
 
 The parallel implementation distributes the largest layers across disjoint column ranges and then assigns independent subtransforms to Rayon tasks. Each task reconstructs starting twiddles from its absolute block index. There is no in-place permutation or shared writable scratch. Pool startup, task balance and scheduling can dominate small jobs. Serial calls never require Rayon.
@@ -71,6 +82,8 @@ The parallel implementation distributes the largest layers across disjoint colum
 The systematic path first copies the prefix into the output. When k < n the first parity block holds the inverse of that prefix. This is the unique degree-below-k interpolant. Every skipped upper layer would pair a coefficient with zero, producing two copies. Copying these coefficients and starting the transform at depth log₂ k therefore evaluates the parity blocks directly. This saves the butterflies for the already known prefix. The total is n log₂(k)/2 butterflies plus linear input and output traffic. For k = n the result is a copy. For k = 1 every result equals the input constant.
 
 ## Monomial conversion
+
+For repeated conversions on general directions, the [prepared converter](../../crates/polynomial/src/additive/monomial/prepared.rs) uses Gao–Mateer Taylor expansion in pairs of levels. The scales already stored in the plan supply the pivots and inverse pivots. Each geometric diagonal stores high and low exponent tables so the retained count grows as the square root of n. Cantor chains retain their dyadic path. See the [Taylor and truncated study](alternatives.md) for all trial layouts and the end-to-end evaluation measurement.
 
 For an arbitrary basis, split a block of length 2h by its monic subspace polynomial sᵢ of degree h. Store the remainder below and dᵢ times the quotient above, since the normalized basis uses sᵢ/dᵢ. All its lower powers are at most h/2. Only the top half of the quotient can affect the lower half of that quotient. One correction by these top coefficients suffices. The [sparse converter](../../crates/polynomial/src/additive/monomial.rs) then updates the remainder in contiguous runs. Undo the scale and reverse the XOR updates for reconstruction. The bound is O(n log² n) with constant scratch.
 

@@ -215,6 +215,7 @@ fn blocks<F>(v: &mut [F]) -> [&mut [F]; 4] {
 }
 
 impl<const N: usize> Coefficients<F> for Map64<N> {
+    const COLUMNS: usize = N;
     fn new(t: F, l: F, r: F, mode: usize) -> Self {
         let terms = factors(t, l, r, mode);
         Self(core::array::from_fn(|i| terms[i].to_bits()))
@@ -335,6 +336,7 @@ impl<const N: usize> Map128<N> {
     }
 }
 impl<const N: usize> Coefficients<G> for Map128<N> {
+    const COLUMNS: usize = N;
     fn new(t: G, l: G, r: G, mode: usize) -> Self {
         let terms = factors(t, l, r, mode);
         Self(core::array::from_fn(|i| {

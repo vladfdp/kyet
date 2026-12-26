@@ -261,6 +261,10 @@ fn binary64(options: &Options, shape: Shape) {
     })];
     peers::binary64(&mut runners, shape, shift, plan.basis());
     if !options.peers_only {
+        let prepared = plan.prepare_radix4();
+        runners.push(Runner::local("prepared", move |v| {
+            prepared.forward_batch(v, shape.width).unwrap()
+        }));
         candidates::binary64(&mut runners, shape, shift);
     }
     measure(
@@ -285,6 +289,10 @@ fn binary128(options: &Options, shape: Shape) {
         peers::binius(&mut runners, shape, context, &options.cuts);
     }
     if !options.peers_only {
+        let prepared = plan.prepare_radix4();
+        runners.push(Runner::local("prepared", move |v| {
+            prepared.forward_batch(v, shape.width).unwrap()
+        }));
         candidates::binary128(&mut runners, shape, shift);
     }
     measure(

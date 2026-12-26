@@ -107,6 +107,11 @@ macro_rules! tower_case {
                 narrow!(runners, shape, basis, $native, BinaryField64, 64);
             }
             if !options.peers_only {
+                if let Some(prepared) = plan.prepare_tower_bytes() {
+                    runners.push(Runner::local("prepared", move |v| {
+                        prepared.forward(v).unwrap()
+                    }));
+                }
                 candidates::$name(&mut runners, shape, shift.to_binary(), options);
             }
             measure(

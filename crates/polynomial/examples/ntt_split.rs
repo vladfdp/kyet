@@ -320,7 +320,18 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let kind = args.next().unwrap_or_else(|| "matrix".to_owned());
     let rounds = args.next().map(|x| x.parse().unwrap()).unwrap_or(9);
-    let reverse = args.next().as_deref() == Some("reverse");
+    let mut args = args.peekable();
+    let reverse = match args.peek().map(String::as_str) {
+        Some("reverse") => {
+            args.next();
+            true
+        }
+        Some("forward") => {
+            args.next();
+            false
+        }
+        _ => false,
+    };
     let mut sizes = args
         .map(|x| x.parse::<usize>().unwrap())
         .collect::<Vec<_>>();
@@ -363,4 +374,41 @@ fn block_matrices_agree() {
         matrix(m, 0, false, true, false);
         matrix(m, 0, false, true, true);
     }
+}
+
+#[cfg(all(
+    test,
+    target_arch = "aarch64",
+    target_vendor = "apple",
+    target_feature = "aes",
+    target_feature = "neon"
+))]
+#[test]
+#[should_panic(expected = "expanded factors")]
+fn rejects_missing_columns() {
+    plan::Plan64::configured(2, Binary64::CANTOR_BASIS[1], plan::EXPANDED, 12);
+}
+
+#[cfg(all(
+    test,
+    target_arch = "aarch64",
+    target_vendor = "apple",
+    target_feature = "aes",
+    target_feature = "neon"
+))]
+#[test]
+#[should_panic(expected = "incorrect prepared factors")]
+fn rejects_wrong_formula() {
+    let v = Binary128::CANTOR_BASIS[1];
+    let prepared = plan::Full128::configured(2, v, plan::EXPANDED, 12);
+    prepared.run::<{ plan::UNDO_EXPANDED }, 2>(&mut [v; 4]);
+}
+
+#[test]
+#[should_panic(expected = "Cantor chain")]
+fn rejects_non_cantor_slice() {
+    let [a, b, c] = Binary64::CANTOR_BASIS[..3].try_into().unwrap();
+    cyclic::Hybrid::new(&[a, c, b], a, 2, cyclic::Method::Direct, 1, |x| {
+        u128::from(x.to_bits())
+    });
 }

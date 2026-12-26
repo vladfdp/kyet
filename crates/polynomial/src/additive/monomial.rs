@@ -3,6 +3,9 @@ use crate::UnivariateCoefficientPolynomial;
 use alloc::{vec, vec::Vec};
 use kyet_field::BinaryField;
 
+mod prepared;
+pub use prepared::PreparedMonomialConversion;
+
 /// Sparse monic s_i, omitting the leading term, plus its normalization.
 #[derive(Clone, Debug)]
 pub(super) struct Divisor<F> {
@@ -85,6 +88,9 @@ impl<F: BinaryField> AdditiveNtt<F> {
     /// by sparse subspace polynomials takes `O(n log² n)` operations in place.
     /// On Cantor directions, the [Gao–Mateer Taylor expansion] reduces this
     /// to `O(n log n log log n)` additions with no field multiplications.
+    ///
+    /// For repeated conversions on general directions, [`Self::prepare_monomial`]
+    /// precomputes power tables to reduce the multiplication count.
     ///
     /// [Gao–Mateer Taylor expansion]: https://arxiv.org/abs/1807.07785
     pub fn monomial_to_novel(&self, values: &mut [F]) -> Result<(), AdditiveNttError> {

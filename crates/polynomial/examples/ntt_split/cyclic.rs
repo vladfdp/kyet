@@ -242,7 +242,9 @@ fn powers<F: Field>(x: F, n: usize) -> Vec<F> {
 }
 
 impl<F: BinaryField> Hybrid<F> {
-    /// Split into an additive quotient and multiplicative subfield slices.
+    /// Split a Cantor chain into an additive quotient and multiplicative subfield slices.
+    ///
+    /// The word projection must distinguish all points of the small subfield.
     pub fn new(
         basis: &[F],
         shift: F,
@@ -252,6 +254,13 @@ impl<F: BinaryField> Hybrid<F> {
         word: impl Fn(F) -> u128,
     ) -> Self {
         assert!(matches!(d, 2 | 4 | 8 | 16) && d <= basis.len() && cut > 0);
+        assert_eq!(basis[0], F::ONE);
+        assert!(
+            basis
+                .windows(2)
+                .all(|pair| pair[0] == pair[1].square() + pair[1]),
+            "expected a Cantor chain"
+        );
         let n = (1 << d) - 1;
         let factors: Vec<usize> = [3, 5, 17, 257]
             .into_iter()
@@ -275,6 +284,7 @@ impl<F: BinaryField> Hybrid<F> {
             .map(|i| (word(inner.point(i).unwrap()), i))
             .collect::<Vec<_>>();
         point_index.sort_unstable();
+        assert!(point_index.windows(2).all(|w| w[0].0 != w[1].0));
         let axes = factors
             .iter()
             .map(|&p| Axis::new(p, table[n / p], method, cut))

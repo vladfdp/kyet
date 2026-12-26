@@ -1,0 +1,109 @@
+//! Two successive butterfly layers with a shared child offset.
+
+use crate::{Binary64, Binary128, Field};
+
+#[cfg(all(
+    target_arch = "aarch64",
+    target_vendor = "apple",
+    target_feature = "aes",
+    target_feature = "neon"
+))]
+#[allow(unsafe_code)]
+mod pmull;
+
+#[inline(always)]
+fn scalar<const INV: bool, F: Field>([a, b, c, d]: [&mut F; 4], [t, l, r]: [F; 3]) {
+    let pair = |x: &mut F, y: &mut F, w: F| {
+        if INV {
+            *y += *x;
+        }
+        *x += *y * w;
+        if !INV {
+            *y += *x;
+        }
+    };
+    if INV {
+        pair(a, b, l);
+        pair(c, d, r);
+    }
+    pair(a, c, t);
+    pair(b, d, t);
+    if !INV {
+        pair(a, b, l);
+        pair(c, d, r);
+    }
+}
+
+fn quarters<F>(data: &mut [F]) -> [&mut [F]; 4] {
+    let h = data.len() / 4;
+    let (left, right) = data.split_at_mut(2 * h);
+    let (a, b) = left.split_at_mut(h);
+    let (c, d) = right.split_at_mut(h);
+    [a, b, c, d]
+}
+
+macro_rules! layer {
+    ($f:ty,$operation:ident) => {
+        impl $f {
+            /// Applies a layer of radix-four additive butterflies in place.
+            ///
+            /// Each public factor pair `[t, l]` describes one consecutive block.
+            /// Split each block into equal quarters A, B, C, D. Apply the
+            /// butterfly `a += w*b; b += a` across corresponding entries
+            /// of (A,C) and (B,D) with w=t. Then use w=l on (A,B) and
+            /// w=l+delta on (C,D). Requires no scratch allocation.
+            ///
+            /// # Panics
+            ///
+            /// Panics before writing if the factor list is empty or the
+            /// input length is not divisible by four times its length.
+            #[inline]
+            pub fn radix4_forward(data: &mut [Self], factors: &[[Self; 2]], delta: Self) {
+                Self::radix4::<false>(data, factors, delta);
+            }
+
+            /// Reverses [`Self::radix4_forward`] with the same public factors.
+            ///
+            /// Uses constant scratch and the same length checks.
+            ///
+            /// # Panics
+            ///
+            /// Panics before writing if the factor list is empty or the
+            /// input length is not divisible by four times its length.
+            #[inline]
+            pub fn radix4_inverse(data: &mut [Self], factors: &[[Self; 2]], delta: Self) {
+                Self::radix4::<true>(data, factors, delta);
+            }
+
+            #[inline]
+            fn radix4<const INV: bool>(data: &mut [Self], factors: &[[Self; 2]], delta: Self) {
+                assert!(!factors.is_empty() && data.len().is_multiple_of(4 * factors.len()));
+                if data.is_empty() {
+                    return;
+                }
+                let h = data.len() / factors.len() / 4;
+                #[cfg(all(
+                    target_arch = "aarch64",
+                    target_vendor = "apple",
+                    target_feature = "aes",
+                    target_feature = "neon"
+                ))]
+                if size_of::<Self>() == 16
+                    || h.is_multiple_of(2)
+                    || (h == 1 && factors.len().is_multiple_of(2))
+                {
+                    return pmull::$operation::<INV>(data, factors, delta, h);
+                }
+                for (block, &[t, l]) in data.chunks_exact_mut(4 * h).zip(factors) {
+                    let [a, b, c, d] = quarters(block);
+                    for (((w, x), y), z) in a.iter_mut().zip(b).zip(c).zip(d) {
+                        scalar::<INV, _>([w, x, y, z], [t, l, l + delta]);
+                    }
+                }
+            }
+        }
+    };
+}
+
+layer!(Binary64, packed64);
+layer!(Binary128, packed128);

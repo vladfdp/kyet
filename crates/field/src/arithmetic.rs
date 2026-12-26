@@ -1,5 +1,6 @@
 //! Representation-level binary polynomial arithmetic.
 
+mod radix4;
 mod tower;
 pub use tower::{TowerButterflies, TowerRadix4};
 

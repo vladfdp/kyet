@@ -19,6 +19,7 @@ pub const UNDO_STAGED: usize = 6;
 pub const UNDO_DIFFERENCE: usize = 7;
 
 pub trait Coefficients<F>: Copy {
+    const COLUMNS: usize;
     fn new(t: F, l: F, r: F, mode: usize) -> Self;
     fn apply<const MODE: usize, const UNROLL: usize>(&self, chunk: &mut [F]);
     fn leaves<const MODE: usize>(data: &mut [F], maps: &[Self]);
@@ -26,6 +27,7 @@ pub trait Coefficients<F>: Copy {
 
 struct Maps<F, T> {
     dim: usize,
+    mode: usize,
     shift: F,
     rows: Vec<Vec<T>>,
     tile: usize,
@@ -34,6 +36,11 @@ struct Maps<F, T> {
 impl<F: BinaryField, T: Coefficients<F>> Maps<F, T> {
     fn new(dim: usize, shift: F, basis: &[F], mode: usize, tile: usize) -> Self {
         assert!(dim < usize::BITS as usize && dim <= F::DEGREE);
+        assert!(mode <= UNDO_DIFFERENCE);
+        assert!(
+            T::COLUMNS >= 6 || matches!(mode, SHARED | STAGED | UNDO | UNDO_STAGED),
+            "requested formula needs expanded factors"
+        );
         let mut origin = shift;
         let mut rows = Vec::with_capacity(dim / 2);
         for i in 0..dim / 2 {
@@ -61,6 +68,7 @@ impl<F: BinaryField, T: Coefficients<F>> Maps<F, T> {
         // therefore has twiddle w_(dim-1)(shift).
         Self {
             dim,
+            mode,
             shift: origin,
             rows,
             tile: tile / 2,
@@ -69,6 +77,10 @@ impl<F: BinaryField, T: Coefficients<F>> Maps<F, T> {
 
     #[inline]
     fn run<const MODE: usize, const UNROLL: usize>(&self, data: &mut [F], width: usize) {
+        assert!(
+            matches!(MODE, SHARED | STAGED | UNDO | UNDO_STAGED) || MODE == self.mode,
+            "incorrect prepared factors"
+        );
         assert!(UNROLL >= 2 && UNROLL.is_multiple_of(2));
         assert!(width == 1 || width.is_multiple_of(4) && width > 0);
         assert_eq!(Some(data.len()), (1usize << self.dim).checked_mul(width));

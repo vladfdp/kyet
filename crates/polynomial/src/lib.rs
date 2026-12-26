@@ -13,8 +13,11 @@
 //! On affine binary subspaces, [`AdditiveNtt`] evaluates and interpolates
 //! polynomials in the normalized novel basis or the monomial basis. It also
 //! supports systematic Reed–Solomon extension and interleaved transforms.
+//! For repeated binary-field calls, [`PreparedBinaryNtt`] stores one pair of
+//! factors per four-way block and supports arbitrary affine domains.
 //! Multilinear conversions use subset sums and Möbius inversion in place.
 //!
+//! [`PreparedMonomialConversion`] reuses Taylor expansion tables on general domains.
 //! For interleaved transforms on public Tower8 or Tower16 domains,
 //! [`TowerBatchNtt`] reuses a byte-field table across calls.
 //! For up to 256 points on an unshifted Cantor domain, [`PreparedTowerNtt`]
@@ -102,6 +105,8 @@ mod equality;
 mod multilinear;
 mod univariate;
 
+pub use additive::PreparedBinaryNtt;
+pub use additive::PreparedMonomialConversion;
 pub use additive::PreparedTowerNtt;
 pub use additive::{AdditiveNtt, AdditiveNttError, TowerBatchNtt};
 pub use equality::{equality_hypercube, evaluate_equality};
