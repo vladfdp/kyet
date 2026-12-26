@@ -464,3 +464,7 @@ their evaluation and a coefficient-by-coefficient comparison with the
 dense oracle happen before sampling. The challenges are deterministic
 benchmark data. Comparing times with historical groups requires care
 because this study includes the ordered opening comparisons in the timer.
+
+### Sumcheck allocation counts
+
+Use the [standalone allocation diagnostic](../crates/sumcheck/benches/heap/README.md) to check requested payloads against live heap requests. This separate binary instruments allocation. Its output has no timing interpretation.
