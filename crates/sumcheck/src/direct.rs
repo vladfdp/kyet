@@ -26,11 +26,17 @@ pub enum Direct {
     Simd,
 }
 
+pub(crate) struct Scan {
+    pub(crate) method: Direct,
+    #[cfg(feature = "parallel")]
+    pub(crate) workers: usize,
+}
+
 pub(crate) fn message(
     circuit: &Circuit<Q>,
     tables: &[Table<'_>],
     sum: Option<Q>,
-    mode: Direct,
+    mode: Scan,
 ) -> Option<RoundPolynomial<Q>> {
     dispatch(circuit, |i| tables[i], sum, mode)
 }
@@ -39,7 +45,7 @@ pub(crate) fn uniform(
     circuit: &Circuit<Q>,
     tables: &[Mle<Q>],
     sum: Option<Q>,
-    mode: Direct,
+    mode: Scan,
 ) -> Option<RoundPolynomial<Q>> {
     dispatch(circuit, |i| Table::Extension(&tables[i]), sum, mode)
 }
@@ -49,7 +55,7 @@ fn dispatch<'a>(
     circuit: &Circuit<Q>,
     table: impl Fn(usize) -> Table<'a>,
     sum: Option<Q>,
-    mode: Direct,
+    mode: Scan,
 ) -> Option<RoundPolynomial<Q>> {
     use Table::*;
     let rank = |x: &Table<'_>| match x {
@@ -101,18 +107,20 @@ fn dispatch<'a>(
 }
 
 #[inline]
-fn run<X: Field, L: Field, R: Field, S: Dot<L, R>, D: Dot<L, R>>(
+fn run<X: Field + Sync, L: Field + Sync, R: Field + Sync, S: Dot<L, R>, D: Dot<L, R>>(
     x: Option<&Mle<X>>,
     a: &Mle<L>,
     b: &Mle<R>,
     sum: Option<Q>,
-    mode: Direct,
-    mul: impl Fn(X, L) -> L,
+    mode: Scan,
+    mul: impl Fn(X, L) -> L + Sync,
 ) -> RoundPolynomial<Q> {
-    match mode {
-        Direct::Scalar => scan::<1, X, L, R, S>(x, a, b, sum, mul),
-        Direct::Simd if a.evaluations().len() >= 4 => scan::<2, X, L, R, D>(x, a, b, sum, mul),
-        _ => scan::<1, X, L, R, D>(x, a, b, sum, mul),
+    match mode.method {
+        Direct::Scalar => scan::<1, X, L, R, S>(x, a, b, sum, mode, mul),
+        Direct::Simd if a.evaluations().len() >= 4 => {
+            scan::<2, X, L, R, D>(x, a, b, sum, mode, mul)
+        }
+        _ => scan::<1, X, L, R, D>(x, a, b, sum, mode, mul),
     }
 }
 
@@ -128,49 +136,81 @@ fn blocks<const W: usize, F: Field>(table: &Mle<F>) -> &[[[F; 2]; W]] {
 }
 
 /// Accumulate endpoints, leading coefficient and (for cubics) the quadratic term.
-fn scan<const W: usize, X: Field, L: Field, R: Field, D: Dot<L, R>>(
+fn scan<const W: usize, X: Field + Sync, L: Field + Sync, R: Field + Sync, D: Dot<L, R>>(
     x: Option<&Mle<X>>,
     a: &Mle<L>,
     b: &Mle<R>,
     sum: Option<Q>,
-    mul: impl Fn(X, L) -> L,
+    _mode: Scan,
+    mul: impl Fn(X, L) -> L + Sync,
 ) -> RoundPolynomial<Q> {
-    let mut zero = D::EMPTY;
-    let mut one = D::EMPTY;
-    let mut middle = D::EMPTY;
-    let mut leading = D::EMPTY;
     let x = x.map(blocks::<W, X>);
-    for (i, (&a, &b)) in blocks::<W, _>(a).iter().zip(blocks::<W, _>(b)).enumerate() {
-        let lo = b.map(|[v, _]| v);
-        let slope = b.map(|[v, w]| v + w);
-        let mut p0 = a.map(|[v, _]| v);
-        let mut p_at_one = a.map(|[_, w]| w);
-        let mut top = a.map(|[v, w]| v + w);
-        if let Some(x) = x {
-            // Recover the inner linear coefficient locally. Only the
-            // aggregate root can use the verifier's running sum.
-            let mut p1 = [L::ZERO; W];
-            for j in 0..W {
-                let [v, w] = x[i][j];
-                p0[j] = mul(v, p0[j]);
-                p_at_one[j] = mul(w, p_at_one[j]);
-                top[j] = mul(v + w, top[j]);
-                p1[j] = p_at_one[j] + p0[j] + top[j];
+    let a = blocks::<W, L>(a);
+    let b = blocks::<W, R>(b);
+    let need_one = sum.is_none();
+    let partial = |range: core::ops::Range<usize>| {
+        let x = x.map(|t| &t[range.clone()]);
+        let a = &a[range.clone()];
+        let b = &b[range];
+        let mut zero = D::EMPTY;
+        let mut one = D::EMPTY;
+        let mut middle = D::EMPTY;
+        let mut leading = D::EMPTY;
+
+        for (i, (&a, &b)) in a.iter().zip(b).enumerate() {
+            let lo = b.map(|[v, _]| v);
+            let slope = b.map(|[v, w]| v + w);
+            let mut p0 = a.map(|[v, _]| v);
+            let mut p_at_one = a.map(|[_, w]| w);
+            let mut top = a.map(|[v, w]| v + w);
+            if let Some(x) = x {
+                // Recover the inner linear coefficient locally. Only the
+                // aggregate root can use the verifier's running sum.
+                let mut p1 = [L::ZERO; W];
+                for j in 0..W {
+                    let [v, w] = x[i][j];
+                    p0[j] = mul(v, p0[j]);
+                    p_at_one[j] = mul(w, p_at_one[j]);
+                    top[j] = mul(v + w, top[j]);
+                    p1[j] = p_at_one[j] + p0[j] + top[j];
+                }
+                middle.add(top, lo);
+                middle.add(p1, slope);
             }
-            middle.add(top, lo);
-            middle.add(p1, slope);
+            zero.add(p0, lo);
+            leading.add(top, slope);
+            if need_one {
+                one.add(p_at_one, b.map(|[_, w]| w));
+            }
         }
-        zero.add(p0, lo);
-        leading.add(top, slope);
-        if sum.is_none() {
-            one.add(p_at_one, b.map(|[_, w]| w));
-        }
-    }
-    let c0 = zero.finish();
-    let top = leading.finish();
-    let s = sum.unwrap_or_else(|| c0 + one.finish());
+
+        [
+            zero.finish(),
+            if need_one { one.finish() } else { Q::ZERO },
+            if x.is_some() {
+                middle.finish()
+            } else {
+                Q::ZERO
+            },
+            leading.finish(),
+        ]
+    };
+    #[cfg(feature = "parallel")]
+    let totals = if _mode.workers > 1 {
+        crate::prover::reduce_blocks(_mode.workers, a.len(), partial, |sum, part| {
+            for (dst, x) in sum.iter_mut().zip(part) {
+                *dst += x;
+            }
+        })
+    } else {
+        partial(0..a.len())
+    };
+    #[cfg(not(feature = "parallel"))]
+    let totals = partial(0..a.len());
+    // Reconstruct against the global claim once, after all ranges merge.
+    let [c0, one, c2, top] = totals;
+    let s = sum.unwrap_or(c0 + one);
     let coefficients = if x.is_some() {
-        let c2 = middle.finish();
         vec![c0, s + c2 + top, c2, top]
     } else {
         vec![c0, s + top, top]

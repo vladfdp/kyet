@@ -104,7 +104,7 @@ bound alone reaches 288.25 MiB. Even if thread creation fails, partial
 accumulators remain live until merging. Allow up to 15 additional OS
 stacks. Lower the worker limit or use serial scans on large circuits.
 Separate parallel folds distribute columns without replicating the
-working tables. Eligible typed direct scans stay serial.
+working tables. Ordinary worker settings leave eligible typed scans serial. Explicit direct workers add four extension scalars per range (64 bytes), tags, job metadata and fixed arithmetic temporaries. Unsupported shapes still require the generic worker budget.
 
 With at least one input, `initial_claim` needs `16(k + G)` bytes.
 Terminal circuit evaluation needs `16G` bytes.

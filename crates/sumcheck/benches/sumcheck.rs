@@ -15,6 +15,9 @@ mod grid;
 mod interleaved;
 #[path = "support/monomial.rs"]
 mod monomial;
+#[cfg(feature = "parallel")]
+#[path = "support/partscan.rs"]
+mod partscan;
 #[path = "support/search.rs"]
 mod search;
 #[cfg(feature = "parallel")]
@@ -563,6 +566,11 @@ fn benchmarks(c: &mut Criterion) {
     #[cfg(feature = "parallel")]
     if matches!(mode.as_str(), "previous" | "selected") {
         selection::benchmarks(c, mode == "selected");
+        return;
+    }
+    #[cfg(feature = "parallel")]
+    if mode.starts_with("partscan") {
+        partscan::benchmarks(c);
         return;
     }
     let mut product_set = false;

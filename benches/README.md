@@ -388,3 +388,21 @@ Use `^sumcheck/fast_selectors/total/(8|12|16|18)$` for the eight-selector cubic 
 | `sel_masks3`, `sel_masks4` | Blockwise openings and paired products with explicit parity materialization after three or four challenges |
 
 Compare `sel_split` to `sel_blocks` and `sel_simd` to `sel_blocks_simd` for the terminal change. Compare `sel_blocks_simd` to the two mask modes to assess delaying the parity column. The packed control pays the cost of packing inside the timer. The lookup indices depend on witness values and all modes are variable-time.
+
+### Parallel typed product timing
+
+Enable `kyet-sumcheck/parallel` for all comparisons. Filter
+`^sumcheck/partscan_(product|cubic|mixed|extension)/(prepare|supplied)/(12|16|18)$`.
+Set `KYET_SUMCHECK` to `partscan1` for explicit serial SIMD and
+`partscan2`, `partscan4` or `partscan8` for the requested thread limits
+with 2,048 pairs per worker. `partscan4_fine` and `partscan4_coarse`
+use four threads with minima of 256 and 8,192 pairs. At 12 variables
+only the fine setting can split a scan. The rest are serial controls.
+
+`prepare` obtains the sum with the first message and checks it against
+the known sum. `supplied` gives the correct sum to both parties before
+the proof. Both include construction, any thread creation and joins,
+all messages, folds, original openings and terminal verification.
+The worker arms parallelize scans and eligible column folds together.
+Before timing each selected fixture, the harness checks both stages
+against reference polynomials and independently evaluated openings.

@@ -13,6 +13,8 @@ mod monomial;
 #[cfg(feature = "parallel")]
 #[path = "parallel.rs"]
 mod parallel;
+#[cfg(feature = "parallel")]
+pub(crate) use parallel::reduce_blocks;
 
 pub use monomial::Monomial;
 
@@ -242,7 +244,8 @@ impl<'a> Prover<'a> {
     /// provided it must be correct, as for [`Self::with_claim`]. A
     /// recognized root needs only fixed-size arithmetic scratch and
     /// a three- or four-coefficient result. With CPU workers enabled,
-    /// eligible direct scans stay serial and folds may use workers.
+    /// ordinary worker settings affect separate folds and fallback
+    /// scans. Call `with_direct_workers` to split eligible scans as well.
     pub fn direct(
         circuit: &'a Circuit<Q>,
         num_vars: usize,
@@ -336,6 +339,11 @@ impl<'a> Prover<'a> {
             return self.monomial_message(mode);
         }
         if let Strategy::Direct(mode) | Strategy::Automatic(mode) = self.strategy {
+            let mode = crate::direct::Scan {
+                method: mode,
+                #[cfg(feature = "parallel")]
+                workers: self.workers.direct_count(1 << self.remaining, mode),
+            };
             let result = match &self.tables {
                 Tables::Initial(tables) => {
                     crate::direct::message(self.circuit, tables, self.claim, mode)

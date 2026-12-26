@@ -97,7 +97,7 @@ The limit is 1 through 16 threads. Each worker normally needs at least 2,048 suf
 The first message supports `Binary64` and `Quadratic128` factors in every arrangement, plus one `F2` selector on a cubic. The two narrower operands are multiplied first. A selector uses a choice between zero and the other operand. A bit in a quadratic or multiple bits in a cubic use the existing fallback. After the first bind all factors are extension values.
 
 - `Direct::Scalar` uses ordinary typed products.
-- `Direct::Deferred` uses a running sum of full carryless products and reduces at the end of each outer coefficient sum.
+- `Direct::Deferred` uses a running sum of full carryless products and reduces at the end of each outer coefficient sum in each scan range.
 - `Direct::Simd` also processes two consecutive suffixes per iteration. On Apple AArch64 with AES and NEON the paired accumulator uses PMULL and PMULL2 on the low and high lanes. Each `Binary64ProductSum::add_pair` uses two polynomial multiply instructions. A mixed base and extension result uses two accumulators and an extension product uses three. Other targets use the existing portable carryless multiplier twice. A single remaining pair follows the deferred scalar path.
 
 ## Folding a sum of selectors
@@ -181,7 +181,7 @@ The check follows the actual gate and input IDs. It accepts both associations, p
 
 The prover still validates all columns and folds each one once per challenge. The typed kernel uses the same ordinary endpoint and leading-coefficient identities as explicit SIMD. It processes two suffixes per iteration and reduces outer products at the end of the scan. A final single suffix uses the deferred scalar path. The message needs fixed arithmetic scratch plus its coefficient vector and any tracked copy. No folded column or original opening is removed. Construction checks at most three root input descriptors in addition to the existing policy checks.
 
-`Prover::reference` still uses full convolution. `Prover::with_options` honors the caller's exact selection and `Prover::direct` and `Prover::prepare_direct` honor their explicit modes. The monomial path stays separate. With the optional `parallel` feature, configuring workers requests the former automatic schedule for future scans, even at one worker. This preserves range reductions when requested. An explicit direct choice still takes precedence over scan workers. Already prepared messages are unchanged.
+`Prover::reference` still uses full convolution. `Prover::with_options` honors the caller's exact selection and `Prover::direct` and `Prover::prepare_direct` honor their explicit modes. The monomial path stays separate. With the optional `parallel` feature, configuring workers requests the former automatic schedule for future scans, even at one worker. This preserves range reductions when requested. With ordinary worker settings an explicit direct choice takes precedence over scan workers. Use `with_direct_workers` or `prepare_direct_parallel` to split typed scans. Already prepared messages are unchanged.
 
 ## Local interactive driver
 
@@ -192,3 +192,23 @@ For each accepted message, `sample(index, elements)` sees the zero-based round i
 After the final round, the driver calls `openings(point)` once with the complete challenge point. Supply independently evaluated or authenticated openings for every original input in order. Even zero variables require this check, with an empty point and no sampling. The driver checks the terminal circuit value and compares each opening with the local prover's result, including unused columns. A successful call returns the checked point.
 
 Both callbacks return a `Result` with the same error type, which must implement `From<kyet_sumcheck::Error>`. Callback or protocol errors stop the run without rolling back prior external effects. The driver retains a temporary copy of each transmitted message while the verifier accepts it. It defines no serialization, commitment scheme or challenge derivation.
+
+### Parallel typed product scans
+
+With the `parallel` feature, call
+`Prover::prepare_direct_parallel(&circuit, n, &tables, Direct::Simd, 4, 2048)?`
+to compute the sum and first message with up to four workers. To supply
+a known sum, use
+`Prover::direct(&circuit, n, &tables, Some(sum), Direct::Simd)?.with_direct_workers(4, 2048)?`.
+The last argument sets the minimum number of adjacent input pairs per
+worker. Scalar and deferred arithmetic accept the same settings. Counts
+include the calling thread and range from 1 to 16. The minimum must be
+positive. Invalid limits return `Error::ResourceLimit`.
+
+`with_direct_workers` requires an explicit direct constructor. It
+returns `Error::InvalidGate` on other strategies, including automatic
+selection. Unsupported roots and layouts use the ordinary worker
+fallback. These settings affect future messages and separate column
+folds. Already prepared or delivered messages stay in place. Calling
+`with_workers` or `with_worker_cutoff` again restores serial typed scans
+while retaining the selected arithmetic.
