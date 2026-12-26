@@ -95,11 +95,30 @@ pub(crate) fn validate(
     tables: &[Table<'_>],
 ) -> Result<(), Error> {
     let len = validate_shape(circuit, num_vars, tables)?;
-    let entries = (len / 2)
-        .checked_mul(tables.len())
-        .ok_or(Error::ResourceLimit)?;
-    Layout::array::<Q>(entries).map_err(|_| Error::ResourceLimit)?;
-    Ok(())
+    fold_bytes(len, tables.len()).map(|_| ())
+}
+
+fn fold_bytes(len: usize, count: usize) -> Result<usize, Error> {
+    let entries = (len / 2).checked_mul(count).ok_or(Error::ResourceLimit)?;
+    Layout::array::<Q>(entries)
+        .map(|layout| layout.size())
+        .map_err(|_| Error::ResourceLimit)
+}
+
+impl Circuit<Q> {
+    /// Returns the first fold's dense extension-table payload in bytes.
+    ///
+    /// The ordinary prover retains one half-length column per input ID,
+    /// including unused IDs and aliases. The result is zero for zero
+    /// variables or no inputs. Original inputs, spare capacity, metadata,
+    /// messages and scratch are additional. Use this estimate before
+    /// construction to compare the payload with an application budget.
+    ///
+    /// Returns an error if the cube or combined payload cannot be represented.
+    /// This performs no allocation and cannot guarantee allocation success.
+    pub fn first_fold_bytes(&self, num_vars: usize) -> Result<usize, Error> {
+        fold_bytes(cube_size(num_vars)?, self.input_count())
+    }
 }
 
 #[cfg(test)]

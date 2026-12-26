@@ -35,6 +35,9 @@ impl<F: BinaryField> CompressedRound<F> {
     }
 
     /// Takes ownership of untrusted elements. Width checks occur on decoding.
+    ///
+    /// For an external message, enforce the agreed width `max(1, d)` before
+    /// allocating its element buffer.
     pub fn from_elements(elements: Vec<F>) -> Self {
         Self(elements)
     }

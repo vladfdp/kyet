@@ -1,0 +1,120 @@
+# Choosing a memory budget
+
+These are peak live **table payloads** in MiB for `N = 2^18` vertices.
+They are estimates from the allocations, excluding gate and protocol
+scratch below, spare capacity, allocator overhead, stacks and application
+storage. Resident memory can differ substantially.
+A packed Boolean column costs 32 KiB, dense Boolean 0.25 MiB, Binary64
+2 MiB and Quadratic128 4 MiB. One retained half-length folded column
+costs 2 MiB. Count shared inputs once for physical storage and once per
+input ID for folds, even for unused IDs.
+
+Use `circuit.first_fold_bytes(n)?` to check the dense working tables
+before proving. With `k` declared inputs this is zero for no variables
+and `8Nk` bytes otherwise. At 18 variables even one Boolean column
+borrowed under 65,536 IDs would need 128 GiB for its folds. The check
+covers representability of the combined payload. Compare the result
+with your memory budget and allow for other live data.
+
+| Workload and path | Production inputs | Other live tables at peak | Production peak | Timed fixture peak |
+| --- | ---: | ---: | ---: | ---: |
+| Two Binary64 factors, ordinary or direct | 4 | 4 | 8 | 8 |
+| Three Binary64 factors | 6 | 6 | 12 | 12 |
+| One dense Boolean, one Binary64 and one Quadratic128 | 6.25 | 6 | 12.25 | 12.25 |
+| Three extension factors, including dense equality | 12 | 6 | 18 | 18 |
+| Two extension factors and structured equality | 8 | 4 | 12 | 12 |
+| Six Binary64 inputs, ordinary or recomputed forms | 12 | 12 | 24 | 24 |
+| Same six, materialized forms | 12 | 6 base + 6 folded | 24 | 24 |
+| Eight Binary64 inputs, degree eight | 16 | 16 | 32 | 32 |
+| Four shared / disjoint products, separate serial proofs | 10 / 16 | 4 | 14 / 20 | 14 / 20 |
+| Same products, weighted, factored or direct batch | 10 / 16 | 10 / 16 | 20 / 32 | 20 / 32 |
+| Eight selectors, base and extension, dense | 8 | 20 | 28 | 28 |
+| Same inputs, grouped rows or packed selectors | 6.25 | 0.25 sum + 6 folded | 12.5 | 14.5 |
+| Same inputs packed, immediate fold | 6.25 | 20 | 26.25 | 28.25 |
+| Packed, skip two / four stored folds | 6.25 | 5 / 1.25 | 11.25 / 7.5 | 13.25 / 9.5 |
+| Packed, full streaming | 6.25 | 0 | 6.25 | 8.25 |
+
+The fixture column assumes the same size even where the recorded series
+stops at 16 variables. It keeps all original inputs alive. For grouped
+rows, production replaces the eight dense selectors with one row byte
+per vertex and releases the originals before binding. Packed variants
+assume native packed columns. Converting all eight dense columns first
+can briefly need 8.25 MiB, even for full streaming. If independent
+opening checks need the dense originals throughout the proof, use the
+fixture column.
+
+In the paired runner the two arms borrow one fixture and execute
+sequentially. Untimed checks can require much more. Two dense provers
+in `Instance::checked` use 48 MiB together on the ten-input case.
+Checking immediate packed folding alongside a dense prover reaches
+48.25 MiB. Retaining only reference messages between proofs avoids
+that overlap. Preparing independent openings by widening and evaluating
+one original at a time temporarily adds 6 MiB to the original inputs.
+
+### When to change paths
+
+- With room for the first fold, ordinary dense proving works for all
+  validated circuits. Preparation avoids a separate initial scan and
+  keeps the same working capacity. Fused folds and direct product scans
+  also keep that capacity. For fixed equality products, use two input
+  tables and compute equality at the final point. Split weights add
+  16 KiB, streamed weights at most 288 bytes.
+- If the circuit uses selectors only through their sum, group them and
+  recover every original opening. After the folded tables drop, split
+  rows need two 512-element weight tables and 256 stack buckets
+  (20,480 bytes combined). Packed selectors use 43,136 bytes including
+  eight results. Both index witness-dependent tables.
+- For a general circuit with less room, delay the first `a` stored
+  folds. When `a < n`, the retained tables cost `8Nk / 2^a` bytes
+  and the prover reads the original sources `a + 2` times. Full
+  streaming keeps the originals, skips all stored folds and reads the
+  sources `n + 1` times. At 18 variables these counts are 2, 4, 6 and
+  19 for the four packed schedules above. Add one pass to compute
+  the sum if needed. Prefix storage is at most 4,416 bytes here.
+- For a verified product of three Binary64 sums, materialization uses
+  less peak table storage than recomputation only above six inputs.
+  It drops the three base sums after the first bind and drops folded
+  forms before reevaluating originals with 2 MiB scratch. The formal
+  check precedes materialization and permits 16,384 terms before
+  cancellation, up to 640 KiB of term fields on a 64-bit target plus
+  per-gate metadata and transient vector growth.
+- Separate serial proofs minimize working memory for the four-product
+  case. Batches reduce the number of proofs and share folds, keeping
+  every column live. Direct batches require unscaled two-input Binary64
+  products and add 32 bytes per term on a 64-bit target alongside the
+  weighted circuit. Fix all inputs and claims before sampling independent
+  verifier weights. A supplied sum must be correct.
+
+### Add circuit, worker and verifier costs
+
+For `k` inputs, `G` gates, root degree bound `d` and
+`C = Σ(degree(gate) + 1)`, a full message needs
+`16(2k + C + d + 1)` bytes of pair, gate and accumulator payload. This
+includes dead gates. The ten-input example uses 1,040 bytes. A product
+of 1,024 copies of one input built left to right has `C = 525,824` and
+needs 8,429,616 bytes per scan. At the circuit limits the full-scan
+bound is 18,890,768 bytes per worker. Scheduling can reuse dead ranges
+but adds a plan per worker. Native first scans allocate typed coefficient
+buffers per gate. The circuit itself retains the gate list and `2G + 1`
+metadata words.
+
+For `p` active suffix ranges, budget up to `p` full scans alongside the
+shared tables, including after the first fold. At 16 ranges the full-scan
+bound alone reaches 288.25 MiB. Even if thread creation fails, partial
+accumulators remain live until merging. Allow up to 15 additional OS
+stacks. Lower the worker limit or use serial scans on large circuits.
+Separate parallel folds distribute columns without replicating the
+working tables. Eligible typed direct scans stay serial.
+
+With at least one input, `initial_claim` needs `16(k + G)` bytes.
+Terminal circuit evaluation needs `16G` bytes.
+Each 18-coordinate point costs 288 bytes and each
+opening vector `16k` bytes. The local driver retains a copy during
+delivery. Budget up to `16(d + 1)` bytes per full polynomial and
+`16 max(1,d)` per compressed packet. Decoding can overlap two packets
+and a reconstructed polynomial. Claim-aware provers may retain a pending
+polynomial. The driver releases the folded tables before asking for
+independent openings. Budget separately for that callback and any
+commitments or transcript. Draw each challenge only after accepting the
+message and check all original openings, including unused inputs.
+Representability checks do not guarantee that allocations will succeed.

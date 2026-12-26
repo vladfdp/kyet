@@ -8,6 +8,8 @@ Run the [two-round example](examples/interactive.rs) from the workspace root. It
 cargo run -p kyet-sumcheck --example interactive
 ```
 
+The [selector example](examples/selectors.rs) folds a sum of Boolean columns while checking all original openings. Run it with `cargo run -p kyet-sumcheck --example selectors`. See the [memory guide](memory.md) for peak table payloads and scratch. Before allocating dense columns, compare `circuit.first_fold_bytes(n)?` with your working budget. It counts every input ID, even if several refer to the same table.
+
 ## From a sum to a point evaluation
 
 Fix the circuit, ordered inputs, variable count `n` and claimed sum before starting. Each column has `2^n` evaluations, with variable zero at the low index bit. `Table::Bit` embeds `F2` as zero and one, `Table::Base` embeds `Binary64` as `(a,0)`, and `Table::Extension` borrows `Quadratic128` directly. The prover uses `Quadratic128` for claims, constants, messages and challenges.
@@ -36,17 +38,17 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-For each variable, send one polynomial in ascending coefficient order. The verifier checks the circuit's individual degree bound and `g(0) + g(1) = claim`. **Choose a fresh unpredictable challenge only after accepting the message.** Both sides bind it, updating the claim to `g(r)`. A rejected message or challenge leaves the state unchanged. Calling `finish` consumes the state even when called too early. Zero variables need no rounds and give the empty point.
+For each variable, send one polynomial in ascending coefficient order. The verifier checks the circuit's individual degree bound and `g(0) + g(1) = claim`. **Sample a fresh independent uniform challenge only after accepting the message.** Both sides bind it, updating the claim to `g(r)`. A rejected message or challenge leaves the state unchanged. Calling `finish` consumes the state even when called too early. Zero variables need no rounds and give the empty point.
 
 `Verifier::finish` returns an obligation. Call `EvaluationClaim::check` with independently evaluated or authenticated values at that point, in the agreed order. The verifier stores the degree bound. The caller must keep the same circuit and input order throughout. The values from `Prover::finish` alone cannot establish correctness.
 
-For compressed delivery, pass `CompressedRound::encode(&g, c.degree_bound())?` to `receive_compressed`. At bound `d ≥ 1` send `c₀, c₂, …, c_d`, padding high zeros. The verifier recovers `c₁` from the claim, so the endpoint equation holds automatically. At degree zero send the constant and require a zero claim. These are field elements with no specified wire encoding. Compression can exceed the length of a normalized polynomial after cancellation.
+For compressed delivery, pass `CompressedRound::encode(&g, c.degree_bound())?` to `receive_compressed`. At bound `d ≥ 1` send `c₀, c₂, …, c_d`, padding high zeros. At degree one the only element is `c₀`. The verifier recovers `c₁` from the claim, so the endpoint equation holds automatically. At degree zero send the constant and require a zero claim. These are field elements with no specified wire encoding. Compression can exceed the length of a normalized polynomial after cancellation.
 
 ## Execution and memory
 
-`Prover::new` selects CPU kernels without a hint. If the producer needs to compute the sum, `Prover::prepare` returns it together with a prover that caches the first round, saving the separate claim scan. The verifier still checks the independently agreed sum. `Prover::with_claim` can use a correct sum immediately. Both return full polynomials and use separate binds. Direct products of two input gates use three multiplications until a sum is known and two thereafter. Direct three-input products use seven once a sum is known. These rules include repeated inputs and both associations of a triple. Only the designated root can use the global claim.
+`Prover::new` selects CPU kernels without a hint. If the producer needs to compute the sum, `Prover::prepare` returns it together with a prover that caches the first round, saving the separate claim scan. The verifier still checks the independently agreed sum. `Prover::with_claim` can use a correct sum immediately. All three return full polynomials and use separate binds. Direct products of two input gates use three multiplications until a sum is known and two thereafter. For direct three-input products with a known sum, the cubic formula uses three inner and four outer products per suffix. A typed Boolean factor replaces the three inner products with selections. The unhinted typed cubic adds one outer product. These rules include repeated inputs and both associations of a triple. Only the designated root can use the global claim.
 
-For other graphs, equal-operand multiplication gates use squaring. A first message with a bit or base input gate may instead use native arithmetic on positive-degree graphs, including a direct cubic without a sum. This requires every gate to have degree at most eight and every equal-operand product to have degree at most two. This conservative check includes unused gates. All later messages have uniform extension inputs.
+When the typed path does not apply, equal-operand multiplication gates use squaring. A first message with a bit or base input gate may instead use native arithmetic on positive-degree graphs, including a direct cubic without a sum. This requires every gate to have degree at most eight and every equal-operand product to have degree at most two. This conservative check includes unused gates. All later messages have uniform extension inputs.
 
 `Prover::reference` and `Options::default()` use full convolution. `Prover::with_options` accepts explicit choices and an optional correct initial sum. The prover trusts that hint. `initial_claim` computes it in a separate pass. Without it, the first message computes all coefficients and claim-dependent options can use the running sum in later rounds.
 
@@ -62,7 +64,7 @@ For `N = 2^n ≥ 2` and `k` borrowed columns, the first bind allocates `8Nk` byt
 
 ## Structured equality products
 
-For `A(x) B(x) eq(z,x)` with two `Quadratic128` tables and a fixed public point `z`, use `EqualityProver::new(&a, &b, &z, EqualityMode::Split)?` or `EqualityMode::Stream`. The point determines the number of variables. Use `Circuit::from_products(3, &[(Q::ONE, &[0, 1, 2])])?` for the verifier. Both modes return the same ascending cubics and final `[A(r), B(r), eq(z,r)]` order as the dense three-column prover. Follow the ordinary send and bind order. Check the final claim with independent openings for `A` and `B` and `evaluate_equality(&z, &claim.point)`.
+For `A(x) B(x) eq(z,x)` with two `Quadratic128` tables and a fixed public point `z`, use `EqualityProver::new(&a, &b, &z, EqualityMode::Split)?` or `EqualityMode::Stream`. The point determines the number of variables. Use `Circuit::from_products(3, &[(Q::ONE, &[0, 1, 2])])?` for the verifier. Both modes return the same ascending cubics and final `[A(r), B(r), eq(z,r)]` order as the dense three-column prover. Follow the ordinary send and bind order. Check the final claim with independent openings for `A` and `B` and `evaluate_equality(&z, &claim.point).map_err(|_| Error::Dimension)?`.
 
 `sum()` computes the current Boolean sum with a separate scan. At construction this equals the multilinear extension of the *pointwise* product evaluated at `z`. Each round and the terminal obligation instead require the ordinary product of the two extensions. The empty point gives one for equality and requires no messages. Boolean coordinates, Boolean challenges and zero equality prefixes require no division.
 
@@ -96,7 +98,7 @@ The first message supports `Binary64` and `Quadratic128` factors in every arrang
 
 - `Direct::Scalar` uses ordinary typed products.
 - `Direct::Deferred` uses a running sum of full carryless products and reduces at the end of each outer coefficient sum.
-- `Direct::Simd` also processes two consecutive suffixes per iteration. On Apple AArch64 with AES and NEON the paired accumulator uses PMULL and PMULL2 on the low and high lanes. Each pair uses two polynomial multiply instructions. Other targets use the existing portable carryless multiplier twice. A single remaining pair follows the deferred scalar path.
+- `Direct::Simd` also processes two consecutive suffixes per iteration. On Apple AArch64 with AES and NEON the paired accumulator uses PMULL and PMULL2 on the low and high lanes. Each `Binary64ProductSum::add_pair` uses two polynomial multiply instructions. A mixed base and extension result uses two accumulators and an extension product uses three. Other targets use the existing portable carryless multiplier twice. A single remaining pair follows the deferred scalar path.
 
 ## Folding a sum of selectors
 
@@ -166,7 +168,7 @@ support parallel column folds with the optional worker feature.
 
 The default selects `Direct::Simd` for a measured family of product roots on macOS builds targeting Apple AArch64 with AES and NEON. These are the field implementation's target-wide PMULL conditions with the additional macOS restriction. The decision uses the compile target. No runtime CPU detection, unsafe code or allocation is added. Measurements on one Apple M1 do not establish the performance of every compatible processor.
 
-The rule applies to `Prover::new`, `Prover::prepare` and `Prover::with_claim`. The original tables must have at least eight variables. The threshold is the smallest measured input size. The same schedule continues as the tables shrink. It applies only if the designated output is an unscaled product of input gates in one of these field combinations.
+The rule applies to `Prover::new`, `Prover::prepare` and `Prover::with_claim`. The original tables must have at least eight variables. The threshold is the smallest size tested with the paired kernel. The same schedule continues as the tables shrink. It applies only if the designated output is an unscaled product of input gates in one of these field combinations.
 
 | Degree | Original fields |
 | --- | --- |
@@ -177,6 +179,16 @@ The rule applies to `Prover::new`, `Prover::prepare` and `Prover::with_claim`. T
 
 The check follows the actual gate and input IDs. It accepts both associations, permutations, repeated factors, dead gates and unused inputs. A scaling gate, constant offset, product of sums or higher power outside these roots keeps the former schedule. All other targets, smaller proofs and unmeasured field combinations keep the former schedule for the entire proof, including after widening.
 
-The prover still validates all columns and folds each one once per challenge. The typed kernel uses the same ordinary endpoint and leading-coefficient identities as explicit SIMD. It combines two suffixes before reducing the outer products. A final single suffix uses the deferred scalar path. The message needs fixed arithmetic scratch plus its coefficient vector and any tracked copy. No folded column or original opening is removed. Construction checks at most three root input descriptors in addition to the existing policy checks.
+The prover still validates all columns and folds each one once per challenge. The typed kernel uses the same ordinary endpoint and leading-coefficient identities as explicit SIMD. It processes two suffixes per iteration and reduces outer products at the end of the scan. A final single suffix uses the deferred scalar path. The message needs fixed arithmetic scratch plus its coefficient vector and any tracked copy. No folded column or original opening is removed. Construction checks at most three root input descriptors in addition to the existing policy checks.
 
 `Prover::reference` still uses full convolution. `Prover::with_options` honors the caller's exact selection and `Prover::direct` and `Prover::prepare_direct` honor their explicit modes. The monomial path stays separate. With the optional `parallel` feature, configuring workers requests the former automatic schedule for future scans, even at one worker. This preserves range reductions when requested. An explicit direct choice still takes precedence over scan workers. Already prepared messages are unchanged.
+
+## Local interactive driver
+
+Use `run_interactive(&circuit, n, &tables, sum, delivery, sample, openings)` to run the ordinary prover and verifier together. Fix and bind the circuit, ordered input identities, variable count, field, initial sum, delivery format, commitments and application context before the call. The caller supplies any transcript framing and challenge source.
+
+For each accepted message, `sample(index, elements)` sees the zero-based round index and exactly the delivered elements. `Delivery::Full` gives normalized coefficients, possibly empty. `Delivery::Compressed` gives the padded elements with the linear coefficient omitted. Record the message before drawing a fresh independent uniform challenge. For positive degree, compressed reception reconstructs the omitted coefficient from the running claim.
+
+After the final round, the driver calls `openings(point)` once with the complete challenge point. Supply independently evaluated or authenticated openings for every original input in order. Even zero variables require this check, with an empty point and no sampling. The driver checks the terminal circuit value and compares each opening with the local prover's result, including unused columns. A successful call returns the checked point.
+
+Both callbacks return a `Result` with the same error type, which must implement `From<kyet_sumcheck::Error>`. Callback or protocol errors stop the run without rolling back prior external effects. The driver retains a temporary copy of each transmitted message while the verifier accepts it. It defines no serialization, commitment scheme or challenge derivation.

@@ -7,13 +7,14 @@ pub enum Error {
     InputCount,
     /// An input ID lies outside the declared range or has an unsupported field.
     InvalidInput,
-    /// A gate refers forward or a requested output is missing or incompatible.
+    /// Invalid gate reference, unsupported output shape or incompatible prover strategy.
     InvalidGate,
-    /// The declared linear forms do not multiply to the original circuit polynomial.
+    /// The circuit or proposed forms fail the formal cubic identity requirements.
     Expression,
-    /// A dimension or circuit exceeds the supported resource bounds.
+    /// A size, work budget or worker setting lies outside the supported limits,
+    /// or a checked reservation failed.
     ResourceLimit,
-    /// A table has the wrong number of variables.
+    /// Inconsistent table dimensions, point length, packed layout or fold delay.
     Dimension,
     /// A message is already waiting for a challenge.
     PendingRound,
@@ -29,7 +30,8 @@ pub enum Error {
     Width,
     /// The two endpoint evaluations do not sum to the current claim.
     Endpoints,
-    /// Independent inputs disagree with the terminal circuit value.
+    /// The terminal circuit value disagrees with the independent openings,
+    /// or the local driver found a different opening, even for an unused input.
     Terminal,
 }
 
@@ -40,9 +42,9 @@ impl fmt::Display for Error {
             Self::InputCount => "wrong number of inputs",
             Self::InvalidInput => "invalid input ID or field",
             Self::Expression => "linear forms do not match circuit",
-            Self::InvalidGate => "invalid gate reference or unsupported output",
+            Self::InvalidGate => "invalid gate, output or prover strategy",
             Self::ResourceLimit => "resource limit exceeded",
-            Self::Dimension => "table dimension mismatch",
+            Self::Dimension => "invalid dimension, packed layout or fold delay",
             Self::PendingRound => "message already pending",
             Self::MissingRound => "challenge before message",
             Self::Finished => "no rounds remain",

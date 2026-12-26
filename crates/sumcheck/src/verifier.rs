@@ -43,6 +43,10 @@ impl<F: BinaryField> Verifier<F> {
     ///
     /// Rejects repeated or extra messages, excessive degree and incorrect
     /// endpoint sums. Takes ownership without copying the coefficients.
+    /// The degree check applies to normalized coefficients. A pending
+    /// polynomial retains the supplied vector's capacity, even if trailing
+    /// zeros were removed. Limit external messages to `degree_bound + 1`
+    /// coefficients before allocating their buffers.
     pub fn receive_round(&mut self, g: RoundPolynomial<F>) -> Result<(), Error> {
         self.expect_round()?;
         if g.degree().is_some_and(|degree| degree > self.bound) {

@@ -15,7 +15,10 @@ pub struct EvaluationClaim<F> {
 impl<F: BinaryField> EvaluationClaim<F> {
     /// Checks the agreed circuit on independent table evaluations at this point.
     ///
-    /// The caller must obtain and authenticate the values in input order.
+    /// Use the claim returned by the agreed verifier. Independently evaluate
+    /// or authenticate every input at `self.point` in the original order.
+    /// This method checks the scalar circuit relation only. It cannot verify
+    /// the point, the origin of the values or the identity of the circuit.
     /// Uses one scalar per gate. Returns [`Error::InputCount`] for a wrong
     /// count and [`Error::Terminal`] for a different circuit value.
     pub fn check(&self, circuit: &Circuit<F>, values: &[F]) -> Result<(), Error> {

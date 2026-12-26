@@ -10,9 +10,21 @@
 //! end, check the [`EvaluationClaim`] against independent evaluations or
 //! authenticated openings. A prover's own terminal values alone are insufficient.
 //!
-//! This variable-time implementation uses `alloc`. It supplies neither hiding,
-//! commitments, challenge generation nor a transcript. Deterministic challenges
-//! in the interactive example serve only to reproduce the computation.
+//! Use [`run_interactive`] for a local loop with caller-supplied challenges
+//! and openings. [`Prover::prepare`] derives the sum and caches a message.
+//! [`Prover::reference`] uses the portable full convolution. The producer
+//! must keep message order even when the first round has been cached.
+//!
+//! The default build uses `no_std` and `alloc`. The optional `parallel` feature
+//! links `std` and makes scoped CPU workers available on request. Enabling
+//! the feature alone leaves the prover serial. Budget round scratch per
+//! active range and a thread stack for each additional worker. Size checks
+//! guard arithmetic and layout limits. They do not reserve the memory for
+//! later folds or guarantee that allocations will succeed.
+//!
+//! This implementation is variable-time. Messages can reveal witness data.
+//! The caller supplies the challenge source and any transcript or commitments.
+//! Deterministic challenges in examples serve only to reproduce the computation.
 
 #![no_std]
 
@@ -24,6 +36,7 @@ mod batch;
 mod claim;
 mod compressed;
 mod direct;
+mod driver;
 mod eq;
 mod error;
 mod expression;
@@ -41,6 +54,7 @@ pub use batch::{Batch, CombinedBatch, ProductBatch, ProductProver};
 pub use claim::{EvaluationClaim, initial_claim};
 pub use compressed::CompressedRound;
 pub use direct::Direct;
+pub use driver::{Delivery, run_interactive};
 pub use eq::{EqualityMode, EqualityProver};
 pub use error::Error;
 pub use expression::{Circuit, Gate};

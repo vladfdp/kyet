@@ -17,7 +17,8 @@ use crate::{Circuit, RoundPolynomial, Table, kernels};
 pub enum Direct {
     /// Accumulate scalar field products using native typed slices.
     Scalar,
-    /// Reduce the outer sums of carryless products once per coefficient.
+    /// Reduce the outer sums of carryless products once per coefficient
+    /// within each scan range. Parallel scans add the reduced partial sums.
     Deferred,
     /// Pair two suffixes per iteration with deferred reduction. Uses
     /// PMULL and PMULL2 on supported Apple targets and portable operations
