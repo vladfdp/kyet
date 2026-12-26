@@ -1,6 +1,8 @@
 //! Seeded interactive sumcheck workloads.
 #[path = "support/batch.rs"]
 mod batch;
+#[path = "support/claimbench.rs"]
+mod claimbench;
 #[allow(dead_code)]
 #[path = "../../../benches/common/mod.rs"]
 mod common;
@@ -440,6 +442,11 @@ fn benchmarks(c: &mut Criterion) {
     let mut compressed = false;
     let widths = width_diagnostics_enabled();
     let mode = std::env::var("KYET_SUMCHECK").unwrap_or_else(|_| "reference".into());
+    claimbench::benchmarks(c);
+    batch::claim_benchmarks(c);
+    if mode == "direct_sum" || mode == "serial" || mode.ends_with("_direct_sum") {
+        return;
+    }
     if matches!(
         mode.as_str(),
         "reference" | "default" | "with_claim" | "eq_split" | "eq_stream"

@@ -15,6 +15,7 @@ type Claims = [(usize, Q); PRODUCTS];
 
 #[derive(Clone, Copy)]
 enum Mode {
+    Convolution,
     Serial,
     Weighted,
     Factored,
@@ -75,6 +76,14 @@ impl Fixture {
         })
     }
 
+    fn direct_claims(&self, columns: &[Table<'_>]) -> Claims {
+        std::array::from_fn(|i| {
+            let pair = self.pairs[i].map(|j| columns[j]);
+            let sum = kyet_sumcheck::direct_claim(&self.serial, self.point.len(), &pair).unwrap();
+            (columns.len() + i, sum)
+        })
+    }
+
     // Only the untimed validation instantiates the trace collection and opening assertions.
     fn run<const CHECK: bool>(
         &self,
@@ -100,11 +109,16 @@ impl Fixture {
             v.finish().unwrap()
         };
         match mode {
-            Mode::Serial => {
+            Mode::Convolution | Mode::Serial => {
                 for (i, &(_, sum)) in claims.iter().enumerate() {
                     let pair = self.pairs[i].map(|j| columns[j]);
                     let openings = self.pairs[i].map(|j| self.openings[j]);
-                    let p = Prover::with_claim(&self.serial, n, &pair, sum).unwrap();
+                    let p = if matches!(mode, Mode::Convolution) {
+                        Prover::reference(&self.serial, n, &pair)
+                    } else {
+                        Prover::with_claim(&self.serial, n, &pair, sum)
+                    }
+                    .unwrap();
                     let v = Verifier::new(&self.serial, n, sum).unwrap();
                     play(i, p, v, &openings)
                         .check(&self.serial, black_box(&openings))
@@ -153,10 +167,15 @@ impl Fixture {
 
     fn validate(&self, columns: &[Table<'_>], claims: &Claims) {
         let mut expected = vec![[Q::ZERO; 3]; self.point.len()];
-        self.run::<true>(Mode::Serial, columns, claims, |i, round, g| {
+        let mut separate = vec![vec![RoundPolynomial::zero(); self.point.len()]; PRODUCTS];
+        self.run::<true>(Mode::Convolution, columns, claims, |i, round, g| {
+            separate[i][round] = g.clone();
             for (c, &value) in expected[round].iter_mut().zip(g.coefficients()) {
                 *c += self.weights[i] * value;
             }
+        });
+        self.run::<true>(Mode::Serial, columns, claims, |i, round, g| {
+            assert_eq!(g, &separate[i][round]);
         });
         for mode in [Mode::Weighted, Mode::Factored, Mode::Dots] {
             self.run::<true>(mode, columns, claims, |_, round, g| {
@@ -207,6 +226,53 @@ pub fn benchmarks(c: &mut Criterion) {
                     });
                 });
             }
+        }
+        group.finish();
+    }
+}
+
+/// Compare four independent claim scans before the same serial or batched proof.
+pub fn claim_benchmarks(c: &mut Criterion) {
+    let (mode, direct) = match std::env::var("KYET_SUMCHECK")
+        .as_deref()
+        .unwrap_or("reference")
+    {
+        "reference" => (Mode::Convolution, false),
+        "serial" => (Mode::Serial, false),
+        "serial_direct_sum" => (Mode::Serial, true),
+        "batch" => (Mode::Weighted, false),
+        "batch_direct_sum" => (Mode::Weighted, true),
+        "factored_batch" => (Mode::Factored, false),
+        "factored_batch_direct_sum" => (Mode::Factored, true),
+        "dots" => (Mode::Dots, false),
+        "dots_direct_sum" => (Mode::Dots, true),
+        _ => return,
+    };
+    for (name, shared) in [("shared", true), ("disjoint", false)] {
+        let mut group = common::flat_group(c, format!("sumcheck/claimbatch_{name}"));
+        for n in [8, 12, 16, 18] {
+            group.throughput(Throughput::Elements(1 << n));
+            let fixture = OnceCell::new();
+            let checked = OnceCell::new();
+            group.bench_function(BenchmarkId::new("total", n), |b| {
+                let f = fixture.get_or_init(|| Fixture::new(n, shared));
+                let columns = checked.get_or_init(|| {
+                    let columns: Vec<_> = f.columns.iter().map(Table::Base).collect();
+                    let expected = f.claims(&columns);
+                    assert_eq!(f.direct_claims(&columns), expected);
+                    f.validate(&columns, &expected);
+                    columns
+                });
+                b.iter(|| {
+                    let columns = black_box(columns.as_slice());
+                    let sums = if direct {
+                        f.direct_claims(columns)
+                    } else {
+                        f.claims(columns)
+                    };
+                    f.run::<false>(mode, columns, &sums, |_, _, _| {});
+                });
+            });
         }
         group.finish();
     }

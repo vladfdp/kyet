@@ -1,3 +1,7 @@
+#[path = "claim_fast.rs"]
+mod fast;
+pub use fast::direct_claim;
+
 use crate::{Circuit, Error, Table, inputs};
 use alloc::{vec, vec::Vec};
 use kyet_field::{BinaryField, Field, Quadratic128};
@@ -40,6 +44,16 @@ pub fn initial_claim(
     tables: &[Table<'_>],
 ) -> Result<Quadratic128, Error> {
     let entries = inputs::validate_shape(circuit, num_vars, tables)?;
+    scan(circuit, num_vars, tables, entries)
+}
+
+// The shape check is shared between the public entry points.
+fn scan(
+    circuit: &Circuit<Quadratic128>,
+    num_vars: usize,
+    tables: &[Table<'_>],
+    entries: usize,
+) -> Result<Quadratic128, Error> {
     if tables.is_empty() {
         return if num_vars == 0 {
             circuit.evaluate(&[])

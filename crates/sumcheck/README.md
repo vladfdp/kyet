@@ -212,3 +212,21 @@ fallback. These settings affect future messages and separate column
 folds. Already prepared or delivered messages stay in place. Calling
 `with_workers` or `with_worker_cutoff` again restores serial typed scans
 while retaining the selected arithmetic.
+
+## Computing a sum separately
+
+When a statement must be fixed before setting up the prover, use
+`direct_claim(&circuit, n, &tables)?` for a separate scan. It recognizes
+unscaled two- and three-factor Binary64 products, three-factor
+Quadratic128 products and cubics with one input from each field.
+It validates all input IDs and dimensions, including unused columns.
+A repeated Binary64 pair takes a single column sum and squares the result.
+Other recognized cases reduce outer products after the scan. Both
+associations and all permutations of the factors are allowed.
+Zero variables and unsupported shapes use the row-by-row
+`initial_claim` evaluator. Both methods return the same sum and are
+independent of dense fold capacity.
+
+If the proof can be started immediately, `Prover::prepare` computes
+the sum and first polynomial in one pass. For a batch, fix **all**
+individual claims before sampling the verifier weights.

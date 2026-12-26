@@ -406,3 +406,20 @@ all messages, folds, original openings and terminal verification.
 The worker arms parallelize scans and eligible column folds together.
 Before timing each selected fixture, the harness checks both stages
 against reference polynomials and independently evaluated openings.
+
+### Claim scan benchmarks
+Filter `^sumcheck/claimscan_(product|square|cubic|mixed|permuted|extension|constant)/(claim|total)/(8|12|16|18)$`. Use `KYET_SUMCHECK=reference` for `initial_claim` and `direct_sum` for `direct_claim`. In this group `reference` identifies the claim scan. Both `total` arms then use `Prover::with_claim` on the same ordered tables, so the proof schedule is held fixed. The `claim` stage times only the sum including validation and any scratch allocation. The `constant` control adds a constant to the cubic and therefore takes the ordinary fallback. Each mode registers 56 cases.
+
+Filter `^sumcheck/claimbatch_(shared|disjoint)/total/(8|12|16|18)$` for four independent sums, followed by either separate proofs or a batched proof. Each mode registers eight cases. The unit is one original vertex across the four statements. The following descriptions apply specifically to the `claimbatch_*` namespace. The original `batch_*` benchmarks keep their historical `reference` meaning of four claim-aware serial proofs.
+
+| Mode | Work after computing all four sums |
+| --- | --- |
+| `reference` | Four sequential full-convolution proofs using `Prover::reference` |
+| `serial`, `serial_direct_sum` | Four sequential proofs using `Prover::with_claim` |
+| `batch`, `batch_direct_sum` | One general weighted proof |
+| `factored_batch`, `factored_batch_direct_sum` | Factor a shared input, otherwise use the general weighted proof |
+| `dots`, `dots_direct_sum` | One direct product-batch proof with the ordinary weighted verifier |
+
+Modes ending in `_direct_sum` run four `direct_claim` scans. All other batch modes run four `initial_claim` scans. Match each suffixed case to its unsuffixed counterpart to isolate claim acquisition. The serial constructor follows the revision's automatic policy, including paired scans on eligible Apple builds. The general weighted and factored roots do not have the unscaled input-product shape. The dots path uses its explicit typed implementation.
+
+Total timings include sum computation, proof and verifier setup, weighted-circuit construction where applicable, all full messages, binds, terminal openings and checks, and teardown. Input generation, verifier coins, challenges and independent openings are ready before timing. Preflight compares typed sums with ordinary sums and every serial message with dense convolution. It compares every weighted message with the same linear combination of the individual convolution messages and checks original openings in each mode. The shared point and deterministic weights serve only to reproduce the benchmark.

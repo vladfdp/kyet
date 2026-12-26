@@ -51,7 +51,7 @@ mod stream;
 mod verifier;
 
 pub use batch::{Batch, CombinedBatch, ProductBatch, ProductProver};
-pub use claim::{EvaluationClaim, initial_claim};
+pub use claim::{EvaluationClaim, direct_claim, initial_claim};
 pub use compressed::CompressedRound;
 pub use direct::Direct;
 pub use driver::{Delivery, run_interactive};
