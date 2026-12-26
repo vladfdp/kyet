@@ -15,9 +15,10 @@ type Handle<T> = Retained<ProtocolObject<T>>;
 const SOURCE: &str = concat!(
     "#include <metal_stdlib>\nusing namespace metal;\n",
     include_str!("../shaders/reference.metal"),
-    include_str!("../shaders/fold.metal"),
     include_str!("../shaders/karatsuba.metal"),
     include_str!("../shaders/probes.metal"),
+    include_str!("../shaders/window.metal"),
+    include_str!("../shaders/fold.metal"),
     include_str!("../shaders/probe.metal")
 );
 
@@ -261,5 +262,11 @@ mod tests {
             }]),
             Err(Error::Limit)
         ));
+    }
+}
+impl MetalContext {
+    pub(crate) fn geometry(&mut self, name: &'static str) -> Result<(usize, usize), Error> {
+        let p = self.pipeline(name)?;
+        Ok((p.threadExecutionWidth(), p.maxTotalThreadsPerThreadgroup()))
     }
 }

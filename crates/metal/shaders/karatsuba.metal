@@ -41,8 +41,3 @@ inline uint4 ext_kara(uint4 a, uint4 b) {
     uint2 both = kara(a.xy ^ a.zw, b.xy ^ b.zw);
     return uint4(c0, both ^ c0 ^ mulx(hi));
 }
-
-kernel void fold_kara(device const uint4* src [[buffer(0)]],device uint4* dst [[buffer(1)]],
-                      constant uint4* p [[buffer(2)]],uint i [[thread_position_in_grid]]) {
-    dst[i] = mixed_kara(src[i],p[0]);
-}

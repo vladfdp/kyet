@@ -73,15 +73,64 @@ fn reference_vectors() {
             Quadratic128::new(base(random()), base(random())),
         ] {
             let expected: Vec<_> = tables.iter().map(|t| t.fold_ext(r).unwrap()).collect();
-            let out = gpu.karatsuba(&batch, r).unwrap().unwrap();
-            assert_eq!(gpu.read(&out).unwrap(), expected);
-            gpu.release(out).unwrap();
-            for wide in [false, true] {
-                let out = gpu.reference(&batch, r, wide).unwrap().unwrap();
-                assert_eq!(gpu.read(&out).unwrap(), expected);
-                gpu.release(out).unwrap();
-            }
+            compare(&mut gpu, &batch, r, &expected);
         }
         assert_eq!(gpu.read(&batch).unwrap(), tables);
+    }
+}
+
+use kyet_metal::{Kernel, MetalBatch};
+fn compare(
+    gpu: &mut MetalContext,
+    batch: &MetalBatch<Binary64>,
+    r: Quadratic128,
+    expected: &[Table<Quadratic128>],
+) {
+    use Kernel::*;
+    for kernel in [
+        Ref32,
+        Ref64,
+        Kara,
+        Window(1),
+        Window(2),
+        Window(4),
+        Window(8),
+        Window(16),
+        Scan,
+        Shuffle,
+    ] {
+        let map = gpu.prepare(kernel, r).unwrap();
+        for outputs in [1, 2, 4] {
+            let out = gpu
+                .fold_prepared_public(batch, &map, 2, outputs, 1)
+                .unwrap()
+                .unwrap();
+            assert_eq!(gpu.read(&out).unwrap(), expected, "{kernel:?}");
+            gpu.release(out).unwrap();
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires an Apple GPU"]
+fn all_digits() {
+    let mut gpu = MetalContext::new().unwrap();
+    let mut words = vec![];
+    for i in 0..16 {
+        for digit in 0..16 {
+            words.extend([7, 7 ^ (digit << (4 * i))]);
+        }
+    }
+    let inputs = [table(&words)];
+    let batch = gpu.pack(&inputs).unwrap();
+    for r in [
+        Quadratic128::new(base(2), base(1 << 63)),
+        Quadratic128::new(base(u64::MAX), base(17)),
+    ] {
+        compare(&mut gpu, &batch, r, &[inputs[0].fold_ext(r).unwrap()]);
+        assert!(matches!(
+            gpu.prepare(Kernel::Window(3), r),
+            Err(Error::Shape)
+        ));
     }
 }
