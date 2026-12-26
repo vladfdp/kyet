@@ -298,3 +298,9 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC26.07 | sel_blocks_simd | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_blocks_simd](032-sc26.md) |
 | SC26.08 | sel_masks3 | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_masks3](032-sc26.md) |
 | SC26.09 | sel_masks4 | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_masks4](032-sc26.md) |
+| SC27.01 | partscan1 | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-ref](033-sc27.md) |
+| SC27.02 | partscan2 | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan2](033-sc27.md) |
+| SC27.03 | partscan4 | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan4](033-sc27.md) |
+| SC27.04 | partscan8 | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan8](033-sc27.md) |
+| SC27.05 | partscan4_fine | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan4_fine](033-sc27.md) |
+| SC27.06 | partscan4_coarse | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan4_coarse](033-sc27.md) |

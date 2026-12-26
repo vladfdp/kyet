@@ -136,3 +136,7 @@ Keep the low-level protocol available. The optional local driver sequences callb
 ## 2026-12-26 · SC26
 
 Delaying the parity column for three challenges beat SIMD with split weights in both orders at all four sizes. At 18 variables this reduced 3.96–3.97 ms to 3.15–3.16 ms, about 1.25×. Four challenges took 3.31–3.32 ms and lost at eight variables. Blockwise openings alone beat the packed layout twice at all four sizes, but with SIMD they beat split in both orders at only one size. The extra workspace warrants an explicit choice. [Evidence and alternatives](032-sc26.md).
+
+## 2026-12-26 · SC27
+
+Four workers at 2,048 pairs per worker beat serial in both orders for all eight 18-variable cases. Median ratios were 1.67× and 1.70×. The prepared base cubic fell from 3.13–3.45 ms to 1.52–1.79 ms. At 16 variables six of eight cases won twice. Both two-factor cases lost twice. Keep typed scan parallelism opt-in. [Evidence and alternatives](033-sc27.md).

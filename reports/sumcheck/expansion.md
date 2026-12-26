@@ -25,12 +25,13 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC24 | Held-out selection and regressions | Coordinator | Peers | [Measured](030-sc24.md) |
 | SC25 | Interactive adapter and generated checks | Products | Storage | [Checked](031-sc25.md) |
 | SC26 | Selector block reductions and early rounds with small support | Products | Benchmarks | [Measured](032-sc26.md) |
-| SC27 | Threaded typed product messages and fold cutoffs | Storage | Benchmarks | In development |
+| SC27 | Threaded typed product messages and fold cutoffs | Storage | Benchmarks | [Measured](033-sc27.md) |
 | SC28 | Direct claim scans and batch retests after kernel selection | Coordinator | Benchmarks | In development |
 | SC29 | Full proof scale and fresh workloads through 20 variables | Storage | Benchmarks | In development |
 | SC30 | Heap high-water marks and allocation counts during whole proofs | Storage | Peers | In development |
 | SC31 | Complete hybrid proofs with a Metal first fold and two CPU controls | Storage | Peers | In development |
 | SC32 | Final matched phase 1 reference and constructor verification | Coordinator | Peers | In development |
+| SC33 | Delayed parity prover and cross-check at scale with threaded variants | Storage | Products + Benchmarks | In development |
 | Final | Independent audit and recommendations | Coordinator | Peers | Pending |
 
 The interactive core requires caller-provided randomness and independent or authenticated openings. The plan ties transcript security and hiding to a downstream commitment scheme. None has been specified in this workspace. The additional execution paths retain the interactive contract. No benchmark or compression result implies zero knowledge.
