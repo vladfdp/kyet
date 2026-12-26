@@ -8,6 +8,8 @@ mod common;
 mod eq;
 #[path = "support/search.rs"]
 mod search;
+#[path = "support/selector.rs"]
+mod selector;
 #[path = "support/stream.rs"]
 mod stream;
 
@@ -438,6 +440,33 @@ fn benchmarks(c: &mut Criterion) {
     };
     if matches!(mode.as_str(), "sweep" | "sweep_rev") {
         search::benchmarks(c, mode == "sweep_rev");
+        return;
+    }
+    if matches!(
+        mode.as_str(),
+        "reference"
+            | "default"
+            | "prepared"
+            | "sel"
+            | "sel_scalar"
+            | "sel_stream"
+            | "sel_split"
+            | "sel_simd"
+            | "sel_dense"
+            | "sel_compact"
+    ) {
+        selector::benchmarks(c);
+    }
+    if matches!(
+        mode.as_str(),
+        "sel"
+            | "sel_scalar"
+            | "sel_stream"
+            | "sel_split"
+            | "sel_simd"
+            | "sel_dense"
+            | "sel_compact"
+    ) {
         return;
     }
     let mut product_set = false;

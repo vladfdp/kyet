@@ -97,3 +97,9 @@ The first message supports `Binary64` and `Quadratic128` factors in every arrang
 - `Direct::Scalar` uses ordinary typed products.
 - `Direct::Deferred` uses a running sum of full carryless products and reduces at the end of each outer coefficient sum.
 - `Direct::Simd` also processes two consecutive suffixes per iteration. On Apple AArch64 with AES and NEON the paired accumulator uses PMULL and PMULL2 on the low and high lanes. Each pair uses two polynomial multiply instructions. Other targets use the existing portable carryless multiplier twice. A single remaining pair follows the deferred scalar path.
+
+## Folding a sum of selectors
+
+If a circuit uses up to eight Boolean columns only through their sum, `SelectorGroup::new` produces the exact multilinear sum and stores each row in one byte. For example, prove `(S₀ + … + S₇) W Q` by passing `Table::Bit(group.sum())` to the three-input product prover. Linearity holds at every extension-field challenge. Only apply this transformation when the circuit identity holds off the cube as well as on it. Keep the original verifier and input order.
+
+After binding, use `group.openings(&point, SelectorWeights::Split)` to recover each original selector opening. Append the two remaining product openings. The verifier still checks its original ten inputs using independently obtained or authenticated evaluations. The grouped prover does data-dependent lookups and provides no hiding.

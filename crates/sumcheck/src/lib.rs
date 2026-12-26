@@ -31,6 +31,7 @@ mod inputs;
 mod kernels;
 mod prover;
 mod round;
+mod selector;
 mod stream;
 mod verifier;
 
@@ -44,6 +45,7 @@ pub use expression::{Circuit, Gate};
 pub use inputs::Table;
 pub use kernels::{Options, ProductKernel};
 pub use prover::Prover;
+pub use selector::{SelectorGroup, SelectorWeights};
 pub use stream::{PackedBits, Source, StreamingProver};
 pub use verifier::Verifier;
 

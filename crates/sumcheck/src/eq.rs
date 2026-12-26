@@ -237,7 +237,7 @@ impl Weights {
 
 /// Descend high bits first. Save each right sibling while emitting its left
 /// subtree. Incrementing the vertex index enters the subtree at its lowest set bit.
-fn stream(point: &[Q], mut visit: impl FnMut(Q)) {
+pub(crate) fn stream(point: &[Q], mut visit: impl FnMut(Q)) {
     let mut right = vec![Q::ZERO; point.len()];
     for vertex in 0..1usize << point.len() {
         let (depth, mut weight) = if vertex == 0 {
