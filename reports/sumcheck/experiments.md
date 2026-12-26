@@ -28,31 +28,31 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC01.22 | constant shift | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
 | SC01.23 | false terminal values | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
 | SC01.24 | deterministic example | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
-| SC02.01 | linear | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.02 | product | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.03 | square | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.04 | shared_square | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.05 | cubic | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.06 | factored | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.07 | shared | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.08 | expanded | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.09 | unused | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.10 | degree8 | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.11 | flat | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.12 | mixed | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.13 | mixed10 | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.14 | permuted | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.15 | constant | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.16 | legacy product round | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.17 | initial claim | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.18 | first message | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.19 | first bind | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.20 | later rounds | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.21 | terminal check | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.22 | supplied claim proof | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.23 | end-to-end proof | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.24 | conversion | Coordinator | SC01 | Oracle | pending | — | — |
-| SC02.25 | fixed alpha scaling | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.01 | linear | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.02 | product | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.03 | square | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.04 | shared_square | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.05 | cubic | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.06 | factored | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.07 | shared | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.08 | expanded | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.09 | unused | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.10 | degree8 | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.11 | flat | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.12 | mixed | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.13 | mixed10 | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.14 | permuted | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.15 | constant | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.16 | legacy product round | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.17 | initial claim | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.18 | first message | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.19 | first bind | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.20 | later rounds | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.21 | terminal check | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.22 | supplied claim proof | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.23 | end-to-end proof | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.24 | conversion | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
+| SC02.25 | fixed alpha scaling | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
 | SC03.01 | reachable gate order | Circuit | SC02 | Tables | pending | — | — |
 | SC03.02 | unreachable gates | Circuit | SC02 | Tables | pending | — | — |
 | SC03.03 | shared consumers | Circuit | SC02 | Tables | pending | — | — |

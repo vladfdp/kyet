@@ -7,5 +7,6 @@
 | Step | Implementation | Evidence | State |
 | --- | --- | --- | --- |
 | SC01 | `364db7046e6f07c8d440697b06c6da3c72c54956` | [Interactive reference](001-reference.md) | Workspace checks passed |
+| SC02 | `df84b15e24e2fd81c4371d9e6dded55f8c6c54e2` | [Phase 1 baseline](002-sc02.md) | 2 runs, checks passed |
 
-Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. SC02–10 remain open.
+Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. Remaining work is listed in the tracker.
