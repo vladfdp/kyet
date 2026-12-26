@@ -54,7 +54,6 @@ const APPLE_PMULL: bool = cfg!(all(
     target_feature = "aes",
     target_feature = "neon"
 ));
-const SIMD_WITH_CLAIM: bool = true;
 
 // These are the input field combinations measured for the complete proof.
 // Use input IDs at the designated root, including repeats and permutations.
@@ -227,7 +226,6 @@ impl<'a> Prover<'a> {
             Some(mode) => Strategy::Direct(mode),
             None if APPLE_PMULL
                 && num_vars >= 8
-                && (claim.is_none() || SIMD_WITH_CLAIM)
                 && prover.options.product != crate::ProductKernel::Schoolbook
                 && measured_product(circuit, tables) =>
             {
@@ -513,7 +511,7 @@ mod tests {
                 let hinted = Prover::with_claim(&c, n, &tables, Q::ZERO).unwrap();
                 assert_eq!(
                     matches!(hinted.strategy, Strategy::Automatic(Direct::Simd)),
-                    active && SIMD_WITH_CLAIM
+                    active
                 );
                 let reference = Prover::reference(&c, n, &tables).unwrap();
                 assert!(matches!(reference.strategy, Strategy::Ordinary));

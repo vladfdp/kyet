@@ -10,6 +10,36 @@ cargo run -p kyet-sumcheck --example interactive
 
 The [selector example](examples/selectors.rs) folds a sum of Boolean columns while checking all original openings. Run it with `cargo run -p kyet-sumcheck --example selectors`. See the [memory guide](memory.md) for peak table payloads and scratch. Before allocating dense columns, compare `circuit.first_fold_bytes(n)?` with your working budget. It counts every input ID, even if several refer to the same table.
 
+## Choosing a prover
+
+For any valid circuit, the verifier uses the original circuit, the original
+ordered inputs and the agreed claim. The producer's execution choices are
+local. Choose a message format and validate the instance before sampling.
+
+| What is available | Entry point | Work to budget |
+| --- | --- | --- |
+| The sum and the proof are needed together | `Prover::prepare` | One first scan. Deliver the cached message before binding. |
+| A correct sum is already known | `Prover::with_claim` | Can recover a missing root coefficient immediately. |
+| The agreed claim is known only to the verifier | `Prover::new` | Compute the entire first message. |
+| A local loop has challenge and opening callbacks | `run_interactive` | Accept each message, sample, then check every original opening. |
+| A diagnostic oracle is needed | `Prover::reference` | Full convolution, separate folds and normalized coefficients. |
+| Individual sums must be fixed before batching | `direct_claim` or `initial_claim` | A separate scan for each statement. |
+
+Specialized provers require more structure than the general constructor.
+Use `EqualityProver` for a public equality factor, `FormProver` for a
+checked product of three sums, or `Prover::prepare_monomial` for an
+unscaled product of four through sixteen homogeneous factors. A
+`SelectorGroup` can replace a **sum** of Boolean inputs in a smaller
+circuit. When the original tables dominate memory, compare the
+[peak table estimates](memory.md) for packing and streaming first.
+
+Explicit product arithmetic and CPU worker settings let applications
+select a policy for their target. Test a representative complete proof,
+including claim generation and opening recovery where applicable.
+Multiple workers share the original inputs and pay thread setup per
+applicable round. Message compression changes the elements delivered to
+the verifier. It supplies no witness hiding.
+
 ## From a sum to a point evaluation
 
 Fix the circuit, ordered inputs, variable count `n` and claimed sum before starting. Each column has `2^n` evaluations, with variable zero at the low index bit. `Table::Bit` embeds `F2` as zero and one, `Table::Base` embeds `Binary64` as `(a,0)`, and `Table::Extension` borrows `Quadratic128` directly. The prover uses `Quadratic128` for claims, constants, messages and challenges.
@@ -46,9 +76,9 @@ For compressed delivery, pass `CompressedRound::encode(&g, c.degree_bound())?` t
 
 ## Execution and memory
 
-`Prover::new` selects CPU kernels without a hint. If the producer needs to compute the sum, `Prover::prepare` returns it together with a prover that caches the first round, saving the separate claim scan. The verifier still checks the independently agreed sum. `Prover::with_claim` can use a correct sum immediately. All three return full polynomials and use separate binds. Direct products of two input gates use three multiplications until a sum is known and two thereafter. For direct three-input products with a known sum, the cubic formula uses three inner and four outer products per suffix. A typed Boolean factor replaces the three inner products with selections. The unhinted typed cubic adds one outer product. These rules include repeated inputs and both associations of a triple. Only the designated root can use the global claim.
+`Prover::new` selects CPU kernels without a hint. If the producer needs to compute the sum, `Prover::prepare` returns it together with a prover that caches the first round, saving the separate claim scan. The verifier still checks the independently agreed sum. `Prover::with_claim` can use a correct sum immediately. For all three constructors, `round_polynomial()` returns normalized full coefficients and `bind` is a separate step. Direct products of two input gates use three multiplications until a sum is known and two thereafter. For direct three-input products with a known sum, the cubic formula uses three inner and four outer products per suffix. A typed Boolean factor replaces the three inner products with selections. The unhinted typed cubic adds one outer product. These rules include repeated inputs and both associations of a triple. Only the designated root can use the global claim.
 
-When the typed path does not apply, equal-operand multiplication gates use squaring. A first message with a bit or base input gate may instead use native arithmetic on positive-degree graphs, including a direct cubic without a sum. This requires every gate to have degree at most eight and every equal-operand product to have degree at most two. This conservative check includes unused gates. All later messages have uniform extension inputs.
+In the general graph evaluator, equal-operand multiplication gates use squaring. A dedicated direct-product root can take precedence, even for repeated inputs. A first message with a bit or base input gate may instead use native arithmetic on positive-degree graphs, including a direct cubic without a sum. This requires every gate to have degree at most eight and every equal-operand product to have degree at most two. This conservative check includes unused gates. All later messages have uniform extension inputs.
 
 `Prover::reference` and `Options::default()` use full convolution. `Prover::with_options` accepts explicit choices and an optional correct initial sum. The prover trusts that hint. `initial_claim` computes it in a separate pass. Without it, the first message computes all coefficients and claim-dependent options can use the running sum in later rounds.
 
@@ -56,7 +86,7 @@ When the typed path does not apply, equal-operand multiplication gates use squar
 | --- | --- |
 | Reference | Stream adjacent pairs. Keep two elements per input, one per gate coefficient and a `d+1` accumulator. |
 | `native` | On the first message, use one buffer per gate in its native field. This takes precedence over other message kernels. |
-| `product` | Per suffix, a direct unweighted quadratic uses three products, or two with a sum. A direct cubic with a sum uses seven products, or six plus three fixed scalings with one interpolation per round. `Interpolate` evaluates the graph at `d+1` distinct points for degrees 4 through 16. |
+| `product` | A direct unweighted quadratic uses three products per suffix with `QuadraticThree`. Claim-aware selection can reduce this to two when a sum is known. A direct cubic with a sum uses seven products, or six plus three fixed scalings with one interpolation per round. `Interpolate` evaluates the graph at `d+1` distinct points for degrees 4 through 16. |
 | `schedule`, `prune`, `squares` | If no requested product kernel applies, scheduling reuses slots after last use. Pruning enables scheduling and skips unneeded linear terms when the sum is known. Squaring writes doubled indices and clears odd ones in either general evaluator. |
 | `fuse` | Bind and cache the next message in one pass. Call `round_polynomial` before binding again. |
 
@@ -80,7 +110,7 @@ For `N = 2^n`, `k` inputs and `t = delay` in `0..=n`, put `m = min(t + 1, n)`. E
 
 Use `Batch::new(&circuit, n, &claims)` for a nonempty ordered list of `(gate_id, claimed_sum)` pairs. Each gate denotes a complete statement on the same ordered inputs and variables. Reuse an input ID for a shared table and assign distinct IDs to disjoint inputs. The original circuit output does not restrict which gates may be selected.
 
-Fix the circuit, inputs, variable count and all claims before the verifier samples one independent uniform Quadratic128 weight per claim. Both parties call `batch.combine(&weights)` to reduce the claims to one weighted sum. For direct products sharing an input, `batch.combine_factored(&weights)` builds `A · (Σ wᵢ Bᵢ)` for `Σ wᵢ A Bᵢ`. Other shapes use the general combination. The individual degree bound is the maximum across the selected outputs. Constant weights and factoring preserve that bound even if cancellation lowers the actual degree.
+Fix the circuit, inputs, variable count and all claims before the verifier samples one independent uniform Quadratic128 weight per claim. Both parties call `batch.combine(&weights)` to reduce the claims to one weighted sum. For direct products sharing an input, `batch.combine_factored(&weights)` builds `A · (Σ wᵢ Bᵢ)` for `Σ wᵢ A Bᵢ`. Other shapes use the general combination. The factored constructor also falls back to the general combination if the factored circuit would exceed the gate limit. The individual degree bound is the maximum across the selected outputs. Constant weights and factoring preserve that bound even if cancellation lowers the actual degree.
 
 Use `combined.prover(&tables)` and `combined.verifier()` with the usual interactive loop. Choose a fresh challenge after each accepted message, independently of the weights. Obtain independent or authenticated openings for **every** ordered input at the returned point. Call `combined.check(&terminal, &openings)` even for zero variables. One weighted terminal check covers the combined statement. It does not check each sum separately. If any fixed claim is wrong, fixing all weights except one corresponding to an error leaves exactly one value for that weight that cancels the error. This gives a 1/|Quadratic128| cancellation probability for independent uniform weights, in addition to the ordinary sumcheck error. The caller supplies and authenticates the randomness and inputs. Predictable weights can let errors cancel. Batching adds no hiding.
 
@@ -108,13 +138,13 @@ After binding, use `group.openings(&point, SelectorWeights::Split)` to recover e
 
 Use `group.openings(&point, SelectorWeights::Blocks)` to scale each selector once per high-coordinate block. The method supports one through eight columns, including repeated columns and zero variables. For `n` variables and `k = min(n, ceil((n + 6) / 2))`, it stores `2^k + 2^(n-k)` equality weights and 256 buckets. At 18 variables, eight openings use 70,784 bytes including results. This trades more scratch than `Split` for fewer extension multiplications on large inputs. Both methods return the same ordered openings.
 
-### Direct product batches
+## Direct product batches
 
 When each selected gate multiplies two input gates and all tables are Binary64, including unused columns, use `let products = batch.combine_products(&weights)?;`. The statements, timing of verifier randomness and independent opening requirements are the same as for `Batch::combine`. Repeated inputs, squares, duplicate claims, disjoint pairs and arbitrary sharing are allowed. The prover uses `products.prover(&tables)?`. The verifier derives the same weighted statement independently and uses `products.statement().verifier()?` followed by `products.statement().check(&terminal, &openings)?`. Other gate shapes or input fields can use the general batch API.
 
 This path scans the two input columns of each product directly. It shares folds by input ID, but reads shared columns again for each product. The required per-round coefficient scratch is constant. The weighted statement, input tables, folded tables, ordered product list and verifier state remain live separately.
 
-### Products of three input sums
+## Products of three input sums
 
 Use `FormProver::new(&circuit, &columns, groups, mode, sum)?` with ordered `Binary64` columns and three lists of input IDs. For example, `[&[0,1], &[2,3], &[4,5]]` proposes `(A+B)(C+D)(E+F)`. A supplied sum must be correct. Keep the original verifier, challenges and opening checks. Call `round_polynomial`, `bind` and `finish` as for the ordinary prover. The result contains every original opening, including those for unused columns.
 
@@ -128,7 +158,7 @@ When the producer also computes the initial sum, call `EqualityProver::prepare(&
 
 Deliver the first message with `round_polynomial` as usual. Before delivery, `bind` returns `Error::MissingRound` without consuming the cached coefficients. Bind only after the verifier has accepted the message and the challenge is available. If there are no variables, the initial sum is the product at the single vertex. Call `finish` directly. If the sum is already available, use the ordinary structured constructors and pass `Some(sum)` to the forms constructor. Calling `EqualityProver::sum` still performs a separate scan.
 
-### Packed Boolean selector groups
+## Packed Boolean selector groups
 
 `PackedSelectors::new(&columns)` borrows one to eight equal-dimension
 `PackedBits` columns, including repeated columns. It XORs corresponding
@@ -145,7 +175,7 @@ checks the original circuit. The packed columns remain borrowed through
 the opening step. The byte lookups depend on witness values and are
 variable-time.
 
-### Products of four through sixteen inputs
+## Products of four through sixteen factors
 
 For an unscaled monomial use
 `Prover::prepare_monomial(&circuit, n, &tables, method)?` to obtain the
@@ -195,7 +225,7 @@ After the final round, the driver calls `openings(point)` once with the complete
 
 Both callbacks return a `Result` with the same error type, which must implement `From<kyet_sumcheck::Error>`. Callback or protocol errors stop the run without rolling back prior external effects. The driver retains a temporary copy of each transmitted message while the verifier accepts it. It defines no serialization, commitment scheme or challenge derivation.
 
-### Parallel typed product scans
+## Parallel typed product scans
 
 With the `parallel` feature, call
 `Prover::prepare_direct_parallel(&circuit, n, &tables, Direct::Simd, 4, 2048)?`

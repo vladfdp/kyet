@@ -93,7 +93,7 @@ def commands():
              "-module-cache-path", BUILD / "modules", "-Xlinker", "-install_name",
              "-Xlinker", "@rpath/" + LIBRARY.name, HERE / "hybrid.swift", "-o", LIBRARY]
     rust = ["rustc", "--edition=2024", "-C", "opt-level=3", "-L", "native=" + str(BUILD),
-            "-l", "dylib=kyet_hybrid", "-C", "link-arg=-Wl,-rpath," + str(BUILD.resolve())]
+            "-l", "dylib=kyet_hybrid", "-C", "link-arg=-Wl,-rpath,@loader_path"]
     artifacts = {}
     for line in subprocess.check_output(cargo, text=True).splitlines():
         event = json.loads(line)

@@ -52,7 +52,7 @@ python3 -B "$tool" --check
 python3 -B "$tool" --run sc31
 ```
 
-The build links the three release workspace libraries with a standalone Rust driver and an optimized Swift dynamic library under `target/sc31`. The library search path is absolute. Rebuild after moving the workspace or changing the sources, flags or toolchain. The ordinary crates do not link Swift or Metal. Device setup or either shader compilation failing stops this comparison.
+The build links the three release workspace libraries with a standalone Rust driver and an optimized Swift dynamic library under `target/sc31`. The Rust executable searches for its dynamic library alongside itself via `@loader_path`. Rebuild after changing the sources, flags or toolchain. The ordinary crates do not link Swift or Metal. Device setup or either shader compilation failing stops this comparison.
 
 Each fixture resets SplitMix64 to `0xffc7451a8e63019b`. Generate the original columns in order, then the challenge point. Fixtures have 8, 12, 16 or 18 variables. The check runs all four methods on each fixture, compares each polynomial with full CPU convolution, and checks each original opening against an independent dot product with equality weights. For both GPU methods and the CPU restart, it also compares every first-fold output with extension-field arithmetic. A recording repeats this validation before measuring each case.
 

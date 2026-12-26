@@ -129,8 +129,8 @@ This gives 70,784 bytes at 18 variables or 137,344 at 20.
 Collect and release the folded tables before opening the original inputs.
 
 For eight dense bit columns, one base and one extension column at 20
-variables, grouped proving retains 58 MiB of table elements versus 112 MiB
-for a dense proof. The scale benchmark preflight still runs the dense
+variables, the grouped fixture retains the originals and uses 58 MiB of table elements versus 112 MiB
+for a dense proof. Releasing all eight original selectors after grouping reduces the live table payload during proving to 50 MiB. The scale benchmark preflight still runs the dense
 proof first. Computing independent openings one table at a time can add
 24 MiB above originals, so the two-base case reaches 40 MiB in setup
 versus 32 MiB during timing.
