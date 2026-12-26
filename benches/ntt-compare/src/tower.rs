@@ -20,7 +20,8 @@ fn apply<P: TowerLevel>(
 }
 
 impl Case {
-    pub(super) fn towers(self) {
+    /// Compare tower transforms using public input tables only when requested.
+    pub(super) fn towers(self, public: bool) {
         macro_rules! compare {
             ($field:ty, $tower:ty, $peer:ty, $label:expr, $external:expr) => {{
                 let to_local = |x: $peer| <$tower>::from_bits(x.to_repr()).unwrap();
@@ -41,17 +42,24 @@ impl Case {
                 );
                 let data = input.values.iter().copied().map(to_local).collect();
                 let mut scratch = vec![<$field>::ZERO; n];
+                let label = if public {
+                    concat!($label, "-public")
+                } else {
+                    $label
+                };
                 for (op, inverse) in [("forward", false), ("inverse", true)] {
                     self.compare(
-                        ($label, op),
+                        (label, op),
                         &data,
                         &input,
                         |mut a| {
-                            if inverse {
-                                plan.inverse_tower(&mut a, &mut scratch).unwrap();
-                            } else {
-                                plan.forward_tower(&mut a, &mut scratch).unwrap();
+                            match (public, inverse) {
+                                (true, true) => plan.inverse_tower_public(&mut a, &mut scratch),
+                                (true, false) => plan.forward_tower_public(&mut a, &mut scratch),
+                                (false, true) => plan.inverse_tower(&mut a, &mut scratch),
+                                (false, false) => plan.forward_tower(&mut a, &mut scratch),
                             }
+                            .unwrap();
                             a
                         },
                         |b| $external(b, shift, inverse),

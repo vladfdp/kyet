@@ -419,6 +419,16 @@ fn tower_domains_commute_with_the_fixed_isomorphisms() {
             assert!(work.iter().all(Field::is_zero));
             let mut expected = input.clone();
             oracle.forward(&mut expected).unwrap();
+            let mut public = input.clone();
+            assert!(
+                plan.forward_tower_public(&mut public, &mut work[..15])
+                    .is_err()
+            );
+            assert_eq!(public, input);
+            plan.forward_tower_public(&mut public, &mut work).unwrap();
+            assert_eq!(expected, public);
+            plan.inverse_tower_public(&mut public, &mut work).unwrap();
+            assert_eq!(input, public);
             plan.forward_tower(&mut actual, &mut work).unwrap();
             assert_eq!(expected, actual);
             for (j, &v) in expected.iter().enumerate() {

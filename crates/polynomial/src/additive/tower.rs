@@ -22,7 +22,7 @@ macro_rules! tower_transforms {
                 values: &mut [$tower],
                 scratch: &mut [$binary],
             ) -> Result<(), AdditiveNttError> {
-                self.tower::<false>(values, scratch)
+                self.tower::<false, false>(values, scratch)
             }
 
             /// Recovers novel-basis tower coefficients from tower evaluations.
@@ -34,18 +34,48 @@ macro_rules! tower_transforms {
                 values: &mut [$tower],
                 scratch: &mut [$binary],
             ) -> Result<(), AdditiveNttError> {
-                self.tower::<true>(values, scratch)
+                self.tower::<true, false>(values, scratch)
             }
 
-            fn tower<const INV: bool>(
+            /// Evaluates **public** tower coefficients with byte-indexed maps.
+            ///
+            /// Same domain, length and scratch requirements as [`Self::forward_tower`].
+            /// Both coordinate changes index tables by input bytes. Use this only
+            /// when all coefficients and evaluations are public.
+            pub fn forward_tower_public(
+                &self,
+                values: &mut [$tower],
+                scratch: &mut [$binary],
+            ) -> Result<(), AdditiveNttError> {
+                self.tower::<false, true>(values, scratch)
+            }
+
+            /// Interpolates **public** tower values with byte-indexed maps.
+            ///
+            /// Same domain, length and scratch requirements as [`Self::inverse_tower`].
+            /// Both coordinate changes index tables by input bytes. Use this only
+            /// when all evaluations and coefficients are public.
+            pub fn inverse_tower_public(
+                &self,
+                values: &mut [$tower],
+                scratch: &mut [$binary],
+            ) -> Result<(), AdditiveNttError> {
+                self.tower::<true, true>(values, scratch)
+            }
+
+            fn tower<const INV: bool, const PUBLIC: bool>(
                 &self,
                 values: &mut [$tower],
                 scratch: &mut [$binary],
             ) -> Result<(), AdditiveNttError> {
                 self.check(values.len(), 1)?;
                 self.check(scratch.len(), 1)?;
-                for (out, &v) in scratch.iter_mut().zip(values.iter()) {
-                    *out = v.to_binary();
+                if PUBLIC {
+                    for (out, &v) in scratch.iter_mut().zip(values.iter()) {
+                        *out = v.to_binary_public();
+                    }
+                } else {
+                    <$tower>::to_binary_slice(values, scratch).unwrap();
                 }
                 self.run::<INV, _>(
                     scratch,
@@ -54,8 +84,12 @@ macro_rules! tower_transforms {
                     self.stages.len(),
                     BinaryField::mul_by_constant,
                 );
-                for (out, &v) in values.iter_mut().zip(scratch.iter()) {
-                    *out = v.to_tower();
+                if PUBLIC {
+                    for (out, &v) in values.iter_mut().zip(scratch.iter()) {
+                        *out = v.to_tower_public();
+                    }
+                } else {
+                    <$binary>::to_tower_slice(scratch, values).unwrap();
                 }
                 Ok(())
             }

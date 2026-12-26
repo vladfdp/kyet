@@ -2,6 +2,7 @@
 //!
 //! Build with `--features parallel` to run a separate four- and eight-worker suite.
 //! Use `--check` to validate one application of every case without collecting samples.
+//! Serial controls use `--tower-only`, `--tower-public` or `--binius-control` in a separate run.
 //! Use `--reverse` for the second pass with reversed sizes and opposite order within pairs.
 
 #[cfg(not(feature = "parallel"))]
@@ -257,6 +258,51 @@ impl Case {
         }
     }
 
+    // Check Plonky3's explicit-basis schedule on Binius64's own Cantor chain.
+    #[cfg(not(feature = "parallel"))]
+    fn binius_control(self) {
+        let context = GaoMateerPreExpanded::<Ghash128b>::generate(self.log_rows);
+        let basis: Vec<_> = context
+            .subspace(self.log_rows)
+            .basis()
+            .iter()
+            .map(|&x| Ghash128::from_repr(u128::from(x)))
+            .collect();
+        let zero = Ghash128::from_repr(0);
+        let convert = |x: Ghash128| Binary128::from_bits(x.to_repr()).unwrap();
+        let directions: Vec<_> = basis.iter().copied().map(convert).collect();
+        let plan = AdditiveNtt::new(&directions, convert(zero)).unwrap();
+        let upstream = BasisNtt::new(&basis, zero);
+        let input: Vec<_> = words()
+            .take(1 << self.log_rows)
+            .map(Ghash128::from_repr)
+            .collect();
+        let data = input.iter().copied().map(convert).collect();
+        self.compare(
+            ("p3-binius", "forward"),
+            &data,
+            &input,
+            |mut a| {
+                plan.forward(&mut a).unwrap();
+                a
+            },
+            |mut b| {
+                upstream.forward(&mut b);
+                b
+            },
+            |a, b| a.iter().copied().eq(b.iter().copied().map(convert)),
+        );
+        self.binius_plan::<PackedGhash1x128b>("binius64", context);
+        self.binius_plan::<PackedGhash2x128b>(
+            "binius64",
+            GaoMateerPreExpanded::generate(self.log_rows),
+        );
+        self.binius_plan::<PackedGhash4x128b>(
+            "binius64",
+            GaoMateerPreExpanded::generate(self.log_rows),
+        );
+    }
+
     // Binius64 implements the optimized forward direction on an unshifted domain.
     // Its highest Cantor vector differs from Plonky3's. Read the actual ordered basis.
     fn binius<P: PackedField<Scalar = Ghash128b>>(self) {
@@ -328,11 +374,17 @@ impl Case {
 fn main() {
     let mut reverse = false;
     let mut check = false;
+    #[cfg(not(feature = "parallel"))]
+    let mut control = None;
     for arg in std::env::args().skip(1) {
         match arg.as_str() {
             "--reverse" => reverse = true,
             "--check" => check = true,
-            _ => panic!("expected --reverse or --check"),
+            #[cfg(not(feature = "parallel"))]
+            "--tower-only" | "--tower-public" | "--binius-control" if control.is_none() => {
+                control = Some(arg)
+            }
+            _ => panic!("unrecognized or incompatible argument {arg}"),
         }
     }
     if !check {
@@ -341,7 +393,7 @@ fn main() {
         );
     }
     #[cfg(not(feature = "parallel"))]
-    run(1, reverse, check);
+    run(1, reverse, check, control.as_deref());
     #[cfg(feature = "parallel")]
     for workers in if reverse { [8, 4] } else { [4, 8] } {
         rayon::ThreadPoolBuilder::new()
@@ -355,7 +407,12 @@ fn main() {
     }
 }
 
-fn run(workers: usize, reverse: bool, check: bool) {
+fn run(
+    workers: usize,
+    reverse: bool,
+    check: bool,
+    #[cfg(not(feature = "parallel"))] control: Option<&str>,
+) {
     #[cfg(feature = "parallel")]
     let mut shapes = [(16, 1), (18, 1), (20, 1), (22, 1)];
     #[cfg(not(feature = "parallel"))]
@@ -364,6 +421,10 @@ fn run(workers: usize, reverse: bool, check: bool) {
         shapes.reverse();
     }
     for (log_rows, width) in shapes {
+        #[cfg(not(feature = "parallel"))]
+        if control.is_some() && width != 1 {
+            continue;
+        }
         for shifted in [false, true] {
             let case = Case {
                 workers,
@@ -373,6 +434,15 @@ fn run(workers: usize, reverse: bool, check: bool) {
                 reverse,
                 check,
             };
+            #[cfg(not(feature = "parallel"))]
+            if let Some(control) = control {
+                if control != "--binius-control" {
+                    case.towers(control == "--tower-public");
+                } else if !shifted {
+                    case.binius_control();
+                }
+                continue;
+            }
             case.plonky3(
                 |x| Poly64::new(x as u64),
                 |x| Binary64::from_bits(x.to_bits()).unwrap(),
@@ -385,7 +455,7 @@ fn run(workers: usize, reverse: bool, check: bool) {
             );
             #[cfg(not(feature = "parallel"))]
             if width == 1 {
-                case.towers();
+                case.towers(false);
             }
             if !shifted && width == 1 {
                 case.binius::<PackedGhash1x128b>();

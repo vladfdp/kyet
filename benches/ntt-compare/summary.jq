@@ -2,6 +2,7 @@
 # Pass --arg best yes to keep only the fastest external time for each exact domain.
 def domain:
   if .[0] == "p3-bits" then "bits"
+  elif .[0] == "p3-binius" then "binius"
   elif (.[0] | startswith("p3-tower-")) then "tower"
   elif (.[0] | startswith("binius64-") and (startswith("binius64-p3-") | not))
     then "binius"
@@ -37,7 +38,14 @@ def summarize:
 
 [inputs | record] | group_by(.key) |
 (map(.[0].key[1]) | unique) as $workers |
-if ($workers == ["1"] and length == 272) or ($workers == ["4","8"] and length == 112) then
+if ($workers == ["1"] and (
+      (length == 272 and all(.[]; .[0].key[0] | (endswith("-public") or . == "p3-binius") | not))
+      or (length == 64 and (map(.[0].key[0]) | unique |
+           . == ["p3-tower-lch","p3-tower-poly"]
+           or . == ["p3-tower-lch-public","p3-tower-poly-public"]))
+      or (length == 16 and (map(.[0].key[0]) | unique |
+           . == ["binius64-1x","binius64-2x","binius64-4x","p3-binius"]))))
+   or ($workers == ["4","8"] and length == 112) then
   map(summarize) |
   if $ARGS.named.best == "yes" then
     group_by([domain] + .[1:7]) | map(min_by(.[8]))
@@ -45,4 +53,4 @@ if ($workers == ["1"] and length == 272) or ($workers == ["4","8"] and length ==
   sort_by([domain, (.[1:6][] | tonumber), .[6], .[0]]) |
   (["external","workers","bits","log_rows","width","shifted","op","pairs","external_ns",
     "kyet_ns","speedup","q1","q3"], .[]) | @tsv
-else error("expected 272 serial or 112 parallel cases") end
+else error("expected 272 serial, 112 parallel, 64 tower or 16 Binius control cases") end
