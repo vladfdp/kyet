@@ -12,7 +12,8 @@ use p3_binary_dft::{AdditiveNtt as _, BasisNtt, ButterflyField, LchNtt};
 use p3_binary_field::{Ghash128, Poly64, TowerLevel};
 use p3_matrix::dense::RowMajorMatrix;
 
-fn plonky3<'a, F: BinaryField + 'a, P: ButterflyField + Default + 'a>(
+/// Adds native LCH and explicit-basis controls for the same ordered directions.
+pub(super) fn plonky3<'a, F: BinaryField + 'a, P: ButterflyField + Default + 'a>(
     runners: &mut Vec<Runner<'a, F>>,
     shape: Shape,
     shift: F,
@@ -89,7 +90,7 @@ pub(super) fn binius_domain(basis: &[Binary128]) -> GenericPreExpanded<Ghash128b
     GenericPreExpanded::generate_from_subspace(&subspace)
 }
 
-/// Includes all upstream packing widths and optional one-lane recursion thresholds.
+/// Includes all upstream packing widths and optional recursion thresholds.
 pub(super) fn binius<'a>(
     runners: &mut Vec<Runner<'a, Binary128>>,
     shape: Shape,
@@ -98,9 +99,9 @@ pub(super) fn binius<'a>(
 ) {
     for &cut in cuts {
         packed::<PackedGhash1x128b>(runners, shape, domain, cut);
+        packed::<PackedGhash2x128b>(runners, shape, domain, cut);
+        packed::<PackedGhash4x128b>(runners, shape, domain, cut);
     }
-    packed::<PackedGhash2x128b>(runners, shape, domain, 10);
-    packed::<PackedGhash4x128b>(runners, shape, domain, 10);
 }
 
 fn packed<'a, P: PackedField<Scalar = Ghash128b> + 'a>(

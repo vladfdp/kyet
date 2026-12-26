@@ -8,6 +8,8 @@
 mod candidates;
 #[path = "challenge/peers.rs"]
 mod peers;
+#[path = "challenge/tower.rs"]
+mod tower;
 
 use std::{hint::black_box, time::Instant};
 
@@ -22,6 +24,7 @@ struct Options {
     reverse: bool,
     check: bool,
     shifted: bool,
+    tower: bool,
     wide: bool,
     bits: Option<usize>,
     log_rows: Option<usize>,
@@ -38,6 +41,7 @@ impl Options {
             reverse: false,
             check: false,
             shifted: false,
+            tower: false,
             wide: false,
             bits: None,
             log_rows: None,
@@ -54,6 +58,7 @@ impl Options {
                 "--reverse" => options.reverse = true,
                 "--check" => options.check = true,
                 "--shifted" => options.shifted = true,
+                "--tower" => options.tower = true,
                 "--wide" => options.wide = true,
                 "--bits" => options.bits = Some(value().parse().unwrap()),
                 "--log-rows" => options.log_rows = Some(value().parse().unwrap()),
@@ -66,7 +71,11 @@ impl Options {
         assert!(options.rounds > 0);
         assert!(options.bits.is_none_or(|b| [64, 128].contains(&b)));
         assert!(options.width.is_none_or(|w| [1, 8].contains(&w)));
-        assert!(options.log_rows.is_none_or(|m| [12, 16, 20].contains(&m)));
+        assert!(
+            options
+                .log_rows
+                .is_none_or(|m| (4..=12).contains(&m) || [16, 20].contains(&m))
+        );
         assert!(
             options.cuts.contains(&10),
             "include the upstream default cutoff of 10"
@@ -148,7 +157,7 @@ fn next_word(seed: &mut u64) -> u64 {
 fn measure<F: BinaryField>(
     options: &Options,
     shape: Shape,
-    reference: &AdditiveNtt<F>,
+    mut reference: impl FnMut(&mut [F]),
     from_word: impl Fn(u128) -> F,
     runners: &mut [Runner<'_, F>],
 ) {
@@ -169,7 +178,7 @@ fn measure<F: BinaryField>(
             .collect();
         let mut expected = input.clone();
         for _ in 0..iters {
-            reference.forward_batch(&mut expected, shape.width).unwrap();
+            reference(&mut expected);
         }
         // Shuffle deterministically, then exactly mirror that permutation in pass B.
         for i in (1..count).rev() {
@@ -186,8 +195,9 @@ fn measure<F: BinaryField>(
             let ns = (runner.run)(&input, &expected, iters);
             if trial >= 2 {
                 println!(
-                    "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                    "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                     options.profile,
+                    if options.tower { "tower" } else { "binary" },
                     u8::from(options.reverse),
                     F::DEGREE,
                     shape.log_rows,
@@ -217,7 +227,13 @@ fn binary64(options: &Options, shape: Shape) {
     if !options.peers_only {
         candidates::binary64(&mut runners, shape, shift);
     }
-    measure(options, shape, &plan, from_word, &mut runners);
+    measure(
+        options,
+        shape,
+        |v| plan.forward_batch(v, shape.width).unwrap(),
+        from_word,
+        &mut runners,
+    );
 }
 
 fn binary128(options: &Options, shape: Shape) {
@@ -235,7 +251,13 @@ fn binary128(options: &Options, shape: Shape) {
     if !options.peers_only {
         candidates::binary128(&mut runners, shape, shift);
     }
-    measure(options, shape, &plan, from_word, &mut runners);
+    measure(
+        options,
+        shape,
+        |v| plan.forward_batch(v, shape.width).unwrap(),
+        from_word,
+        &mut runners,
+    );
 }
 
 fn main() {
@@ -243,13 +265,17 @@ fn main() {
         panic!("build challenge without the parallel feature");
     }
     let options = Options::parse();
-    let mut shapes = [(12, 1), (12, 8), (16, 1), (16, 8), (20, 1), (20, 8)];
+    let mut shapes = if options.tower {
+        (4..=12).chain([16, 20]).map(|m| (m, 1)).collect::<Vec<_>>()
+    } else {
+        vec![(12, 1), (12, 8), (16, 1), (16, 8), (20, 1), (20, 8)]
+    };
     if options.reverse {
         shapes.reverse();
     }
     if !options.check {
         println!(
-            "profile\treverse\tbits\tlog_rows\twidth\tshifted\tround\tposition\trole\trunner\titers\tns"
+            "profile\trepresentation\treverse\tbits\tlog_rows\twidth\tshifted\tround\tposition\trole\trunner\titers\tns"
         );
     }
     let mut ran = false;
@@ -267,10 +293,11 @@ fn main() {
             [64, 128]
         } {
             if options.bits.is_none_or(|target| target == bits) {
-                if bits == 64 {
-                    binary64(&options, shape);
-                } else {
-                    binary128(&options, shape);
+                match (options.tower, bits) {
+                    (true, 64) => tower::tower64(&options, shape),
+                    (true, _) => tower::tower128(&options, shape),
+                    (false, 64) => binary64(&options, shape),
+                    (false, _) => binary128(&options, shape),
                 }
                 ran = true;
             }
