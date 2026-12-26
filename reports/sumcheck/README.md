@@ -9,5 +9,6 @@
 | SC01 | `364db7046e6f07c8d440697b06c6da3c72c54956` | [Interactive reference](001-reference.md) | Workspace checks passed |
 | SC02 | `df84b15e24e2fd81c4371d9e6dded55f8c6c54e2` | [Phase 1 baseline](002-sc02.md) | 2 runs, checks passed |
 | SC03 | `acd6e84121de22b030e0d432eefcd8b5706f98f3` | [Reachability, reuse and pruning](003-sc03.md) | 6 runs, checks passed |
+| SC04 | `ab0b33325b7793bb2f24b7e27c59509096284d1f` | [Quadratic products with and without a sum](004-sc04.md) | 6 runs, checks passed |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. Remaining work is listed in the tracker.

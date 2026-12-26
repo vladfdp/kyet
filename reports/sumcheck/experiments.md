@@ -60,12 +60,12 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC03.05 | allocation and peak bytes | Circuit | SC02 | Tables | verified | acd6e84 | [checks + sc03-ref series](003-sc03.md) |
 | SC03.06 | backwards coefficient pruning | Circuit | SC02 | Tables | verified | acd6e84 | [checks + sc03-ref series](003-sc03.md) |
 | SC03.07 | pruning union at shared nodes | Circuit | SC02 | Tables | verified | acd6e84 | [checks + sc03-ref series](003-sc03.md) |
-| SC04.01 | quadratic full | Oracle | SC02 | Coordinator | pending | — | — |
-| SC04.02 | three products supplied | Oracle | SC02 | Coordinator | pending | — | — |
-| SC04.03 | three products end-to-end | Oracle | SC02 | Coordinator | pending | — | — |
-| SC04.04 | two plus supplied claim | Oracle | SC02 | Coordinator | pending | — | — |
-| SC04.05 | two plus computed claim | Oracle | SC02 | Coordinator | pending | — | — |
-| SC04.06 | internal product fallback | Oracle | SC02 | Coordinator | pending | — | — |
+| SC04.01 | quadratic full | Oracle | SC02 | Coordinator | verified | ab0b333 | [checks + sc04-ref series](004-sc04.md) |
+| SC04.02 | three products supplied | Oracle | SC02 | Coordinator | verified | ab0b333 | [checks + sc04-ref series](004-sc04.md) |
+| SC04.03 | three products end-to-end | Oracle | SC02 | Coordinator | verified | ab0b333 | [checks + sc04-ref series](004-sc04.md) |
+| SC04.04 | two plus supplied claim | Oracle | SC02 | Coordinator | verified | ab0b333 | [checks + sc04-ref series](004-sc04.md) |
+| SC04.05 | two plus computed claim | Oracle | SC02 | Coordinator | verified | ab0b333 | [checks + sc04-ref series](004-sc04.md) |
+| SC04.06 | internal product fallback | Oracle | SC02 | Coordinator | verified | ab0b333 | [checks + sc04-ref series](004-sc04.md) |
 | SC05.01 | cubic full | Oracle | SC04 | Coordinator | pending | — | — |
 | SC05.02 | seven products supplied | Oracle | SC04 | Coordinator | pending | — | — |
 | SC05.03 | seven products end-to-end | Oracle | SC04 | Coordinator | pending | — | — |

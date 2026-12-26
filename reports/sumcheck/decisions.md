@@ -14,3 +14,7 @@ Keep factored inputs when possible. At 16 variables identical factored, shared a
 ## 2026-12-26 · SC03
 
 Keep scheduling and pruning explicit for now. Skipping three unused squares at 16 variables improves total time 3.42× and 5.50× in opposite orders. Scheduling raised the cost of the expanded circuit in both trials, despite a smaller arena. Across 46 first-pass proofs the median ratios were 1.019× scheduled and 1.018× pruned. [Evidence and alternatives](003-sc03.md).
+
+## 2026-12-26 · SC04
+
+Use two products when the sum is already known and three otherwise for direct quadratic roots. At 16 variables the two-product path took 1.343 and 1.386 ms end to end, or 2.27× and 2.06× faster than convolution. All measured total cases improved in both orders. [Evidence and alternatives](004-sc04.md).
