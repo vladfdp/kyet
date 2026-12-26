@@ -120,3 +120,7 @@ Packed grouping beat ordinary dense preparation in both orders at every size and
 ## 2026-12-26 · SC22
 
 Balanced multiplication beat iterative multiplication twice in 29 of 30 comparisons. Degree five at 12 variables changed direction on total time. Interpolation lost to the iterative method twice across all 30 cases. [Evidence and alternatives](028-sc22.md).
+
+## 2026-12-26 · SC23
+
+Of 288 noncontrol requests, 285 beat the ordinary schedule in both orders. The two repeat losses were single-worker scalar hinted extension cubics, one per delivery format. The two-worker compact version changed direction. [Evidence and alternatives](029-sc23.md).

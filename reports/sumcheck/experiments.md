@@ -274,3 +274,5 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC22.05 | monomial_iter | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_iter](028-sc22.md) |
 | SC22.06 | monomial_balanced | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_balanced](028-sc22.md) |
 | SC22.07 | monomial_interp | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_interp](028-sc22.md) |
+| SC23.01 | grid | Coordinator | SC10B | Benchmarks + Products | verified | 7c65646 | [checks and sc23-forward](029-sc23.md) |
+| SC23.02 | grid_rev | Coordinator | SC10B | Benchmarks + Products | verified | 7c65646 | [checks and sc23-reverse](029-sc23.md) |
