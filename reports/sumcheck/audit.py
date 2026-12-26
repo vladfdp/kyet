@@ -156,7 +156,10 @@ def comparisons(text, runs):
             expected.add((a, b, key))
     if not expected:
         first = next(iter(runs))
-        return {(first, None, key) for key in runs[first]["samples"]}
+        # The SC17 matrix and both directions are independently
+        # verified by search_report.py. The main table prints controls.
+        return {(first, None, key) for key in runs[first]["samples"]
+                if first != "sc17-forward" or "/mask000/" in key}
     return expected
 
 

@@ -213,3 +213,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC16.05 | 64-bit words resident | Device | SC01 | Products + Coordinator | verified | eb8f4d3 | [checks and trials](020-sc16.md) |
 | SC16.06 | setup and pipeline timings | Device | SC01 | Products + Coordinator | verified | eb8f4d3 | [checks and trials](020-sc16.md) |
 | SC16.07 | host, device and high-bit vectors | Device | SC01 | Products + Coordinator | verified | eb8f4d3 | [checks and trials](020-sc16.md) |
+| SC17.01 | sweep | Coordinator | SC10B | Storage + Benchmarks | verified | a38e594 | [checks and sc17-forward](021-sc17.md) |
+| SC17.02 | sweep_rev | Coordinator | SC10B | Storage + Benchmarks | verified | a38e594 | [checks and sc17-reverse](021-sc17.md) |
+| SC17.03 | sweep larger sizes | Coordinator | SC10B | Storage + Benchmarks | verified | a38e594 | [checks and sc17b-forward](021-sc17.md) |
+| SC17.04 | sweep_rev larger sizes | Coordinator | SC10B | Storage + Benchmarks | verified | a38e594 | [checks and sc17b-reverse](021-sc17.md) |
