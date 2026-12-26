@@ -14,14 +14,14 @@ fn input(circuit: &Circuit<Q>, id: usize) -> Option<usize> {
     }
 }
 
-fn product(circuit: &Circuit<Q>, id: usize) -> Option<[usize; 2]> {
+pub(crate) fn product(circuit: &Circuit<Q>, id: usize) -> Option<[usize; 2]> {
     let Gate::Mul(a, b) = circuit.gates()[id] else {
         return None;
     };
     Some([input(circuit, a)?, input(circuit, b)?])
 }
 
-fn triple(circuit: &Circuit<Q>) -> Option<[usize; 3]> {
+pub(crate) fn triple(circuit: &Circuit<Q>) -> Option<[usize; 3]> {
     let Gate::Mul(a, b) = circuit.gates()[circuit.output()] else {
         return None;
     };

@@ -200,6 +200,7 @@ enum Engine {
     Default,
     WithClaim,
     Prepared,
+    Direct(kyet_sumcheck::Direct, bool, bool),
     #[cfg(feature = "parallel")]
     Workers {
         count: usize,
@@ -213,6 +214,7 @@ impl Engine {
     fn prepares(self) -> bool {
         match self {
             Self::Prepared => true,
+            Self::Direct(_, _, prepare) => prepare,
             #[cfg(feature = "parallel")]
             Self::Workers { prepare, .. } => prepare,
             _ => false,
@@ -287,6 +289,15 @@ impl<'a> Instance<'a> {
                             .unwrap()
                             .with_worker_cutoff(count, cutoff)
                     }
+                }
+                Engine::Direct(mode, _, true) => {
+                    let (computed, p) =
+                        Prover::prepare_direct(self.circuit, n, &self.tables, mode).unwrap();
+                    assert_eq!(computed, sum);
+                    Ok(p)
+                }
+                Engine::Direct(mode, hint, false) => {
+                    Prover::direct(self.circuit, n, &self.tables, hint.then_some(sum), mode)
                 }
                 Engine::Prepared => {
                     let (computed, p) = Prover::prepare(self.circuit, n, &self.tables).unwrap();
@@ -412,8 +423,18 @@ fn benchmarks(c: &mut Criterion) {
         "prepared8" => Some((8, 2048, true)),
         _ => None,
     };
+    use kyet_sumcheck::Direct;
+    let direct = match mode.split('_').next() {
+        Some("scalar") => Some(Direct::Scalar),
+        Some("deferred") => Some(Direct::Deferred),
+        Some("simd") => Some(Direct::Simd),
+        _ => None,
+    };
     let mut product_set = false;
     for choice in mode.split('+') {
+        if direct.is_some() {
+            break;
+        }
         if matches!(choice, "q3" | "q2" | "c7" | "alpha" | "interpolate") {
             assert!(!product_set, "specify a single product kernel");
             product_set = true;
@@ -451,6 +472,14 @@ fn benchmarks(c: &mut Criterion) {
                 cutoff,
                 prepare,
             }
+        }
+        _ if direct.is_some() => {
+            let suffix = mode.split_once('_').map_or("", |(_, suffix)| suffix);
+            assert!(
+                matches!(suffix, "" | "hint" | "prepare"),
+                "invalid direct variant"
+            );
+            Engine::Direct(direct.unwrap(), suffix == "hint", suffix == "prepare")
         }
         _ => Engine::Explicit(options),
     };

@@ -87,3 +87,13 @@ Use `combined.prover(&tables)` and `combined.verifier()` with the usual interact
 Enable the `parallel` feature of `kyet-sumcheck` to use scoped threads from `std`. The default build still requires only `no_std` and `alloc`. Enabling the feature by itself leaves constructors serial. Use `Prover::new(&c, n, &tables)?.with_workers(4)?` to request up to four CPU threads including the caller. The same setting works on a prover created with a known sum, the reference constructor or explicit options. Use `Prover::prepare_parallel(&c, n, &tables, 4)?` to include first-message preparation. Applying `with_workers` to an already prepared prover only affects future computation.
 
 The limit is 1 through 16 threads. Each worker normally needs at least 2,048 suffix pairs. To change the minimum, use `with_worker_cutoff(count, min_pairs)` with a positive number of pairs. Small rounds run serially. Each suffix range uses its own round scratch and all workers join before the result is returned. Separate binds distribute whole columns. Fused binds remain serial, including the cached next message. Use fewer workers for large circuits or constrained memory.
+
+## Typed product slices
+
+`Prover::direct(&circuit, n, &tables, sum, mode)` accepts an optional correct sum. `Prover::prepare_direct(&circuit, n, &tables, mode)` derives that sum from a complete first message. Both use the ordinary verifier and full messages. For a direct product root the prover reads the participating slices in adjacent pairs, bypassing input-pair allocation and gate dispatch inside the loop. The check follows the designated output, supports repeated inputs and accepts either association of a cubic. Scaling by a constant or adding another term forces fallback even when the degree remains unchanged.
+
+The first message supports `Binary64` and `Quadratic128` factors in every arrangement, plus one `F2` selector on a cubic. The two narrower operands are multiplied first. A selector uses a choice between zero and the other operand. A bit in a quadratic or multiple bits in a cubic use the existing fallback. After the first bind all factors are extension values.
+
+- `Direct::Scalar` uses ordinary typed products.
+- `Direct::Deferred` uses a running sum of full carryless products and reduces at the end of each outer coefficient sum.
+- `Direct::Simd` also processes two consecutive suffixes per iteration. On Apple AArch64 with AES and NEON the paired accumulator uses PMULL and PMULL2 on the low and high lanes. Each pair uses two polynomial multiply instructions. Other targets use the existing portable carryless multiplier twice. A single remaining pair follows the deferred scalar path.

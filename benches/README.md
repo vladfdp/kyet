@@ -272,3 +272,7 @@ Both stages include constructing the proof states, assembling the weighted circu
 ### Scoped worker trials
 
 Include `--features kyet-sumcheck/parallel` in every paired recorder call. Modes `workers2`, `workers4` and `workers8` use up to 2, 4 and 8 threads including the caller. Compare with `default`. Allow 2,048 pairs per worker by default. Compare `fine4` (256) and `coarse4` (8,192) with `workers4`. The total stage includes the scalar sum scan. Modes `prepared2`, `prepared4` and `prepared8` take the initial sum from the first message and compare with `prepared` on the total stage. These modes include thread startup and joins.
+
+### Typed products
+
+Select `scalar`, `deferred` or `simd` for a typed slice prover without an initial hint. Add `_hint` to use the sum or `_prepare` to derive it during first-message construction. Compare against `default`, `with_claim` or `prepared` respectively. Preparation runs only the total proof stage. Include all supported input permutations and a fallback control when evaluating the kernel.

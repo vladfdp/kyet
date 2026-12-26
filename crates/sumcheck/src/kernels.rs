@@ -5,6 +5,7 @@ mod products;
 mod scratch;
 pub(crate) mod square;
 use products::Products;
+pub(crate) use products::{product, triple};
 
 use kyet_field::Quadratic128 as Q;
 

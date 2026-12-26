@@ -26,6 +26,7 @@ pub struct Prover<'a> {
     claim: Option<Q>,
     pending: Pending,
     cached: Option<RoundPolynomial<Q>>,
+    direct: Option<crate::Direct>,
     #[cfg(feature = "parallel")]
     workers: parallel::Workers,
 }
@@ -168,6 +169,38 @@ impl<'a> Prover<'a> {
         Ok(prover)
     }
 
+    /// Tries typed slices for a direct quadratic or cubic root.
+    ///
+    /// The input checks and fallback match [`Self::new`]. If `sum` is
+    /// provided it must be correct, as for [`Self::with_claim`]. A
+    /// recognized root needs only fixed-size arithmetic scratch and
+    /// a three- or four-coefficient result. With CPU workers enabled,
+    /// eligible direct scans stay serial and folds may use workers.
+    pub fn direct(
+        circuit: &'a Circuit<Q>,
+        num_vars: usize,
+        tables: &'a [Table<'a>],
+        sum: Option<Q>,
+        mode: crate::Direct,
+    ) -> Result<Self, Error> {
+        let mut p = Self::selected(circuit, num_vars, tables, sum)?;
+        p.direct = Some(mode);
+        Ok(p)
+    }
+
+    /// Returns the sum and undelivered first round using typed product slices.
+    ///
+    /// Uses the same inputs, errors and round order as [`Self::prepare`],
+    /// and the fallback and scratch of [`Self::direct`].
+    pub fn prepare_direct(
+        circuit: &'a Circuit<Q>,
+        num_vars: usize,
+        tables: &'a [Table<'a>],
+        mode: crate::Direct,
+    ) -> Result<(Q, Self), Error> {
+        Self::direct(circuit, num_vars, tables, None, mode)?.prepare_first()
+    }
+
     /// Uses full convolution and separate folds for every round.
     ///
     /// Checks the same inputs as [`Self::new`]. This portable reference
@@ -203,6 +236,7 @@ impl<'a> Prover<'a> {
             claim,
             pending: Pending::Ready,
             cached: None,
+            direct: None,
             #[cfg(feature = "parallel")]
             workers: parallel::Workers::SERIAL,
         })
@@ -232,6 +266,20 @@ impl<'a> Prover<'a> {
     }
 
     fn compute_message(&self) -> RoundPolynomial<Q> {
+        if let Some(mode) = self.direct {
+            let result = match &self.tables {
+                Tables::Initial(tables) => {
+                    crate::direct::message(self.circuit, tables, self.claim, mode)
+                }
+                Tables::Uniform(tables) => {
+                    crate::direct::uniform(self.circuit, tables, self.claim, mode)
+                }
+                Tables::Fused(_) => unreachable!("slice scans require separate folds"),
+            };
+            if let Some(message) = result {
+                return message;
+            }
+        }
         let entries = 1 << self.remaining;
         #[cfg(feature = "parallel")]
         if let Some(message) = self.parallel_message(entries) {
