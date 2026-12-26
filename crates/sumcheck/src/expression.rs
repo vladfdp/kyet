@@ -5,7 +5,7 @@ use crate::Error;
 
 const MAX_INPUTS: usize = 65_536;
 const MAX_GATES: usize = 65_536;
-const MAX_DEGREE: usize = 1_024;
+pub(crate) const MAX_DEGREE: usize = 1_024;
 const MAX_COEFFICIENTS: usize = 1 << 20;
 
 /// An arithmetic gate. Its position in the circuit is its zero-based ID.

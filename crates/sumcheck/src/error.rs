@@ -23,6 +23,8 @@ pub enum Error {
     Incomplete,
     /// The degree exceeds the circuit's bound.
     Degree,
+    /// A compressed message has the wrong number of elements.
+    Width,
     /// The two endpoint evaluations do not sum to the current claim.
     Endpoints,
     /// Independent inputs disagree with the terminal circuit value.
@@ -42,6 +44,7 @@ impl fmt::Display for Error {
             Self::MissingRound => "challenge before message",
             Self::Finished => "no rounds remain",
             Self::Incomplete => "unbound variables remain",
+            Self::Width => "incorrect compressed message length",
             Self::Degree => "round degree too large",
             Self::Endpoints => "endpoint sum mismatch",
             Self::Terminal => "terminal evaluation mismatch",

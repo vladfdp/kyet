@@ -1,4 +1,4 @@
-use crate::{Circuit, Error, EvaluationClaim, RoundPolynomial, cube_size};
+use crate::{Circuit, CompressedRound, Error, EvaluationClaim, RoundPolynomial, cube_size};
 use alloc::vec::Vec;
 use kyet_field::BinaryField;
 use kyet_polynomial::UnivariatePoly;
@@ -41,12 +41,7 @@ impl<F: BinaryField> Verifier<F> {
     /// Rejects repeated or extra messages, excessive degree and incorrect
     /// endpoint sums. Takes ownership without copying the coefficients.
     pub fn receive_round(&mut self, g: RoundPolynomial<F>) -> Result<(), Error> {
-        if self.remaining == 0 {
-            return Err(Error::Finished);
-        }
-        if self.pending.is_some() {
-            return Err(Error::PendingRound);
-        }
+        self.expect_round()?;
         if g.degree().is_some_and(|degree| degree > self.bound) {
             return Err(Error::Degree);
         }
@@ -54,6 +49,27 @@ impl<F: BinaryField> Verifier<F> {
             return Err(Error::Endpoints);
         }
         self.pending = Some(g);
+        Ok(())
+    }
+
+    fn expect_round(&self) -> Result<(), Error> {
+        if self.remaining == 0 {
+            return Err(Error::Finished);
+        }
+        if self.pending.is_some() {
+            return Err(Error::PendingRound);
+        }
+        Ok(())
+    }
+
+    /// Accepts a fixed-width message and reconstructs its pending polynomial.
+    ///
+    /// Checks the round order and [`CompressedRound::decode`] requirements.
+    /// The endpoint sum for positive degrees is implicit. Always validate
+    /// the terminal claim against independent inputs.
+    pub fn receive_compressed(&mut self, message: CompressedRound<F>) -> Result<(), Error> {
+        self.expect_round()?;
+        self.pending = Some(message.decode(self.bound, self.claim)?);
         Ok(())
     }
 

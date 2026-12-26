@@ -16,6 +16,7 @@ use kyet_sumcheck::{
 
 const WORKLOADS: &[&str] = &[
     "linear",
+    "degree0",
     "product",
     "square",
     "shared_square",
@@ -40,6 +41,7 @@ fn graph(name: &str) -> Circuit<Q> {
         Circuit::new(k, gates, output).unwrap()
     };
     match name {
+        "degree0" => build(1, vec![Constant(Q::new(B::ZERO, B::ONE))]),
         "linear" => build(2, vec![Add(0, 1)]),
         "product" => build(2, vec![Mul(0, 1)]),
         "square" => build(1, vec![Mul(0, 0)]),
@@ -172,12 +174,13 @@ struct Instance<'a> {
     sum: Q,
     openings: Vec<Q>,
     options: Options,
+    compressed: bool,
 }
 
 type State<'a> = (Prover<'a>, Verifier<Q>);
 
 impl<'a> Instance<'a> {
-    fn checked(f: &'a Fixture, options: Options) -> Self {
+    fn checked(f: &'a Fixture, options: Options, compressed: bool) -> Self {
         let tables = f.columns();
         let point = &f.point;
         let sum = initial_claim(&f.circuit, point.len(), &tables).unwrap();
@@ -199,13 +202,14 @@ impl<'a> Instance<'a> {
             sum,
             openings,
             options,
+            compressed,
         };
         let (mut p, mut v) = instance.start(sum);
         let mut reference = Prover::new(instance.circuit, point.len(), &instance.tables).unwrap();
         for &r in point {
             let g = p.round_polynomial().unwrap();
             assert_eq!(g, reference.round_polynomial().unwrap());
-            v.receive_round(g).unwrap();
+            instance.receive(&mut v, g);
             v.bind(r).unwrap();
             p.bind(r).unwrap();
             reference.bind(r).unwrap();
@@ -227,8 +231,18 @@ impl<'a> Instance<'a> {
         )
     }
 
-    fn message((p, v): &mut State<'_>) {
-        v.receive_round(p.round_polynomial().unwrap()).unwrap();
+    fn receive(&self, v: &mut Verifier<Q>, g: kyet_sumcheck::RoundPolynomial<Q>) {
+        if self.compressed {
+            let msg =
+                kyet_sumcheck::CompressedRound::encode(&g, self.circuit.degree_bound()).unwrap();
+            v.receive_compressed(msg).unwrap();
+        } else {
+            v.receive_round(g).unwrap();
+        }
+    }
+
+    fn message(&self, (p, v): &mut State<'_>) {
+        self.receive(v, p.round_polynomial().unwrap());
     }
 
     fn bind((p, v): &mut State<'_>, r: Q) {
@@ -238,7 +252,7 @@ impl<'a> Instance<'a> {
 
     fn run<'s>(&self, mut state: State<'s>, from: usize) -> State<'s> {
         for &r in &self.point[from..] {
-            Self::message(&mut state);
+            self.message(&mut state);
             Self::bind(&mut state, black_box(r));
         }
         state
@@ -257,11 +271,14 @@ impl<'a> Instance<'a> {
 
 fn benchmarks(c: &mut Criterion) {
     let mut options = Options::default();
+    let mut compressed = false;
+    let widths = width_diagnostics_enabled();
     match std::env::var("KYET_SUMCHECK")
         .as_deref()
         .unwrap_or("reference")
     {
         "reference" => {}
+        "compressed" => compressed = true,
         "q3" => options.product = ProductKernel::QuadraticThree,
         "q2" => options.product = ProductKernel::QuadraticClaim,
         "c7" => options.product = ProductKernel::CubicClaim,
@@ -283,14 +300,22 @@ fn benchmarks(c: &mut Criterion) {
             // Defer witness generation and validation until Criterion selects this case.
             let get = || {
                 checked.get_or_init(|| {
-                    Instance::checked(fixture.get_or_init(|| Fixture::new(name, n)), options)
+                    Instance::checked(
+                        fixture.get_or_init(|| Fixture::new(name, n)),
+                        options,
+                        compressed,
+                    )
                 })
             };
+            if widths {
+                print_widths(name, get());
+            }
             group.throughput(Throughput::Elements(1 << n));
             for stage in [
-                "claim", "first", "bind", "later", "supplied", "total", "convert", "terminal",
+                "claim", "first", "bind", "later", "supplied", "total", "convert", "delivery",
+                "terminal",
             ] {
-                if stage == "terminal" {
+                if matches!(stage, "delivery" | "terminal") {
                     group.throughput(Throughput::Elements(1));
                 }
                 group.bench_function(BenchmarkId::new(stage, n), |b| {
@@ -298,14 +323,14 @@ fn benchmarks(c: &mut Criterion) {
                     let claim = || initial_claim(x.circuit, n, black_box(&x.tables)).unwrap();
                     let pending = || {
                         let mut state = x.start(x.sum);
-                        Instance::message(&mut state);
+                        x.message(&mut state);
                         state
                     };
                     match stage {
                         "claim" => b.iter(claim),
                         "first" => b.iter(|| {
                             let mut state = x.start(x.sum);
-                            Instance::message(&mut state);
+                            x.message(&mut state);
                             black_box(state)
                         }),
                         "bind" => b.iter_batched_ref(
@@ -331,6 +356,17 @@ fn benchmarks(c: &mut Criterion) {
                                 }
                             }
                         }),
+                        "delivery" => {
+                            let g = x.start(x.sum).0.round_polynomial().unwrap();
+                            b.iter_batched(
+                                || (g.clone(), Verifier::new(x.circuit, n, x.sum).unwrap()),
+                                |(g, mut v)| {
+                                    x.receive(&mut v, black_box(g));
+                                    v
+                                },
+                                BatchSize::PerIteration,
+                            );
+                        }
                         "terminal" => {
                             let terminal = EvaluationClaim {
                                 point: x.point.to_vec(),
@@ -380,3 +416,49 @@ criterion_group! {
     targets = benchmarks
 }
 criterion_main!(sumcheck);
+
+// A separate untimed walk keeps diagnostics out of Criterion's measured loops.
+fn print_widths(name: &str, x: &Instance<'_>) {
+    let n = x.point.len();
+    let d = x.circuit.degree_bound();
+    let (mut prover, mut verifier) = x.start(x.sum);
+    let mut lengths = Vec::with_capacity(n);
+    let mut compressed = 0;
+    for &r in x.point {
+        let g = prover.round_polynomial().unwrap();
+        let msg = kyet_sumcheck::CompressedRound::encode(&g, d).unwrap();
+        lengths.push(g.coefficients().len());
+        compressed += msg.elements().len();
+        assert_eq!(msg.elements().len(), d.max(1));
+        verifier.receive_compressed(msg).unwrap();
+        verifier.bind(r).unwrap();
+        prover.bind(r).unwrap();
+    }
+    assert_eq!(prover.finish().unwrap(), x.openings);
+    verifier
+        .finish()
+        .unwrap()
+        .check(x.circuit, &x.openings)
+        .unwrap();
+    let normalized = lengths.iter().sum::<usize>();
+    let per_round = lengths
+        .iter()
+        .map(usize::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    let fixed = (d + 1) * n;
+    println!("widths\t{name}\t{n}\t{d}\t{normalized}\t{fixed}\t{compressed}\t{per_round}");
+}
+
+// A normal sample collection never enables the diagnostic, even if the
+// caller leaves the environment variable set after listing the cases.
+fn width_diagnostics_enabled() -> bool {
+    let enabled = std::env::var_os("KYET_SUMCHECK_WIDTHS").is_some()
+        && std::env::args_os().any(|arg| arg == "--list" || arg == "--test");
+    if enabled {
+        println!(
+            "widths\tworkload\tn\tdegree\tnormalized\tfixed\tcompressed\tnormalized_per_round"
+        );
+    }
+    enabled
+}
