@@ -170,3 +170,28 @@ fn full_reduction() {
         [0x1b, 0, 0xc00000000000005a, 0, 0x80000000000000af, 0]
     );
 }
+
+impl MetalContext {
+    /// Consumes the batch and replaces each pair with its folded coordinates.
+    ///
+    /// The input is consumed even on error. Constants return `None`.
+    /// Each thread owns a disjoint 16-byte slot, so no scratch table is needed.
+    pub fn fold_ext_owned(
+        &mut self,
+        batch: MetalBatch<Binary64>,
+        r: Quadratic128,
+    ) -> Result<Option<MetalBatch<Quadratic128>>, Error> {
+        self.validate(&batch)?;
+        if batch.len == 1 {
+            return Ok(None);
+        }
+        self.submit(&[Job {
+            name: "inplace",
+            buffers: [Some(&batch.buffer), None, None],
+            params: &coordinates(r),
+            threads: batch.count * batch.len / 2,
+            group: 0,
+        }])?;
+        Ok(Some(self.batch(batch.buffer, batch.count, batch.len / 2)))
+    }
+}

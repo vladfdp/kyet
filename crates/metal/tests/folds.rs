@@ -134,3 +134,27 @@ fn all_digits() {
         ));
     }
 }
+
+#[test]
+#[ignore = "requires an Apple GPU"]
+fn overwrite_pairs() {
+    let mut gpu = MetalContext::new().unwrap();
+    let r = Quadratic128::new(base(2), base(1 << 63));
+    for n in 0..=10 {
+        let input: Vec<_> = (0..3)
+            .map(|k| table(&(0..1 << n).map(|i| (i << 50) ^ k).collect::<Vec<_>>()))
+            .collect();
+        let packed = gpu.pack(&input).unwrap();
+        let bytes = packed.capacity_bytes();
+        let output = gpu.fold_ext_owned(packed, r).unwrap();
+        if n == 0 {
+            assert!(output.is_none());
+            continue;
+        }
+        let output = output.unwrap();
+        assert_eq!(output.capacity_bytes(), bytes);
+        let expected: Vec<_> = input.iter().map(|t| t.fold_ext(r).unwrap()).collect();
+        assert_eq!(gpu.read(&output).unwrap(), expected);
+        gpu.release(output).unwrap();
+    }
+}
