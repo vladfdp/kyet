@@ -64,3 +64,27 @@ fn full_reduction() {
         [0x1b, 0, 0xc00000000000005a, 0, 0x80000000000000af, 0]
     );
 }
+
+impl MetalContext {
+    /// Binds the first variable using spaced-bit Karatsuba on a preserved batch.
+    /// Uses a disjoint allocation with the same byte length, or none for constants.
+    pub fn karatsuba(
+        &mut self,
+        batch: &MetalBatch<Binary64>,
+        r: Quadratic128,
+    ) -> Result<Option<MetalBatch<Quadratic128>>, Error> {
+        self.validate(batch)?;
+        if batch.len == 1 {
+            return Ok(None);
+        }
+        let output = self.take(batch.capacity_bytes(), false)?;
+        self.submit(&[Job {
+            name: "fold_kara",
+            buffers: [Some(&batch.buffer), Some(&output), None],
+            params: &coordinates(r),
+            threads: batch.count * batch.len / 2,
+            group: 0,
+        }])?;
+        Ok(Some(self.batch(output, batch.count, batch.len / 2)))
+    }
+}

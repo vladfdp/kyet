@@ -73,6 +73,9 @@ fn reference_vectors() {
             Quadratic128::new(base(random()), base(random())),
         ] {
             let expected: Vec<_> = tables.iter().map(|t| t.fold_ext(r).unwrap()).collect();
+            let out = gpu.karatsuba(&batch, r).unwrap().unwrap();
+            assert_eq!(gpu.read(&out).unwrap(), expected);
+            gpu.release(out).unwrap();
             for wide in [false, true] {
                 let out = gpu.reference(&batch, r, wide).unwrap().unwrap();
                 assert_eq!(gpu.read(&out).unwrap(), expected);

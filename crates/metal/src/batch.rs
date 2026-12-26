@@ -31,6 +31,7 @@ pub trait Coordinate: Field {
     /// Number of low-first 64-bit words per element.
     const WORDS: usize;
     /// Reconstructs an element from exactly `WORDS` native coordinates.
+    /// Panics if fewer than the required words are supplied.
     fn decode(words: &[u64]) -> Self;
 }
 impl Coordinate for Binary64 {
@@ -42,7 +43,7 @@ impl Coordinate for Binary64 {
 impl Coordinate for Quadratic128 {
     const WORDS: usize = 2;
     fn decode(words: &[u64]) -> Self {
-        Self::new(Binary64::decode(words), Binary64::decode(&words[1..]))
+        Self::new(Binary64::decode(&words[..1]), Binary64::decode(&words[1..]))
     }
 }
 
