@@ -22,3 +22,7 @@ Use two products when the sum is already known and three otherwise for direct qu
 ## 2026-12-26 · SC05
 
 Prefer seven products for a direct cubic given the sum. At 16 variables it cut end-to-end time from 4.77 to 2.73 ms and from 4.75 to 2.74 ms in reverse order. Fixed-generator reconstruction also improved over convolution but cost 2.86 and 2.92 ms. Degree-eight evaluation and interpolation regressed to 0.338× and 0.330×. [Evidence and alternatives](005-sc05.md).
+
+## 2026-12-26 · SC06
+
+Use index doubling for internal equal-ID products. Keep the two-product kernel ahead of generic squaring for a direct square when the sum is known. At 16 variables squaring improved the root by 1.57× and 1.58×, versus 1.94× and 2.05× for the direct kernel. [Evidence and alternatives](006-sc06.md).

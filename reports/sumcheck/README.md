@@ -11,5 +11,6 @@
 | SC03 | `acd6e84121de22b030e0d432eefcd8b5706f98f3` | [Reachability, reuse and pruning](003-sc03.md) | 6 runs, checks passed |
 | SC04 | `ab0b33325b7793bb2f24b7e27c59509096284d1f` | [Quadratic products with and without a sum](004-sc04.md) | 6 runs, checks passed |
 | SC05 | `4b7ac900ebc38a18b16e6683c2dc52e796d814d7` | [Cubic reconstruction and bounded interpolation](005-sc05.md) | 8 runs, checks passed |
+| SC06 | `c665214fe5f674f5a22c2ccdecfb2625997c6f4b` | [Squares of inputs and shared gates](006-sc06.md) | 6 runs, checks passed |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. Remaining work is listed in the tracker.

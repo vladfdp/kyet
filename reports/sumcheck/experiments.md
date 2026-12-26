@@ -75,11 +75,11 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC05.07 | higher degree convolution | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
 | SC05.08 | higher degree interpolation | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
 | SC05.09 | out-of-range fallback | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
-| SC06.01 | root square | Circuit | SC03 | Tables | pending | — | — |
-| SC06.02 | shared internal square | Circuit | SC03 | Tables | pending | — | — |
-| SC06.03 | repeated factors | Circuit | SC03 | Tables | pending | — | — |
-| SC06.04 | cancellation | Circuit | SC03 | Tables | pending | — | — |
-| SC06.05 | off-cube coefficients | Circuit | SC03 | Tables | pending | — | — |
+| SC06.01 | root square | Circuit | SC03 | Tables | verified | c665214 | [checks + sc06-ref series](006-sc06.md) |
+| SC06.02 | shared internal square | Circuit | SC03 | Tables | verified | c665214 | [checks + sc06-ref series](006-sc06.md) |
+| SC06.03 | repeated factors | Circuit | SC03 | Tables | verified | c665214 | [checks + sc06-ref series](006-sc06.md) |
+| SC06.04 | cancellation | Circuit | SC03 | Tables | verified | c665214 | [checks + sc06-ref series](006-sc06.md) |
+| SC06.05 | off-cube coefficients | Circuit | SC03 | Tables | verified | c665214 | [checks + sc06-ref series](006-sc06.md) |
 | SC07.01 | normalized full | Coordinator | SC02 | Oracle | pending | — | — |
 | SC07.02 | fixed full element count | Coordinator | SC02 | Oracle | pending | — | — |
 | SC07.03 | compressed | Coordinator | SC02 | Oracle | pending | — | — |
