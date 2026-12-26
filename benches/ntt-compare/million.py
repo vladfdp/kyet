@@ -5,13 +5,14 @@ import argparse
 import csv
 from collections import defaultdict
 import hashlib
+import os
 from pathlib import Path
 import statistics
 import subprocess
 import sys
 import time
 
-RELEASE = Path(__file__).parent / "target/release"
+RELEASE = Path(os.environ.get("CARGO_TARGET_DIR", Path(__file__).parent / "target")) / "release"
 COLUMNS = ["profile", "workers", "bits", "direction"]
 median = statistics.median
 
@@ -102,9 +103,18 @@ def collect(prefix):
     return groups
 
 
+def paired_ratios(baseline, candidate):
+    """Return the paired median, quartiles and medians of both orders."""
+    ratios = [a / b for a, b in zip(baseline, candidate)]
+    half = len(ratios) // 2
+    ordered = sorted(ratios)
+    return [median(ratios), median(ordered[:half]), median(ordered[half:]),
+            median(ratios[:half]), median(ratios[half:])]
+
+
 def summarize(prefix):
     """Compute median paired ratios, cross-build minima and fastest worker choices."""
-    timings, paired, best = [], [], []
+    timings, paired, best, internal = [], [], [], []
     choices = defaultdict(list)
     for group, samples in sorted(collect(prefix).items()):
         order = sorted(samples)
@@ -116,13 +126,17 @@ def summarize(prefix):
             timings.append([*group, *k, n, times[k], median(runs[k][:h]), median(runs[k][h:])])
         peers = sorted(k for k in runs if k[0] == "peer")
         winner = min(peers, key=times.get)
-        for local in sorted(k for k in runs if k[0] == "local"):
+        locals_here = sorted(k for k in runs if k[0] == "local")
+        if len(locals_here) == 2:
+            ordinary, prepared = locals_here
+            demand("radix4" in prepared[1] and "radix4" not in ordinary[1], "unexpected local plan")
+            internal.append([*group, ordinary[1], prepared[1], n, times[ordinary], times[prepared],
+                             *paired_ratios(runs[ordinary], runs[prepared])])
+        for local in locals_here:
             rows = {}
             for peer in peers:
-                ratios = [a / b for a, b in zip(runs[peer], runs[local])]
                 rows[peer] = [*group, local[1], peer[1], n, times[local], times[peer],
-                              median(ratios), median(sorted(ratios)[:h]), median(sorted(ratios)[h:]),
-                              median(ratios[:h]), median(ratios[h:])]
+                              *paired_ratios(runs[peer], runs[local])]
                 paired.append(rows[peer])
             strict = min(peers, key=lambda p: rows[p][9])
             best.append([*rows[winner], strict[1], rows[strict][9]])
@@ -143,8 +157,11 @@ def summarize(prefix):
         overall.append([bits, direction, local[0], local[1], local[5], local[7],
                         peer[0], peer[1], peer[5], peer[7], peer[7]/local[7]])
     save(prefix, "times", COLUMNS + ["role", "runner", "samples", "median_ns", "a_ns", "b_ns"], timings)
-    columns = COLUMNS + ["local", "peer", "pairs", "local_ns", "peer_ns", "speedup", "q1", "q3",
-                         "a_speedup", "b_speedup"]
+    stats = ["speedup", "q1", "q3", "a_speedup", "b_speedup"]
+    if internal:
+        names = ["ordinary", "prepared", "pairs", "ordinary_ns", "prepared_ns"]
+        save(prefix, "internal", COLUMNS + names + stats, internal)
+    columns = COLUMNS + ["local", "peer", "pairs", "local_ns", "peer_ns"] + stats
     save(prefix, "pairs", columns, paired)
     save(prefix, "best", columns + ["strict_peer","strict_speedup"], best)
     save(prefix, "minima", COLUMNS[1:] + [
@@ -157,7 +174,7 @@ def summarize(prefix):
           f"{len(paired)} pairings", flush=True)
 
 
-def shortlist(prefix):
+def shortlist(prefix, refine=False):
     """Keep the fastest of each context and packing, plus standard schedule controls."""
     grouped = defaultdict(dict)
     for r in records(prefix, "times"):
@@ -165,7 +182,9 @@ def shortlist(prefix):
             workers = int(r["workers"])
             grouped[workers, r["profile"]][r["runner"]] = float(r["median_ns"])
     choices = set()
-    for (workers, profile), runs in grouped.items():
+    winners = {}
+    generic = {}
+    for (workers, _), runs in grouped.items():
         for context in ("generic", "prefix"):
             for width in (1, 2, 4):
                 tag = f"binius-{context}-{width}x-"
@@ -174,8 +193,30 @@ def shortlist(prefix):
                 standard = tag + f"c10-s{(workers-1).bit_length()}"
                 if standard in runs and context == "generic":
                     choices.add((workers, standard))
+                key = workers, context
+                candidate = runs[fast], fast
+                if key not in winners or candidate < winners[key]:
+                    winners[key] = candidate
+                packing = workers, width
+                if context == "generic" and (packing not in generic or candidate < generic[packing]):
+                    generic[packing] = candidate
     demand(choices, "no Binius schedules")
-    with open(f"{prefix}-leaders.tsv", "w") as out:
+    if refine:
+        # Test nearby base cases and push beyond the initial upper share count.
+        for (workers, _), (_, name) in winners.items():
+            if workers == 1:
+                continue
+            tag, cut, share = name.rsplit("-", 2)
+            for other in (8, 11):
+                choices.add((workers, f"{tag}-c{other}-{share}"))
+            for other in (6, 7):
+                choices.add((workers, f"{tag}-{cut}-s{other}"))
+        # Compare the split twiddle adapter with the strongest matching
+        # unmodified upstream schedule of each packing and worker count.
+        for (workers, _), (_, name) in generic.items():
+            choices.add((workers, name.replace("-generic-", "-split-")))
+    suffix = "finalists" if refine else "leaders"
+    with open(f"{prefix}-{suffix}.tsv", "w") as out:
         for workers, name in sorted(choices):
             print(workers, name, sep="\t", file=out)
     print(f"{prefix}  {len(choices)} shortlisted schedules", flush=True)
@@ -184,7 +225,7 @@ def shortlist(prefix):
 def main():
     """Run, recheck, or prepare a shortlist of external schedules."""
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("command", choices=["run", "summarize", "shortlist"])
+    parser.add_argument("command", choices=["run", "summarize", "shortlist", "refine"])
     parser.add_argument("prefix", type=Path)
     parser.add_argument("--profiles", default="thin1,fat1,thin,fat")
     parser.add_argument("--mode", choices=["serial", "parallel"], default="serial")
@@ -193,8 +234,8 @@ def main():
         run(opt, flags)
     else:
         demand(not flags, "unexpected flags")
-    if opt.command == "shortlist":
-        shortlist(opt.prefix)
+    if opt.command in ("shortlist", "refine"):
+        shortlist(opt.prefix, refine=opt.command == "refine")
     else:
         summarize(opt.prefix)
 

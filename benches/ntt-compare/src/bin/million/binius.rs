@@ -40,10 +40,37 @@ impl DomainContext for Prefix {
     }
 }
 
-/// Both twiddle storage options for the exact same ordered directions.
+const LOW_BITS: usize = LOG / 2;
+const LOW: usize = 1 << LOW_BITS;
+const HIGH: usize = (1 << (LOG - 1)) / LOW;
+
+/// Keep two small tables and reconstruct a twiddle with one XOR.
+struct Split {
+    basis: Vec<Ghash128b>,
+    low: Box<[Ghash128b; LOW]>,
+    high: Box<[Ghash128b; HIGH]>,
+}
+
+impl DomainContext for Split {
+    type Field = Ghash128b;
+    fn log_domain_size(&self) -> usize {
+        LOG
+    }
+    fn subspace(&self, i: usize) -> BinarySubspace<Ghash128b> {
+        BinarySubspace::new_unchecked(self.basis[..i].to_vec())
+    }
+    #[inline]
+    fn twiddle(&self, layer: usize, block: usize) -> Ghash128b {
+        debug_assert!(layer < LOG && block < (1 << layer));
+        self.low[block & (LOW - 1)] + self.high[(block >> LOW_BITS) & (HIGH - 1)]
+    }
+}
+
+/// Three twiddle storage options for the exact same ordered directions.
 pub(super) struct Contexts {
     expanded: Expanded,
     prefix: Prefix,
+    split: Split,
 }
 
 impl Contexts {
@@ -54,14 +81,28 @@ impl Contexts {
         let expanded = Expanded::generate_from_subspace(&subspace);
         let twiddles = expanded.iter_twiddles(LOG - 1, 0).collect();
         let prefix = Prefix { basis, twiddles };
+        let split = Split {
+            basis: prefix.basis.clone(),
+            low: Box::new(std::array::from_fn(|i| prefix.twiddles[i])),
+            high: Box::new(std::array::from_fn(|j| prefix.twiddles[j * LOW])),
+        };
         for layer in 0..LOG {
             assert!(
                 expanded
                     .iter_twiddles(layer, 0)
                     .eq(prefix.iter_twiddles(layer, 0))
             );
+            assert!(
+                expanded
+                    .iter_twiddles(layer, 0)
+                    .eq(split.iter_twiddles(layer, 0))
+            );
         }
-        Self { expanded, prefix }
+        Self {
+            expanded,
+            prefix,
+            split,
+        }
     }
 
     /// Registers all requested packing, cache and parallelism options.
@@ -72,14 +113,29 @@ impl Contexts {
         inverse: bool,
         runners: &mut Vec<Runner<'a, Binary128>>,
     ) {
-        if inverse {
+        if opt.reference {
             // Both optimized inverse APIs are placeholders at this revision.
-            if opt.reference {
-                let plan = NeighborsLastReference {
-                    domain_context: &self.expanded,
-                };
-                register::<PackedGhash1x128b>(runners, "binius-reference-1x".into(), plan, true);
+            // The upstream reference inverse was competitive in the screen.
+            macro_rules! reference {
+                ($context:expr, $name:literal, $packed:ty, $width:literal) => {{
+                    let plan = NeighborsLastReference {
+                        domain_context: $context,
+                    };
+                    let label = format!("binius-reference-{}-{}x", $name, $width);
+                    register::<$packed>(runners, label, plan, inverse);
+                }};
             }
+            reference!(&self.expanded, "generic", PackedGhash1x128b, 1);
+            reference!(&self.expanded, "generic", PackedGhash2x128b, 2);
+            reference!(&self.expanded, "generic", PackedGhash4x128b, 4);
+            reference!(&self.prefix, "prefix", PackedGhash1x128b, 1);
+            reference!(&self.prefix, "prefix", PackedGhash2x128b, 2);
+            reference!(&self.prefix, "prefix", PackedGhash4x128b, 4);
+            reference!(&self.split, "split", PackedGhash1x128b, 1);
+            reference!(&self.split, "split", PackedGhash2x128b, 2);
+            reference!(&self.split, "split", PackedGhash4x128b, 4);
+        }
+        if inverse {
             return;
         }
         #[cfg(not(feature = "parallel"))]
@@ -118,6 +174,9 @@ impl Contexts {
                 schedule!(&self.prefix, "prefix", PackedGhash1x128b, 1);
                 schedule!(&self.prefix, "prefix", PackedGhash2x128b, 2);
                 schedule!(&self.prefix, "prefix", PackedGhash4x128b, 4);
+                schedule!(&self.split, "split", PackedGhash1x128b, 1);
+                schedule!(&self.split, "split", PackedGhash2x128b, 2);
+                schedule!(&self.split, "split", PackedGhash4x128b, 4);
             }
         }
         assert!(runners.len() > start, "missing Binius64 candidates");

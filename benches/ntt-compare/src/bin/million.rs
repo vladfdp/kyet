@@ -234,6 +234,18 @@ fn plonky3<'a, F: BinaryField + 'a, P: ButterflyField + Default + 'a>(
         },
         matches,
     ));
+    if !inverse {
+        // A zero padding exponent still transforms every coefficient, but
+        // enters Plonky3's coset scheduler for the upper stages.
+        let lch = LchNtt::<P>::default();
+        runners.push(Runner::new(
+            "peer",
+            "p3-lch-coset",
+            package,
+            move |m| lch.ntt_batch_padded(m, 0),
+            matches,
+        ));
+    }
     runners.push(Runner::new(
         "peer",
         "p3-basis",
@@ -281,13 +293,20 @@ macro_rules! locals {
                 }
                 .unwrap()
             }));
+            $runners.push(Runner::local("kyet-radix4-parallel", |v| {
+                if $inverse {
+                    $radix.inverse_parallel(v)
+                } else {
+                    $radix.forward_parallel(v)
+                }
+                .unwrap()
+            }));
         }
     }};
 }
 
 fn binary64(opt: &Options, workers: usize, inverse: bool) {
     let plan = AdditiveNtt::<Binary64>::cantor(LOG, Binary64::ZERO).unwrap();
-    #[cfg(not(feature = "parallel"))]
     let radix = plan.prepare_radix4();
     let mut runners = Vec::new();
     locals!(runners, plan, radix, inverse);
@@ -306,7 +325,6 @@ fn binary64(opt: &Options, workers: usize, inverse: bool) {
 
 fn binary128(opt: &Options, workers: usize, inverse: bool) {
     let plan = AdditiveNtt::<Binary128>::cantor(LOG, Binary128::ZERO).unwrap();
-    #[cfg(not(feature = "parallel"))]
     let radix = plan.prepare_radix4();
     let context = (!inverse || opt.reference).then(|| binius::Contexts::new(plan.basis()));
     let mut runners = Vec::new();
