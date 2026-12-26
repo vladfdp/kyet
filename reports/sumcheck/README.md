@@ -45,5 +45,6 @@
 | SC31 | `886791eafb5bd6fd41afcb9c8918386ec8ab2623` | [Metal first binding in complete proofs](037-sc31.md) | 640 timing blocks verified |
 | SC32 | `eb97bb37a9a552c1f2c80920c48b8b745f3c4079` | [Matched constructor totals on the original dense fixtures](038-sc32.md) | 8 runs, checks passed |
 | SC33 | `8b4bbc7b892981d2129ac8e57dbe580eb10b80fe` | [Delayed Boolean folds for interactive mixed cubics](039-sc33.md) | 22 runs, checks passed |
+| SC34 | `e6b3978d45200536b9e0f97cae5f0765afdc711c` | [Worker counts and minimum range sizes through sixteen workers](040-sc34.md) | 2 runs, checks passed |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The final [audit script](audit.py) checks the published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.

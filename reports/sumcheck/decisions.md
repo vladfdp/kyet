@@ -164,3 +164,7 @@ One-pass preparation beat the full two-pass reference and the current two-pass d
 ## 2026-12-26 · SC33
 
 Both serial delays beat immediate paired SIMD by over 5% twice on all eight cases at 12 through 20 variables. Both lost twice on both eight-variable cases. At 20 variables with eight selectors, delaying by four challenges reduced 15.75–15.91 ms to 11.98–12.60 ms. At eight variables the same schedule increased 6.57–6.83 µs to 10.40–10.47 µs. Offer the delays explicitly. [Evidence and alternatives](039-sc33.md).
+
+## 2026-12-26 · SC34
+
+Across 945 worker requests, 865 beat serial SIMD twice. Only the mixed10 leader beat four SIMD workers twice. Retain the explicit worker controls and confirm the shortlist on fresh inputs. [Evidence and alternatives](040-sc34.md).

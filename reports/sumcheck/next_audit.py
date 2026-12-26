@@ -4,7 +4,7 @@
 Use Python 3.10+ and Git in a checkout with the measured implementation history.
 By default only committed data are read. No build, timing or network is needed.
 Run alongside audit.py for the Criterion TSV rows, observation tables and hashes.
-Use --rev SHA to pin history and --complete to require every group through SC33.
+Use --rev SHA to pin history and --complete to require every group through SC34.
 On the original measuring host --raw also compares the ignored run snapshots.
 Source checks flag changes to reviewed code. They do not execute the Rust tests.
 """
@@ -54,8 +54,9 @@ TRIALS = {
     "SC32": "reference default with_claim prepared",
     "SC33": ("reference prepared scale_simd scale_threads4 scale_threads8 scale_masks3 scale_masks4 "
              "scale_masks3_threads4 scale_masks3_threads8 scale_masks4_threads4 scale_masks4_threads8"),
+    "SC34": "worker_grid worker_grid_rev",
 }
-STEPS = {"SC10D", *(f"SC{i}" for i in range(11, 34)), "SC18B", "SC18C"}
+STEPS = {"SC10D", *(f"SC{i}" for i in range(11, 35)), "SC18B", "SC18C"}
 
 
 def check(condition, *details):
@@ -83,7 +84,7 @@ def tsv(data):
 def rows(text):
     """Parse Markdown index and tracker table rows with SC identifiers."""
     return [[x.strip() for x in line.strip("|").split("|")] for line in text.splitlines()
-            if re.match(r"^\| SC(?:10D|1[1-9]|2[0-9]|3[0-3])", line)]
+            if re.match(r"^\| SC(?:10D|1[1-9]|2[0-9]|3[0-4])", line)]
 
 
 def links(rev, paths, name):
@@ -194,6 +195,15 @@ def driver_source(impl):
 
 def new_catalog(group, mode):
     """Enumerate SC26–29 dense selector, parallel scan, independent claim and scaling workloads."""
+    if group == "SC34":
+        shapes = ("product", "cubic", "mixed", "extension", "mixed10")
+        variants = [(s, "simd") for s in shapes]
+        variants += [(s, m) for s in ("mixed", "mixed10") for m in ("masks3", "masks4")]
+        limits = [(1, 2048)] + [(w, 1 << exponent) for w in range(2, 17) for exponent in range(8, 15)]
+        ids = {f"sumcheck/worker_grid/{shape}/{method}_w{w:02}_m{minimum}/18"
+               for shape, method in variants for w, minimum in limits}
+        check(len(ids) == 954, group, "worker grid cardinality")
+        return ids
     if group == "SC26":
         return cases(["fast_selectors"], large=["fast_selectors"])
     if group == "SC27":
@@ -517,6 +527,9 @@ def criterion(rev, group, impl, text, tracker, raw):
         check(names == ["sc17-forward","sc17-reverse","sc17b-forward","sc17b-reverse"], group, names)
     if group == "SC23":
         check(names == ["sc23-forward","sc23-reverse"], group, names)
+    if group == "SC34":
+        check(names == ["sc34-forward", "sc34-reverse"], group, "recording names", names)
+        check([row[1] for row in tracker] == TRIALS[group].split(), group, "worker grid tracker")
     grid, confirmation = {}, {}
     by_mode = defaultdict(Counter)
     for name in names:
@@ -530,6 +543,10 @@ def criterion(rev, group, impl, text, tracker, raw):
             check(common["Cargo features"] == [], name, "final CPU rerun must use default features")
         if group in ("SC15","SC23","SC24","SC27","SC29","SC33"):
             check("kyet-sumcheck/parallel" in common["Cargo features"], name, "worker feature")
+        if group == "SC34":
+            check(mode == ("worker_grid" if name == "sc34-forward" else "worker_grid_rev"),
+                  name, "wrong grid direction", mode)
+            check(common["Cargo features"] == ["kyet-sumcheck/parallel"], name, "worker grid features")
         check(name in commands, name, "missing reproduction command")
         args = commands[name]
         enabled = args[args.index("--features")+1].split(",") if "--features" in args else []
@@ -555,7 +572,7 @@ def criterion(rev, group, impl, text, tracker, raw):
         series.append((mode.removesuffix("_rev"), run["filter"]))
     check(set(TRIALS.get(group,"").split()) <= modes, group, "missing methods",
           set(TRIALS.get(group,"").split()) - modes)
-    if group in TRIALS and group not in ("SC17","SC23"):
+    if group in TRIALS and group not in ("SC17","SC23","SC34"):
         check(modes == {row[1] for row in tracker} == set(TRIALS[group].split())
               and len(modes) == len(tracker), group, "unexpected or untracked variants")
         first = {"SC24":"previous","SC27":"partscan1"}.get(group,"reference")
@@ -893,7 +910,7 @@ def main():
     """Cross-check the report index, tracker, decisions and complete stage coverage."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rev", default="HEAD", help="commit or local ref to examine")
-    parser.add_argument("--complete", action="store_true", help="require SC10D through SC33")
+    parser.add_argument("--complete", action="store_true", help="require SC10D through SC34")
     parser.add_argument("--raw", action="store_true", help="also check target/bench-runs on the original host")
     args = parser.parse_args()
     if args.raw:
@@ -962,7 +979,7 @@ def main():
             device(rev, impl, args.raw)
         if group == "SC19":
             interleaved(rev, paths, impl, args.raw, report)
-    indexed = {Path(p).stem for p in paths if re.match(ROOT + r"/runs/sc(10d|1[1-9]|2[0-9]|3[0-3]).*\.json$",p)}
+    indexed = {Path(p).stem for p in paths if re.match(ROOT + r"/runs/sc(10d|1[1-9]|2[0-9]|3[0-4]).*\.json$",p)}
     check(indexed == recordings, "orphan or missing recordings", indexed ^ recordings)
     print("PASS", rev, len(groups), "indexed reports,", len(ids), "experiment rows,",
           len(recordings), "Criterion runs")
