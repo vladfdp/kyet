@@ -132,3 +132,7 @@ The new policy beat the previous schedule on all 72 eligible stage IDs in both o
 ## 2026-12-26 · SC25
 
 Keep the low-level protocol available. The optional local driver sequences callbacks around verifier acceptance and checks independent openings. A separate dense payload estimator exposes the cost of aliasing before allocation. [Review and validation](031-sc25.md).
+
+## 2026-12-26 · SC26
+
+Delaying the parity column for three challenges beat SIMD with split weights in both orders at all four sizes. At 18 variables this reduced 3.96–3.97 ms to 3.15–3.16 ms, about 1.25×. Four challenges took 3.31–3.32 ms and lost at eight variables. Blockwise openings alone beat the packed layout twice at all four sizes, but with SIMD they beat split in both orders at only one size. The extra workspace warrants an explicit choice. [Evidence and alternatives](032-sc26.md).

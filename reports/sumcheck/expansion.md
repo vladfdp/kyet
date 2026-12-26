@@ -24,7 +24,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC23 | Worker, product, preparation and delivery combinations | Coordinator | Benchmarks | [Measured](029-sc23.md) |
 | SC24 | Held-out selection and regressions | Coordinator | Peers | [Measured](030-sc24.md) |
 | SC25 | Interactive adapter and generated checks | Products | Storage | [Checked](031-sc25.md) |
-| SC26 | Selector block reductions and early rounds with small support | Products | Benchmarks | In development |
+| SC26 | Selector block reductions and early rounds with small support | Products | Benchmarks | [Measured](032-sc26.md) |
 | SC27 | Threaded typed product messages and fold cutoffs | Storage | Benchmarks | In development |
 | SC28 | Direct claim scans and batch retests after kernel selection | Coordinator | Benchmarks | In development |
 | SC29 | Full proof scale and fresh workloads through 20 variables | Storage | Benchmarks | In development |

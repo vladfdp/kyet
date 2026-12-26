@@ -289,3 +289,12 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC25.09 | formal expansion boundary | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
 | SC25.10 | maximum degree worker ranges | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
 | SC25.11 | selector example and memory guide | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
+| SC26.01 | reference | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-ref](032-sc26.md) |
+| SC26.02 | prepared | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-prepared](032-sc26.md) |
+| SC26.03 | sel_split | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_split](032-sc26.md) |
+| SC26.04 | sel_simd | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_simd](032-sc26.md) |
+| SC26.05 | sel_packed | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_packed](032-sc26.md) |
+| SC26.06 | sel_blocks | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_blocks](032-sc26.md) |
+| SC26.07 | sel_blocks_simd | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_blocks_simd](032-sc26.md) |
+| SC26.08 | sel_masks3 | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_masks3](032-sc26.md) |
+| SC26.09 | sel_masks4 | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_masks4](032-sc26.md) |
