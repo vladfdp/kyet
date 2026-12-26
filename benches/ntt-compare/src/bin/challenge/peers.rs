@@ -13,7 +13,12 @@ use p3_binary_field::{Ghash128, Poly64, TowerLevel};
 use p3_matrix::dense::RowMajorMatrix;
 
 /// Adds native LCH and explicit-basis controls for the same ordered directions.
-pub(super) fn plonky3<'a, F: BinaryField + 'a, P: ButterflyField + Default + 'a>(
+pub(super) fn plonky3<
+    'a,
+    const INV: bool,
+    F: BinaryField + 'a,
+    P: ButterflyField + Default + 'a,
+>(
     runners: &mut Vec<Runner<'a, F>>,
     shape: Shape,
     shift: F,
@@ -42,7 +47,13 @@ pub(super) fn plonky3<'a, F: BinaryField + 'a, P: ButterflyField + Default + 'a>
         "p3-lch",
         "peer",
         matrix,
-        move |data| lch.shifted_ntt_batch(data, shift),
+        move |data| {
+            if INV {
+                lch.shifted_intt_batch(data, shift)
+            } else {
+                lch.shifted_ntt_batch(data, shift)
+            }
+        },
         equal,
     ));
     runners.push(Runner::new(
@@ -50,7 +61,11 @@ pub(super) fn plonky3<'a, F: BinaryField + 'a, P: ButterflyField + Default + 'a>
         "peer",
         matrix,
         move |mut data| {
-            explicit.forward_batch(&mut data.values, width);
+            if INV {
+                explicit.inverse_batch(&mut data.values, width)
+            } else {
+                explicit.forward_batch(&mut data.values, width)
+            };
             data
         },
         equal,
@@ -64,7 +79,7 @@ pub(super) fn binary64(
     shift: Binary64,
     basis: &[Binary64],
 ) {
-    plonky3(runners, shape, shift, basis, |x| Poly64::new(x.to_bits()));
+    plonky3::<false, _, _>(runners, shape, shift, basis, |x| Poly64::new(x.to_bits()));
 }
 
 /// Adds both Plonky3 Ghash128 schedules for these field words.
@@ -74,7 +89,7 @@ pub(super) fn binary128(
     shift: Binary128,
     basis: &[Binary128],
 ) {
-    plonky3(runners, shape, shift, basis, |x| {
+    plonky3::<false, _, _>(runners, shape, shift, basis, |x| {
         Ghash128::from_repr(x.to_bits())
     });
 }

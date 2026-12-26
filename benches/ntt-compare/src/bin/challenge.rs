@@ -1,5 +1,6 @@
 //! Serial, paired comparisons on the same normalized Cantor domain.
 //!
+//! For inverse comparisons use `--inverse --tower --log-rows 9`.
 //! Build this binary explicitly with `--bin challenge` and no parallel feature.
 //! Each measured round uses identical inputs for every participant. Run with
 //! `--reverse` for the mirrored ordering. `--check` only checks one application.
@@ -45,6 +46,7 @@ struct Options {
     width: Option<usize>,
     cuts: Vec<usize>,
     peers_only: bool,
+    inverse: bool,
 }
 
 impl Options {
@@ -65,6 +67,7 @@ impl Options {
             width: None,
             cuts: vec![10],
             peers_only: false,
+            inverse: false,
         };
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {
@@ -84,11 +87,18 @@ impl Options {
                 "--log-rows" => options.log_rows = Some(value().parse().unwrap()),
                 "--width" => options.width = Some(value().parse().unwrap()),
                 "--cuts" => options.cuts = value().split(',').map(|s| s.parse().unwrap()).collect(),
+                "--inverse" => options.inverse = true,
                 "--peers-only" => options.peers_only = true,
                 _ => panic!("unknown option {arg}"),
             }
         }
         options.bytes |= options.tiny;
+        if options.inverse {
+            assert!(
+                options.tower && !options.bytes && !options.bands && options.log_rows == Some(9),
+                "inverse suite requires --tower --log-rows 9"
+            );
+        }
         if options.bytes || options.bands {
             assert!(!(options.bytes && options.bands), "pick one tower suite");
             assert!(
@@ -233,7 +243,13 @@ fn measure<F: BinaryField>(
                 println!(
                     "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                     options.profile,
-                    if options.tower { "tower" } else { "binary" },
+                    if options.inverse {
+                        "tower-inverse"
+                    } else if options.tower {
+                        "tower"
+                    } else {
+                        "binary"
+                    },
                     u8::from(options.reverse),
                     F::DEGREE,
                     shape.log_rows,
@@ -344,8 +360,10 @@ fn main() {
         } {
             if options.bits.is_none_or(|target| target == bits) {
                 match (options.tower, bits) {
-                    (true, 64) => tower::tower64(&options, shape),
-                    (true, _) => tower::tower128(&options, shape),
+                    (true, 64) if options.inverse => tower::tower64::<true>(&options, shape),
+                    (true, _) if options.inverse => tower::tower128::<true>(&options, shape),
+                    (true, 64) => tower::tower64::<false>(&options, shape),
+                    (true, _) => tower::tower128::<false>(&options, shape),
                     (false, 64) => binary64(&options, shape),
                     (false, _) => binary128(&options, shape),
                 }

@@ -22,7 +22,7 @@ use p3_matrix::dense::RowMajorMatrix;
 // Every twiddle must lie in that subfield. No basis change or permutation
 // separates these matrix entries from the caller's native input bytes.
 macro_rules! narrow {
-    ($runners:expr, $shape:expr, $basis:expr, $native:ty, $small:ty, $bits:literal) => {{
+    ($inv:expr,$runners:expr, $shape:expr, $basis:expr, $native:ty, $small:ty, $bits:literal) => {{
         if $shape.log_rows <= $bits && size_of::<$small>() < size_of::<$native>() {
             let width = size_of::<$native>() / size_of::<$small>();
             assert_eq!(size_of::<$small>() * 8, $bits);
@@ -51,7 +51,13 @@ macro_rules! narrow {
                 concat!("p3-lch-", stringify!($bits)),
                 "peer",
                 prepare,
-                move |m| lch.shifted_ntt_batch(m, <$small>::from_repr(0)),
+                move |m| {
+                    if $inv {
+                        lch.shifted_intt_batch(m, <$small>::from_repr(0))
+                    } else {
+                        lch.shifted_ntt_batch(m, <$small>::from_repr(0))
+                    }
+                },
                 equal,
             ));
             $runners.push(Runner::new(
@@ -59,7 +65,11 @@ macro_rules! narrow {
                 "peer",
                 prepare,
                 move |mut m| {
-                    explicit.forward_batch(&mut m.values, width);
+                    if $inv {
+                        explicit.inverse_batch(&mut m.values, width)
+                    } else {
+                        explicit.forward_batch(&mut m.values, width)
+                    };
                     m
                 },
                 equal,
@@ -71,7 +81,7 @@ macro_rules! narrow {
 macro_rules! tower_case {
     ($name:ident, $binary:ty, $native:ty, $peer:ty, $extra:ident) => {
         /// Compares the same tower-coordinate words on the mapped Cantor domain.
-        pub(super) fn $name(options: &Options, shape: Shape) {
+        pub(super) fn $name<const INV: bool>(options: &Options, shape: Shape) {
             assert_eq!(shape.width, 1);
             let from_word = |x: u128| <$native>::from_bits(x as _).unwrap();
             let shift = from_word(if options.shifted { SHIFT } else { 0 });
@@ -82,15 +92,25 @@ macro_rules! tower_case {
             let mut fixed = scratch();
             let mut public = scratch();
             let mut runners = vec![
-                Runner::local("kyet", |v| plan.forward_tower(v, &mut fixed).unwrap()),
+                Runner::local("kyet", |v| {
+                    if INV {
+                        plan.inverse_tower(v, &mut fixed).unwrap()
+                    } else {
+                        plan.forward_tower(v, &mut fixed).unwrap()
+                    }
+                }),
                 Runner::local("kyet-public", |v| {
-                    plan.forward_tower_public(v, &mut public).unwrap()
+                    if INV {
+                        plan.inverse_tower_public(v, &mut public).unwrap()
+                    } else {
+                        plan.forward_tower_public(v, &mut public).unwrap()
+                    }
                 }),
             ];
-            peers::plonky3(&mut runners, shape, shift, &basis, |x| {
+            peers::plonky3::<INV, _, _>(&mut runners, shape, shift, &basis, |x| {
                 <$peer>::from_repr(x.to_bits())
             });
-            $extra(&mut runners, &plan, shift);
+            $extra::<INV>(&mut runners, &plan, shift);
             #[cfg(all(
                 target_arch = "aarch64",
                 target_endian = "little",
@@ -101,23 +121,35 @@ macro_rules! tower_case {
             }
             #[cfg(target_endian = "little")]
             if !options.shifted {
-                narrow!(runners, shape, basis, $native, BinaryField8, 8);
-                narrow!(runners, shape, basis, $native, BinaryField16, 16);
-                narrow!(runners, shape, basis, $native, BinaryField32, 32);
-                narrow!(runners, shape, basis, $native, BinaryField64, 64);
+                narrow!(INV, runners, shape, basis, $native, BinaryField8, 8);
+                narrow!(INV, runners, shape, basis, $native, BinaryField16, 16);
+                narrow!(INV, runners, shape, basis, $native, BinaryField32, 32);
+                narrow!(INV, runners, shape, basis, $native, BinaryField64, 64);
             }
             if !options.peers_only {
                 if let Some(prepared) = plan.prepare_tower_bytes() {
                     runners.push(Runner::local("prepared", move |v| {
-                        prepared.forward(v).unwrap()
+                        if INV {
+                            prepared.inverse(v).unwrap()
+                        } else {
+                            prepared.forward(v).unwrap()
+                        }
                     }));
                 }
-                candidates::$name(&mut runners, shape, shift.to_binary(), options);
+                if !INV {
+                    candidates::$name(&mut runners, shape, shift.to_binary(), options);
+                }
             }
             measure(
                 options,
                 shape,
-                |v| plan.forward_tower(v, &mut reference_scratch).unwrap(),
+                |v| {
+                    if INV {
+                        plan.inverse_tower(v, &mut reference_scratch).unwrap()
+                    } else {
+                        plan.forward_tower(v, &mut reference_scratch).unwrap()
+                    }
+                },
                 from_word,
                 &mut runners,
             );
@@ -127,7 +159,11 @@ macro_rules! tower_case {
 tower_case!(tower64, Binary64, Tower64, BinaryField64, mapped64);
 tower_case!(tower128, Binary128, Tower128, BinaryField128, mapped128);
 
-fn mapped64(runners: &mut Vec<Runner<'_, Tower64>>, plan: &AdditiveNtt<Binary64>, shift: Tower64) {
+fn mapped64<const INV: bool>(
+    runners: &mut Vec<Runner<'_, Tower64>>,
+    plan: &AdditiveNtt<Binary64>,
+    shift: Tower64,
+) {
     // Plonky3 has no dedicated PolyBasisNtt at 64 bits. Give its public maps
     // the same reusable scratch convention as kyet.
     let basis: Vec<_> = (0..plan.basis().len()).map(Poly64::cantor_basis).collect();
@@ -155,7 +191,11 @@ fn mapped64(runners: &mut Vec<Runner<'_, Tower64>>, plan: &AdditiveNtt<Binary64>
             for (dst, &v) in reuse.iter_mut().zip(&data) {
                 *dst = v.into();
             }
-            explicit.forward(&mut reuse);
+            if INV {
+                explicit.inverse(&mut reuse)
+            } else {
+                explicit.forward(&mut reuse)
+            };
             for (dst, &v) in data.iter_mut().zip(&reuse) {
                 *dst = v.into();
             }
@@ -172,7 +212,12 @@ fn mapped64(runners: &mut Vec<Runner<'_, Tower64>>, plan: &AdditiveNtt<Binary64>
                 *dst = v.into();
             }
             let input = RowMajorMatrix::new(std::mem::take(&mut scratch), 1);
-            scratch = lch.shifted_ntt_batch(input, shift).values;
+            scratch = if INV {
+                lch.shifted_intt_batch(input, shift)
+            } else {
+                lch.shifted_ntt_batch(input, shift)
+            }
+            .values;
             for (dst, &v) in data.iter_mut().zip(&scratch) {
                 *dst = v.into();
             }
@@ -182,7 +227,7 @@ fn mapped64(runners: &mut Vec<Runner<'_, Tower64>>, plan: &AdditiveNtt<Binary64>
     ));
 }
 
-fn mapped128(
+fn mapped128<const INV: bool>(
     runners: &mut Vec<Runner<'_, Tower128>>,
     plan: &AdditiveNtt<Binary128>,
     shift: Tower128,
@@ -209,7 +254,13 @@ fn mapped128(
         "p3-fused",
         "peer",
         matrix,
-        move |data| PolyBasisNtt.shifted_ntt_batch(data, shift),
+        move |data| {
+            if INV {
+                PolyBasisNtt.shifted_intt_batch(data, shift)
+            } else {
+                PolyBasisNtt.shifted_ntt_batch(data, shift)
+            }
+        },
         equal,
     ));
     let basis: Vec<_> = (0..plan.basis().len())
@@ -225,7 +276,11 @@ fn mapped128(
             for (dst, &v) in scratch.iter_mut().zip(&data.values) {
                 *dst = v.into();
             }
-            explicit.forward(&mut scratch);
+            if INV {
+                explicit.inverse(&mut scratch)
+            } else {
+                explicit.forward(&mut scratch)
+            };
             for (dst, &v) in data.values.iter_mut().zip(&scratch) {
                 *dst = v.into();
             }
@@ -233,7 +288,8 @@ fn mapped128(
         },
         equal,
     ));
-    if shift.to_repr() == 0 {
+    // The pinned NeighborsLastSingleThread inverse is unimplemented.
+    if !INV && shift.to_repr() == 0 {
         // Compose Plonky3's tower maps with the packed Binius64 GHASH paths.
         add_binius::<PackedGhash1x128b>(runners, plan, 10);
         add_binius::<PackedGhash2x128b>(runners, plan, 10);
