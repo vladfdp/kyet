@@ -6,6 +6,8 @@ mod batch;
 mod common;
 #[path = "support/eq.rs"]
 mod eq;
+#[path = "support/forms.rs"]
+mod forms;
 #[path = "support/search.rs"]
 mod search;
 #[path = "support/selector.rs"]
@@ -470,6 +472,15 @@ fn benchmarks(c: &mut Criterion) {
             | "sel_dense"
             | "sel_compact"
     ) {
+        return;
+    }
+    if matches!(
+        mode.as_str(),
+        "reference" | "default" | "forms_materialize" | "forms_recompute"
+    ) {
+        forms::benchmarks(c);
+    }
+    if matches!(mode.as_str(), "forms_materialize" | "forms_recompute") {
         return;
     }
     let mut product_set = false;

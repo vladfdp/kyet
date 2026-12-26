@@ -109,3 +109,11 @@ After binding, use `group.openings(&point, SelectorWeights::Split)` to recover e
 When each selected gate multiplies two input gates and all tables are Binary64, including unused columns, use `let products = batch.combine_products(&weights)?;`. The statements, timing of verifier randomness and independent opening requirements are the same as for `Batch::combine`. Repeated inputs, squares, duplicate claims, disjoint pairs and arbitrary sharing are allowed. The prover uses `products.prover(&tables)?`. The verifier derives the same weighted statement independently and uses `products.statement().verifier()?` followed by `products.statement().check(&terminal, &openings)?`. Other gate shapes or input fields can use the general batch API.
 
 This path scans the two input columns of each product directly. It shares folds by input ID, but reads shared columns again for each product. The required per-round coefficient scratch is constant. The weighted statement, input tables, folded tables, ordered product list and verifier state remain live separately.
+
+### Products of three input sums
+
+Use `FormProver::new(&circuit, &columns, groups, mode, sum)?` with ordered `Binary64` columns and three lists of input IDs. For example, `[&[0,1], &[2,3], &[4,5]]` proposes `(A+B)(C+D)(E+F)`. A supplied sum must be correct. Keep the original verifier, challenges and opening checks. Call `round_polynomial`, `bind` and `finish` as for the ordinary prover. The result contains every original opening, including those for unused columns.
+
+The circuit must have syntactic degree bound three. Each proposed group must be nonempty and list valid IDs. Groups can overlap, and repetitions are retained. The constructor checks formal equality with the original circuit. It returns `Error::Expression` on a mismatch and `Error::ResourceLimit` for more than 16,384 total expanded terms across reachable gates and the proposed product before cancellation. The ordinary prover remains available for circuits outside these limits.
+
+`FormMode::Materialize` builds three base tables, folds those sums, then evaluates each original input at the completed point. `FormMode::Recompute` forms three pairs of endpoints during each suffix visit and folds the originals throughout.

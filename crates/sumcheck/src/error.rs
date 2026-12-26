@@ -9,6 +9,8 @@ pub enum Error {
     InvalidInput,
     /// A gate refers forward or a requested output is missing or incompatible.
     InvalidGate,
+    /// The declared linear forms do not multiply to the original circuit polynomial.
+    Expression,
     /// A dimension or circuit exceeds the supported resource bounds.
     ResourceLimit,
     /// A table has the wrong number of variables.
@@ -37,6 +39,7 @@ impl fmt::Display for Error {
         f.write_str(match self {
             Self::InputCount => "wrong number of inputs",
             Self::InvalidInput => "invalid input ID or field",
+            Self::Expression => "linear forms do not match circuit",
             Self::InvalidGate => "invalid gate reference or unsupported output",
             Self::ResourceLimit => "resource limit exceeded",
             Self::Dimension => "table dimension mismatch",

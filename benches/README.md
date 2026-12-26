@@ -292,3 +292,7 @@ Filter `^sumcheck/selectors/total/(8|12|16|18)$` for the original ten-column fix
 ### Direct product batches
 
 In the `batch_shared` and `batch_disjoint` groups, `KYET_SUMCHECK=dots` uses direct sums of products and the same weighted statement as `batch`. Both timing stages include compiling the paired indices and weights, constructing the weighted circuit, all prover and verifier steps and terminal checks. `total` includes the same four initial scans as the other batch modes. `supplied` starts with all four sums. Compare against `reference` for four separate proofs and against `batch` and `factored_batch` for the general and common-factor reductions.
+
+### Products of three input sums
+
+Filter by `^sumcheck/forms_(factored|shared|expanded)/(total|supplied)/(8|12|16|18)$`. Select `KYET_SUMCHECK=reference`, `default`, `forms_materialize` or `forms_recompute`. Each mode uses the corresponding ordinary circuit's six seeded base tables, challenges and independent openings. `total` includes the ordinary initial claim scan of that circuit. `supplied` starts with the claim ready. Both structured schedules use the available sum. Both stages include formal identity checking in the structured constructors, table creation, prover and verifier work, original input openings and terminal checking. Each selected fixture compares full messages and openings against the dense reference before timing.
