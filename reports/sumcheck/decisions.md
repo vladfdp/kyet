@@ -156,3 +156,7 @@ With eight dense Boolean columns plus base and extension data at 18 variables, t
 ## 2026-12-26 · SC31
 
 Both Metal first-fold paths lost against the ordinary CPU prover in all 16 comparisons in both orders. At 18 variables the CPU product took 1.54 ms. The same proof with a CPU restart took 1.48 ms, and the 32-bit and 64-bit device paths took 4.47 and 5.29 ms. The CPU cubic took 3.42 ms versus 7.51 and 8.84 ms with Metal. The device paths also lost against CPU restart at this size, so re-entry alone does not explain the gap. Keep this experiment standalone. These results cover one synchronous host-to-host bind on this device. They leave fully resident proofs open. [Whole proofs and controls](037-sc31.md).
+
+## 2026-12-26 · SC32
+
+One-pass preparation beat the full two-pass reference and the current two-pass default on all 55 size and circuit pairs in both orders. Median per-case ratios were 1.65× and 1.71× versus reference and 1.41× and 1.42× versus default. At 16 variables the two-base product fell from 2.58–2.72 ms to 337–342 µs. Use preparation when both sum and proof are needed. [Evidence and alternatives](038-sc32.md).

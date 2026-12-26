@@ -419,3 +419,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC31.30 | product 18 metal32 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
 | SC31.31 | product 18 metal64 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
 | SC31.32 | product 18 restart | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC32.01 | reference | Coordinator | SC10B | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-ref](038-sc32.md) |
+| SC32.02 | default | Coordinator | SC10B | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-default](038-sc32.md) |
+| SC32.03 | with_claim | Coordinator | SC10B | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-with_claim](038-sc32.md) |
+| SC32.04 | prepared | Coordinator | SC10B | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-prepared](038-sc32.md) |

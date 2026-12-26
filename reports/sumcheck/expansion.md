@@ -30,9 +30,10 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC29 | Full proof scale and fresh workloads through 20 variables | Storage | Benchmarks | [Measured](035-sc29.md) |
 | SC30 | Heap high-water marks and allocation counts during whole proofs | Storage | Peers | [Measured](036-sc30.md) |
 | SC31 | Complete hybrid proofs with a Metal first fold and two CPU controls | Storage | Peers | [Measured](037-sc31.md) |
-| SC32 | Final matched phase 1 reference and constructor verification | Coordinator | Peers | In development |
+| SC32 | Final matched phase 1 reference and constructor verification | Coordinator | Peers | [Measured](038-sc32.md) |
 | SC33 | Delayed parity prover and cross-check at scale with threaded variants | Storage | Products + Benchmarks | In development |
 | SC34 | Worker and cutoff sweep across all thread counts through 16 | Storage | Products + Benchmarks | In development |
+| SC35 | Confirm the worker shortlist at 20 variables on a new seed | Storage | Products + Benchmarks | In development |
 | Final | Independent audit and recommendations | Coordinator | Peers | Pending |
 
 The interactive core requires caller-provided randomness and independent or authenticated openings. The plan ties transcript security and hiding to a downstream commitment scheme. None has been specified in this workspace. The additional execution paths retain the interactive contract. No benchmark or compression result implies zero knowledge.
