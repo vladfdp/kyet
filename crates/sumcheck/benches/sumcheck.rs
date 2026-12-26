@@ -461,6 +461,7 @@ fn benchmarks(c: &mut Criterion) {
             | "sel_simd"
             | "sel_dense"
             | "sel_compact"
+            | "sel_packed"
     ) {
         selector::benchmarks(c);
     }
@@ -473,6 +474,7 @@ fn benchmarks(c: &mut Criterion) {
             | "sel_simd"
             | "sel_dense"
             | "sel_compact"
+            | "sel_packed"
     ) {
         return;
     }

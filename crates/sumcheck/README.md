@@ -123,3 +123,20 @@ The circuit must have syntactic degree bound three. Each proposed group must be 
 When the producer also computes the initial sum, call `EqualityProver::prepare(&a, &b, &z, mode)?` or `FormProver::prepare(&circuit, &columns, groups, mode)?`. Each returns `(sum, prover)` and performs the checks of its usual constructor. Use `Prover::prepare` for the ordinary dense circuit. The agreed statement and independent terminal opening checks remain the verifier's responsibility.
 
 Deliver the first message with `round_polynomial` as usual. Before delivery, `bind` returns `Error::MissingRound` without consuming the cached coefficients. Bind only after the verifier has accepted the message and the challenge is available. If there are no variables, the initial sum is the product at the single vertex. Call `finish` directly. If the sum is already available, use the ordinary structured constructors and pass `Some(sum)` to the forms constructor. Calling `EqualityProver::sum` still performs a separate scan.
+
+### Packed Boolean selector groups
+
+`PackedSelectors::new(&columns)` borrows one to eight equal-dimension
+`PackedBits` columns, including repeated columns. It XORs corresponding
+bytes and expands just the sum to a dense Boolean table. Use
+`Table::Bit(group.sum())` in a smaller prover circuit when the original
+circuit uses these inputs only through their sum. Linearity of multilinear
+extension gives the same sum at every extension-field point, so every
+round polynomial is preserved. The first challenge widens the aggregate
+just like an ordinary bit input.
+
+`group.openings(point)` returns one value per original selector in order.
+The verifier still needs independent openings for every original input and
+checks the original circuit. The packed columns remain borrowed through
+the opening step. The byte lookups depend on witness values and are
+variable-time.

@@ -319,3 +319,24 @@ The directory `target/bench-runs/<run>` receives `metadata.json`, `raw.tsv` and 
 Use `KYET_SUMCHECK=prepared` for a dense baseline in either family. For `^sumcheck/equality/total/(8|12|16|18)$` select `eq_split_prepare` or `eq_stream_prepare`. For `^sumcheck/forms_(factored|shared|expanded)/total/(8|12|16|18)$` select `forms_materialize_prepare` or `forms_recompute_prepare`. Compare with the corresponding mode without the `_prepare` suffix to isolate claim preparation. Dense baselines still construct the full equality column where applicable. These modes only register `total` because the operation computes the initial sum.
 
 The timer covers construction and allocation, initial sum and first message, subsequent prover and verifier work, prover openings and the terminal check against ready independent openings. Inputs, challenges and independent openings are prepared outside timing. Before sampling each selected fixture, compare the computed sum, all messages and original openings against the dense reference and independent evaluations. These are operation counts and reproduction settings. They do not predict elapsed speedups.
+
+### Prepacked selector openings
+
+Run `^sumcheck/packed_selectors/(total|ready)/(8|12|16|18)$` with
+`KYET_SUMCHECK` set in turn to `reference`, `prepared`, `sel_split` and
+`sel_packed`. All four modes prove the same `mixed10` instance and include
+computing the claim, allocating prover state, emitting and checking the
+rounds, producing all ten openings and checking the original terminal
+relation on independent openings. The reference computes the claim
+separately. Prepared combines the claim and first message. Both selector
+variants use the same deferred direct product kernel for the sum, base
+and extension inputs. The split variant builds row indices and uses split
+equality weights. The packed variant uses the original packed columns.
+
+`total` begins with identical dense inputs and charges `sel_packed` for
+converting all eight selectors. `ready` begins with each mode's native
+inputs, so only `sel_packed` moves that conversion outside timing. Both
+include constructing the selector group. Fixture generation, independent
+opening computation and full message-by-message differential checks
+happen outside timing. Compare within a stage and keep the two dense
+controls for each stage to gauge run-to-run variation.

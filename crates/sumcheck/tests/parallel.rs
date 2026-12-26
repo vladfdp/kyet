@@ -165,3 +165,44 @@ fn worker_bounds_and_input_free_circuits() {
         assert!(p.finish().unwrap().is_empty());
     }
 }
+
+#[test]
+fn direct_preparation_and_fallbacks_preserve_parallel_fold_order() {
+    use kyet_sumcheck::Direct;
+    let n = 5;
+    let bits = Mle::from_evaluations((0..1 << n).map(|i| F2::from(i % 3 == 0)).collect()).unwrap();
+    let b = Mle::from_evaluations((0..1 << n).map(|i| base(i + 7)).collect()).unwrap();
+    let q = Mle::from_evaluations(
+        (0..1 << n)
+            .map(|i| Q::new(base(i * i), base(i + 2)))
+            .collect(),
+    )
+    .unwrap();
+    let tables = [Table::Bit(&bits), Table::Base(&b), Table::Extension(&q)];
+    let gates = vec![
+        Input(0),
+        Input(1),
+        Input(2),
+        Mul(1, 2),
+        Mul(3, 0),
+        Mul(0, 1),
+        Add(5, 2),
+    ];
+    // Native direct scans, then a first-round fallback and a permanent
+    // fallback. Every path also exercises three workers and the serial tail.
+    for root in [3, 4, 5, 6] {
+        let c = Circuit::new(3, gates.clone(), root).unwrap();
+        let sum = initial_claim(&c, n, &tables).unwrap();
+        for mode in [Direct::Scalar, Direct::Deferred, Direct::Simd] {
+            let (computed, prepared) = Prover::prepare_direct(&c, n, &tables, mode).unwrap();
+            assert_eq!(computed, sum);
+            for prover in [
+                prepared,
+                Prover::direct(&c, n, &tables, None, mode).unwrap(),
+                Prover::direct(&c, n, &tables, Some(sum), mode).unwrap(),
+            ] {
+                compare(&c, &tables, prover.with_worker_cutoff(3, 1).unwrap());
+            }
+        }
+    }
+}

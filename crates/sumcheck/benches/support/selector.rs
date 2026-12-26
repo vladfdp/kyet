@@ -3,10 +3,12 @@ use std::{cell::OnceCell, hint::black_box};
 
 use crate::{Engine, Fixture, Instance, common, graph};
 use criterion::{BenchmarkId, Criterion, Throughput};
-use kyet_field::{Field, Quadratic128 as Q};
+use kyet_field::{F2, Field, Quadratic128 as Q};
+use kyet_polynomial::MultilinearEvaluationPolynomial as Mle;
 use kyet_sumcheck::{
     CompressedRound, Direct, Prover, SelectorGroup, SelectorWeights, Table, Verifier, initial_claim,
 };
+use kyet_sumcheck::{PackedBits, PackedSelectors};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Mode {
@@ -22,11 +24,28 @@ const FAST: Mode = Mode {
 };
 
 fn proof<const CHECK: bool>(f: &Fixture, x: &Instance<'_>, mode: Mode) -> Q {
-    let n = x.point.len();
     let bits = f.bits.iter().collect::<Vec<_>>();
     let group = SelectorGroup::new(&bits).unwrap();
+    prove::<CHECK>(x, mode, group.sum(), |point| {
+        group.openings(point, mode.weights).unwrap()
+    })
+}
+
+fn proof_packed<const CHECK: bool>(bits: &[PackedBits], x: &Instance<'_>) -> Q {
+    let refs = bits.iter().collect::<Vec<_>>();
+    let group = PackedSelectors::new(&refs).unwrap();
+    prove::<CHECK>(x, FAST, group.sum(), |point| group.openings(point).unwrap())
+}
+
+fn prove<const CHECK: bool>(
+    x: &Instance<'_>,
+    mode: Mode,
+    selector: &Mle<F2>,
+    openings: impl FnOnce(&[Q]) -> Vec<Q>,
+) -> Q {
+    let n = x.point.len();
     let c = graph("mixed");
-    let inputs = [Table::Bit(group.sum()), x.tables[8], x.tables[9]];
+    let inputs = [Table::Bit(selector), x.tables[8], x.tables[9]];
     let (sum, mut p) = match mode.direct {
         Some(method) => Prover::prepare_direct(&c, n, &inputs, method),
         None => Prover::prepare(&c, n, &inputs),
@@ -55,7 +74,7 @@ fn proof<const CHECK: bool>(f: &Fixture, x: &Instance<'_>, mode: Mode) -> Q {
     }
     let last = p.finish().unwrap();
     let terminal = v.finish().unwrap();
-    let mut opened = group.openings(&terminal.point, mode.weights).unwrap();
+    let mut opened = openings(&terminal.point);
     if CHECK {
         assert_eq!(last[0], opened.iter().fold(Q::ZERO, |a, &x| a + x));
     }
@@ -79,6 +98,7 @@ pub(super) fn validate(f: &Fixture, x: &Instance<'_>) {
 
 /// Compare all three terminal weight schedules with ordinary ten-column proofs.
 pub fn benchmarks(c: &mut Criterion) {
+    packed_benchmarks(c);
     let (engine, mode) = match std::env::var("KYET_SUMCHECK")
         .as_deref()
         .unwrap_or("reference")
@@ -158,6 +178,48 @@ pub fn benchmarks(c: &mut Criterion) {
                 }
             }
         });
+    }
+    group.finish();
+}
+
+fn packed_benchmarks(c: &mut Criterion) {
+    let mode = std::env::var("KYET_SUMCHECK").unwrap_or_else(|_| "reference".into());
+    let engine = match mode.as_str() {
+        "reference" => Engine::Reference,
+        "prepared" | "sel_split" | "sel_packed" => Engine::Prepared,
+        _ => return,
+    };
+    let mut group = common::flat_group(c, "sumcheck/packed_selectors");
+    for n in [8, 12, 16, 18] {
+        let fixture = OnceCell::new();
+        let checked = OnceCell::new();
+        group.throughput(Throughput::Elements(1 << n));
+        for stage in ["total", "ready"] {
+            group.bench_function(BenchmarkId::new(stage, n), |b| {
+                let f = fixture.get_or_init(|| Fixture::new("mixed10", n));
+                let pack = || f.bits.iter().map(PackedBits::pack).collect::<Vec<_>>();
+                let x = checked.get_or_init(|| {
+                    let x = Instance::checked(f, engine, false);
+                    validate(f, &x);
+                    proof_packed::<true>(&pack(), &x);
+                    x
+                });
+                match mode.as_str() {
+                    "sel_packed" if stage == "total" => {
+                        b.iter(|| proof_packed::<false>(&pack(), x))
+                    }
+                    "sel_packed" => {
+                        let packed = pack();
+                        b.iter(|| proof_packed::<false>(black_box(&packed), x));
+                    }
+                    "sel_split" => b.iter(|| fast(black_box(f), x)),
+                    "prepared" => b.iter(|| x.proof(black_box(x.sum))),
+                    _ => b.iter(|| {
+                        x.proof(initial_claim(x.circuit, n, black_box(&x.tables)).unwrap())
+                    }),
+                }
+            });
+        }
     }
     group.finish();
 }
