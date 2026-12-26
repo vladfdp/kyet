@@ -314,3 +314,10 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC28.08 | factored_batch_direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-factored_batch_direct_sum](034-sc28.md) |
 | SC28.09 | dots | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-dots](034-sc28.md) |
 | SC28.10 | dots_direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-dots_direct_sum](034-sc28.md) |
+| SC29.01 | reference | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-ref](035-sc29.md) |
+| SC29.02 | default | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-default](035-sc29.md) |
+| SC29.03 | prepared | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-prepared](035-sc29.md) |
+| SC29.04 | scale_simd | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_simd](035-sc29.md) |
+| SC29.05 | scale_threads4 | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_threads4](035-sc29.md) |
+| SC29.06 | scale_threads8 | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_threads8](035-sc29.md) |
+| SC29.07 | scale_generic4 | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_generic4](035-sc29.md) |

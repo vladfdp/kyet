@@ -144,3 +144,7 @@ Four workers at 2,048 pairs per worker beat serial in both orders for all eight 
 ## 2026-12-26 · SC28
 
 At 18 variables a separate Binary64 product sum fell from 2.13–2.14 ms to about 79 µs. With the same claim-aware prover on both sides, the proof including that sum fell from 3.46–3.47 ms to 1.40 ms. All 24 specialized totals improved twice. The four constant-offset controls split by order. Use the typed scan when a statement must be fixed separately. [Evidence and alternatives](034-sc28.md).
+
+## 2026-12-26 · SC29
+
+At 20 variables the ten-column proof took 209.44–210.10 ms with full convolution and 133.89–141.95 ms with dense preparation. Grouping the eight selectors with blockwise openings and paired SIMD took 14.40–15.23 ms on one thread and 7.54–8.12 ms with up to four workers. The combined improvement over the reference was 27.87× and 25.81×. Threading within the grouped path gave 1.91× and 1.88×. [Evidence and alternatives](035-sc29.md).
