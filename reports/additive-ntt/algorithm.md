@@ -17,7 +17,7 @@
 | k novel coefficients, k a power of two ≤ n | `forward_padded` | n values, coefficients implicitly padded | n caller-supplied output |
 | k evaluations on the first k points, same size constraints | `extend` | n evaluations, original prefix retained | n caller-supplied output |
 | n tower inputs | `forward_tower`, `inverse_tower` on a binary plan | n tower outputs, in place | n caller-supplied binary scratch |
-| Native Tower64 or Tower128, unshifted canonical Cantor domain up to 256 points | `prepare_tower_bytes` then `forward` or `inverse` | Native words in place | At most 6 KiB retained on little-endian NEON or 1.5 KiB elsewhere, constant call scratch |
+| Native Tower64 or Tower128, unshifted canonical Cantor domain up to 512 points | `prepare_tower_bytes` then `forward` or `inverse` | Native words in place | At most 12 KiB of triples on little-endian NEON or 3 KiB elsewhere, one inline correction, constant call scratch |
 | One large transform with the optional `parallel` feature | `forward_parallel`, `inverse_parallel` | n entries, in place | No extra field buffer, Rayon task and stack space |
 
 All transform checks precede mutation. The zero-dimensional domain is a valid one-point transform. A zero-length message, zero batch width, an oversized monomial polynomial and linearly dependent directions are errors. The field type chooses the representation. All public-value-only conversion methods end in `_public`. No timing-independence guarantee applies to these variable-time fields.
@@ -73,7 +73,7 @@ The [prepared radix-four plan](../../crates/polynomial/src/additive/binary.rs) a
 
 There are floor(n/3) blocks across all such rows. The [field operations](../../crates/field/src/arithmetic/radix4.rs) use a scalar fallback and share unreduced products on Apple AArch64 with AES and NEON. The [derivation](split.md) covers both directions. The library stores two field elements even at degree 128, computing the two shifted columns once per block. The original 128-bit benchmark instead retains the columns in its tables. This reduces the library's stored payload by half. An unpaired top level runs first for evaluation and last for interpolation. An empty set of levels is the identity.
 
-The [tower plan](../../crates/polynomial/src/additive/prepared_tower.rs) is a separate choice for native coordinate words on tiny domains. Preparation returns `None` if the shift is nonzero, the basis is not the selected Cantor prefix or its length exceeds eight. At preparation, little-endian NEON uses an 8 KiB table and up to 128 factors to form the packed triples. Both directions use the same triples. The [subfield study](subfield.md) explains the byte linear maps.
+The [tower plan](../../crates/polynomial/src/additive/prepared_tower.rs) is a separate choice for native coordinate words on tiny domains. Preparation returns `None` if the shift is nonzero, the basis is not the selected Cantor prefix or its length exceeds nine. At preparation, little-endian NEON uses an 8 KiB table and up to 256 factors to form the packed triples. Both directions use the same triples. At 512 points a shared correction applies to the upper half of the last layer, as in the Tail experiment. The [subfield study](subfield.md) explains the byte linear maps.
 
 ### Parallel and systematic transforms
 

@@ -58,3 +58,48 @@ macro_rules! pass {
 
 pass!(Tower64, u64, pass64);
 pass!(Tower128, u128, pass128);
+
+macro_rules! tail {
+    ($field:ty,$word:ty,$name:ident) => {
+        pub(super) fn $name<const INV: bool, const MIX: bool>(
+            values: &mut [$field],
+            factors: &[TowerRadix4],
+            v: Map,
+        ) {
+            // Broadcast each binary column into its selected byte lanes.
+            let product = |x: $word, t: Map| {
+                let mut value = 0;
+                for (i, column) in t.0.into_iter().enumerate() {
+                    let bits = (x >> i) & (<$word>::MAX / 255);
+                    value ^= bits * <$word>::from(column);
+                }
+                value
+            };
+            for (chunk, &TowerRadix4([_, l, r])) in
+                values.as_chunks_mut::<4>().0.iter_mut().zip(factors)
+            {
+                for ([x, y], map) in chunk.as_chunks_mut::<2>().0.iter_mut().zip([l, r]) {
+                    if INV {
+                        *y += *x;
+                    }
+                    let b = y.to_bits();
+                    let mut p = product(b, map);
+                    if MIX {
+                        // Each pair of bytes (a,b) gains (v*b,v*a+b)
+                        // because the generator times v equals one.
+                        let odd = <$word>::MAX / 257 * 256;
+                        let swapped = ((b & odd) >> 8) | ((b & !odd) << 8);
+                        p ^= product(swapped, v) ^ (b & odd);
+                    }
+                    *x += <$field>::from_bits(p).unwrap();
+                    if !INV {
+                        *y += *x;
+                    }
+                }
+            }
+        }
+    };
+}
+
+tail!(Tower64, u64, tail64);
+tail!(Tower128, u128, tail128);

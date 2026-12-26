@@ -98,3 +98,68 @@ impl TowerRadix4 {
 
 passes!(Tower64, forward64, inverse64, pass64);
 passes!(Tower128, forward128, inverse128, pass128);
+
+/// A final layer of adjacent butterflies with one common upper byte.
+///
+/// For each triple in order, use the left and right [`Tower8`] factors
+/// as the low bytes of the multipliers for two consecutive pairs of
+/// tower words. The parent factor is unused. Multipliers in the first
+/// half have upper byte zero, and those in the second half share the
+/// public upper byte supplied to [`TowerButterflies::prepare_tail`].
+///
+/// The two bytes encode a [`crate::Tower16`] factor in packed tower
+/// coordinates. Each butterfly updates `x += factor*y` then `y += x`.
+/// Inverse butterflies reverse the updates. Neither operation allocates
+/// or indexes memory by coefficient values. No timing guarantee applies.
+#[derive(Clone, Copy)]
+pub struct TowerTail(backend::Map);
+
+impl TowerButterflies {
+    /// Packs a shared public upper byte for a [`TowerTail`] without allocating.
+    ///
+    /// Panics unless `z * v = 1` where `z` is the generator of [`Tower8`],
+    /// the element with packed bits `0x10`. This restriction makes the
+    /// diagonal correction on odd bytes the identity.
+    pub fn prepare_tail(&self, v: Tower8) -> TowerTail {
+        use crate::Field;
+        assert_eq!(v * Tower8::from_bits(0x10).unwrap(), Tower8::ONE);
+        TowerTail(backend::Map::new(self, v))
+    }
+}
+
+macro_rules! tails {
+    ($field:ty,$forward:ident,$inverse:ident,$pass:ident) => {
+        impl TowerTail {
+            /// Applies the final layer in place without allocation.
+            ///
+            /// Panics before writing unless there is a positive even
+            /// number of triples with exactly four words per triple.
+            #[inline]
+            pub fn $forward(&self, values: &mut [$field], factors: &[TowerRadix4]) {
+                self.$pass::<false>(values, factors);
+            }
+
+            /// Reverses the final layer in place without allocation.
+            ///
+            /// Panics before writing unless there is a positive even
+            /// number of triples with exactly four words per triple.
+            #[inline]
+            pub fn $inverse(&self, values: &mut [$field], factors: &[TowerRadix4]) {
+                self.$pass::<true>(values, factors);
+            }
+
+            #[inline]
+            fn $pass<const INV: bool>(&self, values: &mut [$field], factors: &[TowerRadix4]) {
+                let k = factors.len();
+                assert!(k > 0 && k.is_multiple_of(2) && k.checked_mul(4) == Some(values.len()));
+                let (x, y) = values.split_at_mut(values.len() / 2);
+                let (l, r) = factors.split_at(k / 2);
+                backend::$pass::<INV, false>(x, l, self.0);
+                backend::$pass::<INV, true>(y, r, self.0);
+            }
+        }
+    };
+}
+
+tails!(Tower64, forward64, inverse64, tail64);
+tails!(Tower128, forward128, inverse128, tail128);

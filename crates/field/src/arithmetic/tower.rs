@@ -3,7 +3,7 @@
 use crate::{Field, Tower8, Tower16};
 
 mod packed;
-pub use packed::TowerRadix4;
+pub use packed::{TowerRadix4, TowerTail};
 
 #[cfg(all(
     target_arch = "aarch64",

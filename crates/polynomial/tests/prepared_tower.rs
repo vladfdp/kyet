@@ -7,7 +7,7 @@ macro_rules! check {
     ($name:ident,$binary:ty,$tower:ty) => {
         #[test]
         fn $name() {
-            for m in 0..=8 {
+            for m in 0..=9 {
                 let base = AdditiveNtt::<$binary>::cantor(m, <$binary>::ZERO).unwrap();
                 let plan = base.prepare_tower_bytes().unwrap();
                 let n = 1 << m;
@@ -78,7 +78,7 @@ macro_rules! check {
                 let shifted = AdditiveNtt::<$binary>::cantor(m, <$binary>::ONE).unwrap();
                 assert!(shifted.prepare_tower_bytes().is_none());
             }
-            let large = AdditiveNtt::<$binary>::cantor(9, <$binary>::ZERO).unwrap();
+            let large = AdditiveNtt::<$binary>::cantor(10, <$binary>::ZERO).unwrap();
             assert!(large.prepare_tower_bytes().is_none());
             let mut basis = <$binary>::CANTOR_BASIS[..8].to_vec();
             basis.swap(2, 3);

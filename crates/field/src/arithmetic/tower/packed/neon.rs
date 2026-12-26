@@ -195,3 +195,70 @@ macro_rules! pass {
 
 pass!(Tower64, pass64);
 pass!(Tower128, pass128);
+
+/// The upper factor v exchanges the coordinates and contributes z*v on
+/// the odd bytes. The constructor checks z*v = 1.
+#[inline(always)]
+fn correct<const MIX: bool>(x: V, low: V, v: Map) -> V {
+    if !MIX {
+        return low;
+    }
+    // SAFETY: NEON arithmetic on initialized registers.
+    unsafe {
+        let odd = vandq_u8(x, vreinterpretq_u8_u16(vdupq_n_u16(0xff00)));
+        veorq_u8(low, veorq_u8(v.product(vrev16q_u8(x)), odd))
+    }
+}
+
+#[inline]
+pub(super) fn tail64<const INV: bool, const MIX: bool>(
+    values: &mut [Tower64],
+    factors: &[TowerRadix4],
+    v: Map,
+) {
+    for (chunk, &TowerRadix4([_, l, r])) in values.as_chunks_mut::<4>().0.iter_mut().zip(factors) {
+        let addr = chunk.as_mut_ptr().cast::<u64>();
+        // SAFETY: Tower64 is transparent over u64. All words are valid.
+        // LD2 and ST2 span precisely this uniquely borrowed four-word chunk.
+        unsafe {
+            let uint64x2x2_t(mut x, mut y) = vld2q_u64(addr);
+            if INV {
+                y = veorq_u64(x, y);
+            }
+            let b = vreinterpretq_u8_u64(y);
+            x = veorq_u64(x, vreinterpretq_u64_u8(correct::<MIX>(b, l.two(r, b), v)));
+            if !INV {
+                y = veorq_u64(x, y);
+            }
+            vst2q_u64(addr, uint64x2x2_t(x, y));
+        }
+    }
+}
+
+#[inline]
+pub(super) fn tail128<const INV: bool, const MIX: bool>(
+    values: &mut [Tower128],
+    factors: &[TowerRadix4],
+    v: Map,
+) {
+    for (chunk, &TowerRadix4([_, l, r])) in values.as_chunks_mut::<4>().0.iter_mut().zip(factors) {
+        for (pair, map) in chunk.as_chunks_mut::<2>().0.iter_mut().zip([l, r]) {
+            let addr = pair.as_mut_ptr().cast::<u8>();
+            // SAFETY: Tower128 is transparent over u128. All bit patterns
+            // are valid. Each vector spans exactly one word of the pair.
+            unsafe {
+                let mut x = vld1q_u8(addr);
+                let mut y = vld1q_u8(addr.add(16));
+                if INV {
+                    y = veorq_u8(x, y);
+                }
+                x = veorq_u8(x, correct::<MIX>(y, map.product(y), v));
+                if !INV {
+                    y = veorq_u8(x, y);
+                }
+                vst1q_u8(addr, x);
+                vst1q_u8(addr.add(16), y);
+            }
+        }
+    }
+}

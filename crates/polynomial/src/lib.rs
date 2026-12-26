@@ -20,7 +20,7 @@
 //! [`PreparedMonomialConversion`] reuses Taylor expansion tables on general domains.
 //! For interleaved transforms on public Tower8 or Tower16 domains,
 //! [`TowerBatchNtt`] reuses a byte-field table across calls.
-//! For up to 256 points on an unshifted Cantor domain, [`PreparedTowerNtt`]
+//! For up to 512 points on an unshifted Cantor domain, [`PreparedTowerNtt`]
 //! evaluates and interpolates full Tower64 or Tower128 words without scratch.
 //!
 //! # Evaluating on a binary subspace
