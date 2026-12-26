@@ -448,3 +448,8 @@ The lead and independent auditor verified the settings, sample sets, pool capaci
 | MT16 product messages | 8 | Products | Lead | MT03, MT05 | measured | [016](016-consumers.md) |
 | MT16 additive FFT | 12 | Audit | Products | MT03 | measured | [016](016-consumers.md) |
 | MT17 Boolean layouts | 37 | Reference | Products | MT15 | measured | [016](016-consumers.md) |
+| MT18 dense products | 47 | Audit | Lead | MT15 | measured | [017](017-tuning.md) |
+| MT18 degree-128 scans | 80 | Products | Reference | MT13, MT15 | measured | [017](017-tuning.md) |
+| MT18 packed rows | 40 | Reference | Lead | MT17 | measured | [017](017-tuning.md) |
+
+The [MT18 ledger](runs/tune-compare.tsv) enumerates each measured variant, size, CPU control and run ratio at 65076e1.

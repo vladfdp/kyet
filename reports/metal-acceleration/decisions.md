@@ -36,3 +36,7 @@
 - The new request extends the original phase boundary. Test concrete sumcheck, additive transform and bit-sliced workloads independently of any concurrent branches. Phase 4 uses native Boolean panels with matched packed CPU controls and a separate charge for converting dense inputs.
 - Keep the repeated CPU fold as the original baseline and include the faster CPU split in the new comparison. Replacing the GPU algorithm alone would overstate the device advantage. A whole-map unroll was slower than a pooled general loop. Run smaller unroll factors and compare both address spaces.
 - Full first-round sumcheck stayed faster on CPU. The 20-variable additive FFT improved with both fresh and reused plans. Do not infer proof-level speedups. [015](015-alternatives.md) and [016](016-consumers.md).
+## 2026-12-26 · Confirm selected schedules separately
+
+- [017](017-tuning.md) selects split k9 for small 16-variable dense batches, two lanes per packed row for large Boolean batches and four outputs with eight constant columns per loop for degree-128 fixed maps. Use separate confirmation measurements before recommending any path. Preserve the earlier schedules as controls.
+- Preselect seed 309. Measure fresh and prepared Boolean factors, add an independent CPU panel implementation and compare both controls. Include smaller inputs that can lose. Use the same Criterion driver to check the original regression shape against 74bcc6d. Keep CPU as the default in the portable crates.

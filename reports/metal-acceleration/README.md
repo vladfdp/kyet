@@ -42,3 +42,4 @@ The [raw run directory](runs/) contains the original and retest samples, device 
 | 2a7ea5a | [015 · Dense factorization, tiles and fixed scans](015-alternatives.md) | Single GPU dispatch and CPU finish, matched split CPU |
 | 470115f | [016 · Product round and additive evaluation](016-consumers.md) | First sumcheck message and additive FFT |
 | 2fb101b | [016 · Packed Boolean and bit-sliced MLEs](016-consumers.md#phase-4--packed-and-bit-sliced-boolean-mles) | [133 comparisons](runs/alt-compare.tsv) in four timing orders |
+| 65076e1 | [017 · Arithmetic, scans and packed layouts](017-tuning.md) | [167 comparisons](runs/tune-compare.tsv) across six processes |
