@@ -376,7 +376,7 @@ Use `--features kyet-sumcheck/parallel` with `KYET_SUMCHECK=previous` or `select
 
 ### Selector blocks and delayed parity
 
-Use `^sumcheck/fast_selectors/total/(8|12|16|18)$` for the eight-selector cubic on the same dense inputs as `mixed10`. All modes include obtaining the initial sum, packing and conversion where applicable, prover and verifier work, terminal reconstruction, checking against ten ready independent openings and teardown. Every selected fixture compares full messages and openings to the dense circuit before sampling. Blockwise reconstruction now uses `SelectorWeights::Blocks`. Delayed parity remains a benchmark experiment.
+Use `^sumcheck/fast_selectors/total/(8|12|16|18)$` for the eight-selector cubic on the same dense inputs as `mixed10`. All modes include obtaining the initial sum, packing and conversion where applicable, prover and verifier work, terminal reconstruction, checking against ten ready independent openings and teardown. Every selected fixture compares full messages and openings to the dense circuit before sampling. Blockwise reconstruction now uses `SelectorWeights::Blocks`. The `sel_masks3` and `sel_masks4` prototypes restart on borrowed folds. The `scale_masks3` and `scale_masks4` modes exercise the public `MaskedProver` and reuse the folded buffers.
 
 | Mode | Computation |
 | --- | --- |
@@ -396,7 +396,7 @@ Enable `kyet-sumcheck/parallel` for all comparisons. Filter
 Set `KYET_SUMCHECK` to `partscan1` for explicit serial SIMD and
 `partscan2`, `partscan4` or `partscan8` for the requested thread limits
 with 2,048 pairs per worker. `partscan4_fine` and `partscan4_coarse`
-use four threads with minima of 256 and 8,192 pairs. At 12 variables
+request up to four threads with minima of 256 and 8,192 pairs. At 12 variables
 only the fine setting can split a scan. The rest are serial controls.
 
 `prepare` obtains the sum with the first message and checks it against
@@ -446,7 +446,7 @@ and independent openings for a given case.
 The three explicit SIMD methods group the eight selectors on `mixed10`.
 They include packing row indices, constructing the parity table and
 reduced cubic, and using blockwise equality weights to recover all
-eight selector openings. All other methods prove the original ten
+eight selector openings. The four other controls listed above prove the original ten
 columns directly. Explicit SIMD methods use the original two or three
 inputs on the other four workloads. Worker cutoffs are 2,048 pairs.
 Current automatic construction can select the same serial SIMD kernel
@@ -472,3 +472,50 @@ Use the [standalone allocation diagnostic](../crates/sumcheck/benches/heap/READM
 ### Full proofs with a Metal first binding
 
 The [standalone macOS experiment](../crates/sumcheck/benches/metal/README.md) runs full two- and three-factor proofs with the first binding on CPU or Metal. The Rust library does not link to this optional executable.
+
+### Delaying the Boolean column of a mixed cubic
+
+Enable `kyet-sumcheck/parallel` in every arm. Use the same filter
+`^sumcheck/scale_(mixed|mixed10)/total/(8|12|16|18|20)$` for all eleven
+`KYET_SUMCHECK` modes, giving ten cases per recording. Run the controls
+and candidates on the same revision and reverse the mode order on the
+repeat. The large-proof seed `0x6a09e667c39d52f1` is distinct from the
+earlier selector screen. These cases reuse the scaling fixtures and some
+random prefixes. They measure two circuit layouts on deterministic data.
+
+`mixed` proves `S W Q` on a Boolean selector, a Binary64 table and a
+Quadratic128 table. In `mixed10`, `S` is the sum of eight Boolean
+selectors. The `reference` control uses full convolution after a separate
+claim scan. The `prepared` control computes the sum with the first
+message using the current constructor policy. Both use the original
+circuit and all original columns. The other modes prepare a three-input
+cubic. On `mixed10` they also build row indices and a parity table,
+recover the eight original openings with `SelectorWeights::Blocks` and
+check that their sum is the prover's parity opening.
+
+| Worker limit | Immediate SIMD | Delay three binds | Delay four binds |
+| ---: | --- | --- | --- |
+| 1 | `scale_simd` | `scale_masks3` | `scale_masks4` |
+| 4 | `scale_threads4` | `scale_masks3_threads4` | `scale_masks4_threads4` |
+| 8 | `scale_threads8` | `scale_masks3_threads8` | `scale_masks4_threads8` |
+
+Compare across a row for the effect of delaying the selector at a fixed
+worker limit. Compare down a column for the effect of requesting workers.
+The minimum is 2,048 suffix pairs per worker. At eight and twelve
+variables even the first round has fewer than two workers' worth of
+pairs. These sizes provide serial controls. Limits include the caller.
+Immediate SIMD can distribute both scans and whole-column folds. Mask
+methods distribute the first, mask and residual scans. Their packing,
+selector materialization and folds stay serial. Even at equal worker
+limits the ratios compare complete schedules.
+
+Before timing, evaluate every original column independently, compute
+the expected sum and compare every candidate round polynomial with
+full convolution. Each timed proof reacquires and checks the sum,
+delivers every full message to the original verifier, binds the same
+challenges, checks the complete point and each original opening in order,
+and checks the original terminal relation. Times include allocations,
+conversion, packing, reconstruction, thread creation and joins where
+applicable, and teardown. Fixture generation, independent evaluation and
+preflight checks stay outside timing. The explicit mask modes use
+`MaskedProver` and include its internal cubic construction.

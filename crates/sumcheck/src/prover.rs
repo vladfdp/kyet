@@ -8,6 +8,8 @@ use crate::{
     kernels::{Accumulator, Options},
 };
 
+#[path = "masked.rs"]
+mod masked;
 #[path = "monomial.rs"]
 mod monomial;
 #[cfg(feature = "parallel")]
@@ -16,6 +18,7 @@ mod parallel;
 #[cfg(feature = "parallel")]
 pub(crate) use parallel::reduce_blocks;
 
+pub use masked::{MaskDelay, MaskedProver};
 pub use monomial::Monomial;
 
 #[derive(Clone, Copy)]

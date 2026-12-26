@@ -112,7 +112,7 @@ impl<'a> PackedSelectors<'a> {
 
 // For each possible byte, sum the equality weights of its set bits.
 // At n < 3 the padding invariant leaves only 2, 4 or 16 possible bytes.
-fn subset_weights(point: &[Q]) -> Result<Vec<Q>, Error> {
+pub(crate) fn subset_weights(point: &[Q]) -> Result<Vec<Q>, Error> {
     let weights = equality_hypercube(point).ok_or(Error::ResourceLimit)?;
     let mut subset = vec![Q::ZERO; 1 << weights.len()];
     for mask in 1..subset.len() {

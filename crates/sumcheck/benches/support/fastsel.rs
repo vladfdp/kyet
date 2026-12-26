@@ -1,4 +1,4 @@
-//! SC26 whole-proof controls. Loaded as a child of support/selector.rs.
+//! Whole-proof controls for blockwise openings and delayed parity with a restart.
 
 #[path = "fastsel_core.rs"]
 mod fastsel_core;

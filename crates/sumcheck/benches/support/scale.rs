@@ -7,7 +7,8 @@ use criterion::{BenchmarkId, Criterion, Throughput};
 use kyet_field::{Field, Quadratic128 as Q};
 use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, MultilinearPoly};
 use kyet_sumcheck::{
-    Circuit, Direct, EvaluationClaim, Prover, RoundPolynomial, Table, Verifier, initial_claim,
+    Direct, EvaluationClaim, MaskDelay, MaskedProver, Prover, RoundPolynomial, Table, Verifier,
+    initial_claim,
 };
 use kyet_sumcheck::{SelectorGroup, SelectorWeights};
 
@@ -21,27 +22,7 @@ enum Method {
     Prepared,
     Generic4,
     Simd(usize),
-}
-
-impl Method {
-    fn start<'a>(self, c: &'a Circuit<Q>, n: usize, t: &'a [Table<'a>]) -> (Q, Prover<'a>) {
-        match self {
-            Self::Reference => (
-                initial_claim(c, n, t).unwrap(),
-                Prover::reference(c, n, t).unwrap(),
-            ),
-            Self::Default => (
-                initial_claim(c, n, t).unwrap(),
-                Prover::new(c, n, t).unwrap(),
-            ),
-            Self::Prepared => Prover::prepare(c, n, t).unwrap(),
-            Self::Generic4 => Prover::prepare_parallel(c, n, t, 4).unwrap(),
-            Self::Simd(1) => Prover::prepare_direct(c, n, t, Direct::Simd).unwrap(),
-            Self::Simd(count) => {
-                Prover::prepare_direct_parallel(c, n, t, Direct::Simd, count, MIN_PAIRS).unwrap()
-            }
-        }
-    }
+    Masks(MaskDelay, usize),
 }
 
 struct Sample<'a> {
@@ -87,43 +68,81 @@ impl<'a> Sample<'a> {
     fn play(
         &self,
         method: Method,
-        reduced: &Circuit<Q>,
         inputs: &[Table<'_>],
         mut observe: impl FnMut(usize, &RoundPolynomial<Q>),
     ) -> (EvaluationClaim<Q>, Vec<Q>) {
         let f = self.fixture;
-        let (sum, mut prover) = method.start(reduced, f.point.len(), inputs);
-        assert_eq!(sum, self.sum);
-        // Even a grouped prover must satisfy the original ten-input verifier.
-        let mut verifier = Verifier::new(&f.circuit, f.point.len(), self.sum).unwrap();
-        for (i, &r) in f.point.iter().enumerate() {
-            let g = prover.round_polynomial().unwrap();
-            observe(i, &g);
-            verifier.receive_round(g).unwrap();
-            let challenge = black_box(r);
-            verifier.bind(challenge).unwrap();
-            prover.bind(challenge).unwrap();
+        let n = f.point.len();
+        // Both prover types use the original verifier and the same challenge order.
+        macro_rules! play {
+            ($state:expr) => {{
+                let (sum, mut prover) = $state;
+                assert_eq!(sum, self.sum);
+                let mut verifier = Verifier::new(&f.circuit, n, self.sum).unwrap();
+                for (i, &r) in f.point.iter().enumerate() {
+                    let g = prover.round_polynomial().unwrap();
+                    observe(i, &g);
+                    verifier.receive_round(g).unwrap();
+                    let challenge = black_box(r);
+                    verifier.bind(challenge).unwrap();
+                    prover.bind(challenge).unwrap();
+                }
+                (verifier.finish().unwrap(), prover.finish().unwrap())
+            }};
         }
-        (verifier.finish().unwrap(), prover.finish().unwrap())
+
+        // A grouped SIMD prover needs a reduced cubic. MaskedProver builds its own.
+        let reduced =
+            (matches!(method, Method::Simd(_)) && f.bits.len() == 8).then(|| graph("mixed"));
+        let c = reduced.as_ref().unwrap_or(&f.circuit);
+        let state = match method {
+            Method::Reference => (
+                initial_claim(c, n, inputs).unwrap(),
+                Prover::reference(c, n, inputs).unwrap(),
+            ),
+            Method::Default => (
+                initial_claim(c, n, inputs).unwrap(),
+                Prover::new(c, n, inputs).unwrap(),
+            ),
+            Method::Prepared => Prover::prepare(c, n, inputs).unwrap(),
+            Method::Generic4 => Prover::prepare_parallel(c, n, inputs, 4).unwrap(),
+            Method::Simd(1) => Prover::prepare_direct(c, n, inputs, Direct::Simd).unwrap(),
+            Method::Simd(workers) => {
+                Prover::prepare_direct_parallel(c, n, inputs, Direct::Simd, workers, MIN_PAIRS)
+                    .unwrap()
+            }
+            Method::Masks(delay, workers) => {
+                let [Table::Bit(bit), Table::Base(base), Table::Extension(ext)] = inputs else {
+                    unreachable!("mask methods require a mixed cubic")
+                };
+                let prepared = if workers == 1 {
+                    MaskedProver::prepare(bit, base, ext, delay)
+                } else {
+                    MaskedProver::prepare_parallel(bit, base, ext, delay, workers, MIN_PAIRS)
+                };
+                return play!(prepared.unwrap());
+            }
+        };
+        play!(state)
     }
 
     fn proof(&self, method: Method, observe: impl FnMut(usize, &RoundPolynomial<Q>)) -> Q {
         let f = self.fixture;
-        let (terminal, opened) = if matches!(method, Method::Simd(_)) && f.bits.len() == 8 {
-            let bits: Vec<_> = f.bits.iter().collect();
-            let rows = SelectorGroup::new(&bits).unwrap();
-            let mixed = graph("mixed");
-            let inputs = [Table::Bit(rows.sum()), self.tables[8], self.tables[9]];
-            let (terminal, three) = self.play(method, &mixed, &inputs, observe);
-            let mut original = rows
-                .openings(&terminal.point, SelectorWeights::Blocks)
-                .unwrap();
-            assert_eq!(three[0], original.iter().fold(Q::ZERO, |s, &x| s + x));
-            original.extend_from_slice(&three[1..]);
-            (terminal, original)
-        } else {
-            self.play(method, &f.circuit, &self.tables, observe)
-        };
+        let (terminal, opened) =
+            if matches!(method, Method::Simd(_) | Method::Masks(..)) && f.bits.len() == 8 {
+                let bits: Vec<_> = f.bits.iter().collect();
+                let rows = SelectorGroup::new(&bits).unwrap();
+                let inputs = [Table::Bit(rows.sum()), self.tables[8], self.tables[9]];
+                let (terminal, three) = self.play(method, &inputs, observe);
+                let mut original = rows
+                    .openings(&terminal.point, SelectorWeights::Blocks)
+                    .unwrap();
+                assert_eq!(three[0], original.iter().fold(Q::ZERO, |s, &x| s + x));
+                original.extend_from_slice(&three[1..]);
+                (terminal, original)
+            } else {
+                self.play(method, &self.tables, observe)
+            };
         assert_eq!(terminal.point, f.point);
         let independent = black_box(self.openings.as_slice());
         assert_eq!(opened, independent);
@@ -146,11 +165,24 @@ pub(crate) fn benchmarks(c: &mut Criterion) {
         "scale_threads4" => Method::Simd(4),
         "scale_threads8" => Method::Simd(8),
         "scale_generic4" => Method::Generic4,
+        "scale_masks3" => Method::Masks(MaskDelay::Three, 1),
+        "scale_masks4" => Method::Masks(MaskDelay::Four, 1),
+        "scale_masks3_threads4" => Method::Masks(MaskDelay::Three, 4),
+        "scale_masks3_threads8" => Method::Masks(MaskDelay::Three, 8),
+        "scale_masks4_threads4" => Method::Masks(MaskDelay::Four, 4),
+        "scale_masks4_threads8" => Method::Masks(MaskDelay::Four, 8),
         _ => return,
     };
     for name in ["product", "cubic", "mixed", "extension", "mixed10"] {
+        let mixed = matches!(name, "mixed" | "mixed10");
+        if !mixed && matches!(method, Method::Masks(..)) {
+            continue;
+        }
         let mut group = flat_group(c, format!("sumcheck/scale_{name}"));
-        for n in [16, 18, 20] {
+        for n in [8, 12, 16, 18, 20] {
+            if n < 16 && !mixed {
+                continue;
+            }
             let fixture = OnceCell::new();
             let checked = OnceCell::new();
             group.throughput(Throughput::Elements(1 << n));

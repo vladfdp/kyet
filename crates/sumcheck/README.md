@@ -30,7 +30,7 @@ Use `EqualityProver` for a public equality factor, `FormProver` for a
 checked product of three sums, or `Prover::prepare_monomial` for an
 unscaled product of four through sixteen homogeneous factors. A
 `SelectorGroup` can replace a **sum** of Boolean inputs in a smaller
-circuit. When the original tables dominate memory, compare the
+circuit. For a Boolean, Binary64 and Quadratic128 product, `MaskedProver` can defer the Boolean fold. When the original tables dominate memory, compare the
 [peak table estimates](memory.md) for packing and streaming first.
 
 Explicit product arithmetic and CPU worker settings let applications
@@ -166,7 +166,7 @@ bytes and expands just the sum to a dense Boolean table. Use
 `Table::Bit(group.sum())` in a smaller prover circuit when the original
 circuit uses these inputs only through their sum. Linearity of multilinear
 extension gives the same sum at every extension-field point, so every
-round polynomial is preserved. The first challenge widens the aggregate
+round polynomial is preserved. With the ordinary dense prover the first challenge widens the aggregate
 just like an ordinary bit input.
 
 `group.openings(point)` returns one value per original selector in order.
@@ -262,3 +262,30 @@ independent of dense fold capacity.
 If the proof can be started immediately, `Prover::prepare` computes
 the sum and first polynomial in one pass. For a batch, fix **all**
 individual claims before sampling the verifier weights.
+
+## A product with a Boolean selector
+
+Use `MaskedProver::prepare(&bit, &base, &extension, MaskDelay::Three)?`
+for the ordinary cubic product of one `F2`, one `Binary64` and one
+`Quadratic128` table in that order. The three columns must have the same
+dimension. The return value is the Boolean sum and an interactive prover.
+For `MaskDelay::Four`, the selector stays packed for one more bind. Both
+choices stop at the available number of variables. With zero variables
+the claim is the product at the only vertex. Call `finish` directly.
+
+Keep the agreed circuit and initial sum on the verifier. Deliver each
+`round_polynomial` to the verifier before sampling and binding the next
+challenge. Even the cached first polynomial must be delivered. Full and
+compressed delivery use the ordinary verifier. Use the original verifier’s degree bound for compression. `finish` returns the three
+openings in input order. If the Boolean factor is a `SelectorGroup` sum,
+recover every original selector opening at the completed point before
+appending the other two. Check the original circuit on independently
+evaluated or authenticated openings. Here a mask is a pattern of bits
+used to index buckets. Lookups are variable-time and provide no hiding.
+
+With the `parallel` feature, `MaskedProver::prepare_parallel(&bit, &base,
+&extension, MaskDelay::Three, 4, 2048)?` requests up to four workers
+including the caller, with at least 2,048 suffix pairs per parallel range.
+The supported limits are 1 through 16 workers and a positive pair count.
+Only message scans use workers. Packing, materialization and folds stay
+serial. Each active mask range uses up to 12 KiB of stack buckets. If one input ID appears several times, account for its multiplicity in the sum but return just one opening per original input ID to the verifier. See the [memory guide](memory.md#delaying-a-boolean-factor) for packed storage and lookup costs.

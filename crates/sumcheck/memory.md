@@ -134,3 +134,29 @@ for a dense proof. Releasing all eight original selectors after grouping reduces
 proof first. Computing independent openings one table at a time can add
 24 MiB above originals, so the two-base case reaches 40 MiB in setup
 versus 32 MiB during timing.
+
+## Delaying a Boolean factor
+
+Let `N = 2^n` and `t = min(n, delay)`. For positive dimension the prover
+scans all three columns for its first message and rereads the Boolean
+column once to pack it into `ceil(N/8)` bytes. The first challenge
+creates two half-length extension columns from the original base and
+extension columns. They retain `16N` bytes in total. For messages after
+one through `t−1` binds it reads the two folded columns in adjacent
+pairs and looks up masks in increasing order of the packed source.
+At bind `t` it reads the packed bytes once more, materializes one
+`N/2^t`-entry selector and releases the packed bytes. Subsequent
+messages use paired direct products and all folds reuse storage.
+
+At the switch the extra live table payload is
+`16N + ceil(N/8) + 16N/2^t` bytes including packed storage. With eight
+dense selectors retained alongside their row pattern and parity,
+one base and one extension column, add `34N` bytes. At 18 variables
+the table peak is 13.03125 MiB after a three-bind delay or
+12.78125 MiB after four, versus 14.5 MiB for ordinary grouped folds.
+The mask lookup and bucket scratch below, independent openings,
+circuit, messages, state, allocation overhead, spare capacity and
+thread stacks are additional. Zero variables need no folded or packed
+tables.
+
+Each mask round uses a shared heap table of up to 256 extension values with up to eight temporary equality weights and 12 KiB of stack buckets per active range. Up to two 256-entry tables coexist at the four-bind switch. Parallel scans also retain per-range sums, metadata and thread stacks.
