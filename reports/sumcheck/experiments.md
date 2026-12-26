@@ -66,15 +66,15 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC04.04 | two plus supplied claim | Oracle | SC02 | Coordinator | verified | ab0b333 | [checks + sc04-ref series](004-sc04.md) |
 | SC04.05 | two plus computed claim | Oracle | SC02 | Coordinator | verified | ab0b333 | [checks + sc04-ref series](004-sc04.md) |
 | SC04.06 | internal product fallback | Oracle | SC02 | Coordinator | verified | ab0b333 | [checks + sc04-ref series](004-sc04.md) |
-| SC05.01 | cubic full | Oracle | SC04 | Coordinator | pending | — | — |
-| SC05.02 | seven products supplied | Oracle | SC04 | Coordinator | pending | — | — |
-| SC05.03 | seven products end-to-end | Oracle | SC04 | Coordinator | pending | — | — |
-| SC05.04 | fixed alpha supplied | Oracle | SC04 | Coordinator | pending | — | — |
-| SC05.05 | fixed alpha end-to-end | Oracle | SC04 | Coordinator | pending | — | — |
-| SC05.06 | fixed scaling | Oracle | SC04 | Coordinator | pending | — | — |
-| SC05.07 | higher degree convolution | Oracle | SC04 | Coordinator | pending | — | — |
-| SC05.08 | higher degree interpolation | Oracle | SC04 | Coordinator | pending | — | — |
-| SC05.09 | out-of-range fallback | Oracle | SC04 | Coordinator | pending | — | — |
+| SC05.01 | cubic full | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
+| SC05.02 | seven products supplied | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
+| SC05.03 | seven products end-to-end | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
+| SC05.04 | fixed alpha supplied | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
+| SC05.05 | fixed alpha end-to-end | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
+| SC05.06 | fixed scaling | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
+| SC05.07 | higher degree convolution | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
+| SC05.08 | higher degree interpolation | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
+| SC05.09 | out-of-range fallback | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
 | SC06.01 | root square | Circuit | SC03 | Tables | pending | — | — |
 | SC06.02 | shared internal square | Circuit | SC03 | Tables | pending | — | — |
 | SC06.03 | repeated factors | Circuit | SC03 | Tables | pending | — | — |

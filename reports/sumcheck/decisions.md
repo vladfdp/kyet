@@ -18,3 +18,7 @@ Keep scheduling and pruning explicit for now. Skipping three unused squares at 1
 ## 2026-12-26 · SC04
 
 Use two products when the sum is already known and three otherwise for direct quadratic roots. At 16 variables the two-product path took 1.343 and 1.386 ms end to end, or 2.27× and 2.06× faster than convolution. All measured total cases improved in both orders. [Evidence and alternatives](004-sc04.md).
+
+## 2026-12-26 · SC05
+
+Prefer seven products for a direct cubic given the sum. At 16 variables it cut end-to-end time from 4.77 to 2.73 ms and from 4.75 to 2.74 ms in reverse order. Fixed-generator reconstruction also improved over convolution but cost 2.86 and 2.92 ms. Degree-eight evaluation and interpolation regressed to 0.338× and 0.330×. [Evidence and alternatives](005-sc05.md).
