@@ -3,7 +3,7 @@ use core::fmt;
 /// Invalid statement, message or protocol transition.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
-    /// Wrong number of tables or evaluation values.
+    /// Wrong number of tables, evaluation values, batch claims or weights.
     InputCount,
     /// An input ID lies outside the declared range.
     InvalidInput,

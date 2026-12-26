@@ -4,7 +4,7 @@ use kyet_field::BinaryField;
 use crate::Error;
 
 const MAX_INPUTS: usize = 65_536;
-const MAX_GATES: usize = 65_536;
+pub(crate) const MAX_GATES: usize = 65_536;
 pub(crate) const MAX_DEGREE: usize = 1_024;
 const MAX_COEFFICIENTS: usize = 1 << 20;
 

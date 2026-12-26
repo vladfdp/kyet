@@ -1,4 +1,6 @@
 //! Seeded, single-thread interactive sumcheck workloads.
+#[path = "support/batch.rs"]
+mod batch;
 #[allow(dead_code)]
 #[path = "../../../benches/common/mod.rs"]
 mod common;
@@ -356,6 +358,12 @@ fn benchmarks(c: &mut Criterion) {
         stream::benchmarks(c);
     }
     if matches!(mode.as_str(), "packed" | "delay2" | "delay4" | "stream") {
+        return;
+    }
+    if matches!(mode.as_str(), "reference" | "batch" | "factored_batch") {
+        batch::benchmarks(c);
+    }
+    if matches!(mode.as_str(), "batch" | "factored_batch") {
         return;
     }
     let mut product_set = false;

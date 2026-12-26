@@ -18,6 +18,7 @@
 
 extern crate alloc;
 
+mod batch;
 mod claim;
 mod compressed;
 mod eq;
@@ -30,6 +31,7 @@ mod round;
 mod stream;
 mod verifier;
 
+pub use batch::{Batch, CombinedBatch};
 pub use claim::{EvaluationClaim, initial_claim};
 pub use compressed::CompressedRound;
 pub use eq::{EqualityMode, EqualityProver};
