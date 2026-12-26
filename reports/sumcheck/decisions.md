@@ -116,3 +116,7 @@ All 32 comparisons to their respective two-pass schedules improved in both order
 ## 2026-12-26 · SC21
 
 Packed grouping beat ordinary dense preparation in both orders at every size and stage. With conversion charged it never beat split row grouping twice. It remains useful for callers with already packed columns. [Evidence and alternatives](027-sc21.md).
+
+## 2026-12-26 · SC22
+
+Balanced multiplication beat iterative multiplication twice in 29 of 30 comparisons. Degree five at 12 variables changed direction on total time. Interpolation lost to the iterative method twice across all 30 cases. [Evidence and alternatives](028-sc22.md).

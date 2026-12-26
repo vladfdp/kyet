@@ -267,3 +267,10 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC21.02 | prepared | Storage | SC10B | Products + Coordinator | verified | fc009bd | [checks and sc21-prepared](027-sc21.md) |
 | SC21.03 | sel_split | Storage | SC10B | Products + Coordinator | verified | fc009bd | [checks and sc21-sel_split](027-sc21.md) |
 | SC21.04 | sel_packed | Storage | SC10B | Products + Coordinator | verified | fc009bd | [checks and sc21-sel_packed](027-sc21.md) |
+| SC22.01 | reference | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-ref](028-sc22.md) |
+| SC22.02 | default | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-default](028-sc22.md) |
+| SC22.03 | with_claim | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-with_claim](028-sc22.md) |
+| SC22.04 | prepared | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-prepared](028-sc22.md) |
+| SC22.05 | monomial_iter | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_iter](028-sc22.md) |
+| SC22.06 | monomial_balanced | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_balanced](028-sc22.md) |
+| SC22.07 | monomial_interp | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_interp](028-sc22.md) |
