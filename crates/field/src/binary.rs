@@ -135,8 +135,6 @@ impl_binary_ops!(F2);
 pub struct Binary64(u64);
 
 impl Binary64 {
-    pub(crate) const X: Self = Self(0b10);
-
     /// Multiplies by X, folding the leading bit with the low modulus terms.
     #[inline]
     pub(crate) fn mul_generator(self) -> Self {
@@ -196,6 +194,12 @@ impl Field for Binary64 {
 
 impl BinaryField for Binary64 {
     const DEGREE: usize = 64;
+    const HAS_SPECIALIZED_MUL_PAIR: bool = PMULL;
+
+    #[inline]
+    fn mul_pair(values: [Self; 2], factor: Self) -> [Self; 2] {
+        crate::arithmetic::mul_pair64(values.map(Self::to_bits), factor.0).map(Self)
+    }
 
     /// Squares directly for short runs and composes native maps for longer runs.
     #[inline]
@@ -266,6 +270,12 @@ impl Field for Binary128 {
 impl BinaryField for Binary128 {
     const DEGREE: usize = 128;
 
+    /// Uses the two columns of multiplication by the fixed factor on PMULL.
+    #[inline]
+    fn mul_by_constant(self, factor: Self) -> Self {
+        Self(crate::arithmetic::mul_binary128_constant(self.0, factor.0))
+    }
+
     /// Squares directly for short runs and composes native maps for longer runs.
     #[inline]
     fn frobenius(self, power: usize) -> Self {
@@ -297,3 +307,37 @@ impl Mul for Binary128 {
 }
 
 impl_binary_ops!(Binary128);
+
+// Fix the choice of Artin–Schreier roots by the images of Plonky3's final
+// tower directions under kyet's chosen isomorphisms.
+// https://github.com/Plonky3/Plonky3/blob/0d803737b681774186cd283b1fd2d8e493655c82/binary-field/src/cantor.rs
+macro_rules! cantor_basis {
+    ($field:ty, $bits:literal, $reduction:literal, $last:literal) => {
+        impl $field {
+            /// The ordered Plonky3-compatible Cantor basis, starting at one.
+            ///
+            /// Each consecutive pair satisfies `b[i+1]² + b[i+1] = b[i]`.
+            /// The final direction fixes the choice between the two roots at
+            /// each step. The entries use the field's native polynomial basis.
+            pub const CANTOR_BASIS: [Self; $bits] = {
+                let mut out = [Self::ZERO; $bits];
+                let mut x: u128 = $last;
+                let mut i = $bits;
+                while i > 0 {
+                    i -= 1;
+                    out[i] = Self(x as _);
+                    x ^= crate::arithmetic::mul_for_basis::<$bits>(x, x, $reduction);
+                }
+                out
+            };
+        }
+    };
+}
+
+cantor_basis!(Binary64, 64, 0x1b, 0xc517_e9c6_e21d_af4c);
+cantor_basis!(
+    Binary128,
+    128,
+    0x87,
+    0x2290_948e_a63c_1979_f88d_ad55_9b9f_e35a
+);

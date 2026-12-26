@@ -9,8 +9,40 @@
 //! | Univariate | [Ascending powers of one variable](UnivariateCoefficientPolynomial) | [Values at distinct points in the supplied order](UnivariateEvaluationPolynomial) |
 //! | Multilinear | [One coefficient per subset of variables](MultilinearCoefficientPolynomial) | [One value per Boolean vertex](MultilinearEvaluationPolynomial) |
 //!
-//! Univariate conversions use Horner evaluation and Newton interpolation.
+//! Unstructured univariate conversions use Horner evaluation and Newton interpolation.
+//! On affine binary subspaces, [`AdditiveNtt`] evaluates and interpolates
+//! polynomials in the normalized novel basis or the monomial basis. It also
+//! supports systematic Reed–Solomon extension and interleaved transforms.
+//! For repeated binary-field calls, [`PreparedBinaryNtt`] splits the factors of
+//! each radix-four layer into short tables on arbitrary affine domains. The
+//! optional `parallel` feature distributes large prepared transforms over Rayon.
 //! Multilinear conversions use subset sums and Möbius inversion in place.
+//!
+//! [`PreparedMonomialConversion`] reuses Taylor expansion tables on general domains.
+//! For interleaved transforms on public Tower8 or Tower16 domains,
+//! [`TowerBatchNtt`] reuses a byte-field table across calls.
+//! For up to 512 points on an unshifted Cantor domain, [`PreparedTowerNtt`]
+//! evaluates and interpolates full Tower64 or Tower128 words without scratch.
+//!
+//! # Evaluating on a binary subspace
+//!
+//! [`AdditiveNtt::evaluate`] takes ordinary monomial coefficients.
+//! [`AdditiveNtt::forward`] takes coefficients in the plan's normalized basis.
+//! [`AdditiveNtt::extend`] starts with values on the first power-of-two prefix.
+//!
+//! ```
+//! use kyet_field::{Binary64 as F, Field};
+//! use kyet_polynomial::{AdditiveNtt, UnivariateCoefficientPolynomial as Poly};
+//!
+//! let plan = AdditiveNtt::<F>::cantor(3, F::from_bits(27).unwrap()).unwrap();
+//! let p = Poly::from_coefficients(vec![F::ONE, F::ZERO, F::ONE]);
+//! let values = plan.evaluate(&p).unwrap();
+//! let mut encoded = [F::ZERO; 8];
+//! // Four distinct samples determine this quadratic.
+//! plan.extend(&values[..4], &mut encoded).unwrap();
+//! assert_eq!(encoded.as_slice(), values);
+//! assert_eq!(plan.interpolate(values).unwrap(), p);
+//! ```
 //!
 //! # Arithmetic
 //!
@@ -69,10 +101,15 @@
 
 extern crate alloc;
 
+mod additive;
 mod equality;
 mod multilinear;
 mod univariate;
 
+pub use additive::PreparedBinaryNtt;
+pub use additive::PreparedMonomialConversion;
+pub use additive::PreparedTowerNtt;
+pub use additive::{AdditiveNtt, AdditiveNttError, TowerBatchNtt};
 pub use equality::{equality_hypercube, evaluate_equality};
 pub use multilinear::{
     MultilinearArithmeticError, MultilinearCoefficientPolynomial, MultilinearEvaluationPolynomial,

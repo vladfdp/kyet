@@ -1,0 +1,17 @@
+representation	bits	log_rows	width	shifted	local	local_profile	local_min_ns	peer_profile	peer	peer_min_ns	unpaired_ratio	lowest_paired	highest_paired	lowest_any_peer
+tower	64	9	1	0	bands-cached	bands-fat	679.199219	bands-fat1	p3-mapped-basis	3459.636719	5.093699	4.815044	5.271913	4.815044
+tower	64	9	1	0	bands-direct	bands-fat	738.609375	bands-fat1	p3-mapped-basis	3459.636719	4.683987	4.551544	4.985178	4.551544
+tower	64	9	1	0	bands-shared	bands-fat	706.707031	bands-fat1	p3-mapped-basis	3459.636719	4.895433	4.669391	5.131442	4.669391
+tower	64	9	1	0	bands-tail	bands-thin	643.882812	bands-fat1	p3-mapped-basis	3459.636719	5.373084	5.211093	5.788179	5.211093
+tower	64	9	1	0	bands-triple	bands-thin	640.953125	bands-fat1	p3-mapped-basis	3459.636719	5.397644	5.222218	5.813632	5.222218
+tower	64	9	1	0	kyet	bands-thin1	2360.351562	bands-fat1	p3-mapped-basis	3459.636719	1.465729	1.455709	1.554815	1.455709
+tower	64	9	1	0	kyet-public	bands-thin1	3014.160156	bands-fat1	p3-mapped-basis	3459.636719	1.147795	1.137319	1.220365	1.137319
+tower	64	9	1	0	subfield	bands-thin1	738.609375	bands-fat1	p3-mapped-basis	3459.636719	4.683987	4.684079	5.045619	4.684079
+tower	128	9	1	0	bands-cached	bands-thin	1250.648438	bands-thin1	binius-mapped-1x-10	5660.808594	4.526299	4.482096	5.058842	4.482096
+tower	128	9	1	0	bands-direct	bands-fat	1313.796875	bands-thin1	binius-mapped-1x-10	5660.808594	4.30874	4.267671	4.808018	4.267671
+tower	128	9	1	0	bands-shared	bands-thin	1280.601562	bands-thin1	binius-mapped-1x-10	5660.808594	4.420429	4.376888	4.931746	4.376888
+tower	128	9	1	0	bands-tail	bands-thin	1130.042969	bands-thin1	binius-mapped-1x-10	5660.808594	5.009375	4.91362	5.595062	4.91362
+tower	128	9	1	0	bands-triple	bands-thin	1133.789062	bands-thin1	binius-mapped-1x-10	5660.808594	4.992823	4.894795	5.571831	4.894795
+tower	128	9	1	0	kyet	bands-thin	7128.417969	bands-thin1	binius-mapped-1x-10	5660.808594	0.794119	0.786284	0.887278	0.786284
+tower	128	9	1	0	kyet-public	bands-thin	8073.082031	bands-thin1	binius-mapped-1x-10	5660.808594	0.701195	0.695263	0.784093	0.695263
+tower	128	9	1	0	subfield	bands-thin	1204.101562	bands-thin1	binius-mapped-1x-10	5660.808594	4.701272	4.676996	5.248717	4.676996

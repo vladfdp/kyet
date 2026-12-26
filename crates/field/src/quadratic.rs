@@ -12,11 +12,9 @@ pub(crate) fn inverse_by_norm<B: Field, E: QuadraticExtension<B>>(a: E) -> Optio
 
 /// Shared arithmetic for a quadratic with `X^2 = linear*X + 1`.
 /// Each representation supplies addition, `new` and `into_components`.
+/// The base's `mul_generator` multiplies by the specified linear coefficient.
 macro_rules! impl_quadratic_field {
-    ($name:ident, $base:ident, $linear:expr, $inverse:expr $(, $square:ident)?) => {
-        impl $name {
-            const LINEAR: $base = $linear;
-        }
+    ($name:ident, $base:ident, $inverse:expr $(, $square:ident)?) => {
 
         impl Field for $name {
             const ZERO: Self = Self::new($base::ZERO, $base::ZERO);
@@ -109,6 +107,7 @@ macro_rules! impl_quadratic_field {
         impl core::ops::Mul for $name {
             type Output = Self;
 
+            #[inline]
             fn mul(self, rhs: Self) -> Self {
                 let (a, b) = self.into_components();
                 let (c, d) = rhs.into_components();
@@ -118,7 +117,7 @@ macro_rules! impl_quadratic_field {
                 let constant = a * c + degree_two;
                 Self::new(
                     constant,
-                    (a + b) * (c + d) + constant + degree_two * Self::LINEAR,
+                    (a + b) * (c + d) + constant + degree_two.mul_generator(),
                 )
             }
         }
@@ -169,10 +168,4 @@ impl core::ops::Add for Quadratic128 {
     }
 }
 
-impl_quadratic_field!(
-    Quadratic128,
-    Binary64,
-    Binary64::X,
-    inverse_by_norm,
-    square_coordinates
-);
+impl_quadratic_field!(Quadratic128, Binary64, inverse_by_norm, square_coordinates);

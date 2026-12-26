@@ -251,3 +251,32 @@ fn frobenius_matches_repeated_multiplication() {
     check(binary128);
     check(quadratic);
 }
+
+#[test]
+fn bulk_maps_match_every_column_and_all_scalar_tails() {
+    macro_rules! verify {
+        ($src:ty, $dst:ty, $convert:ident, $scalar:ident) => {{
+            let one_hot = (0..<$src>::DEGREE).map(|i| 1u128 << i);
+            let mixed = (0..63u128).map(|i| i.wrapping_mul(0x89b635112836aaf5108d7e6abbafc335));
+            let src: Vec<_> = one_hot
+                .chain(mixed)
+                .map(|w| <$src>::from_bits(w as _).unwrap())
+                .collect();
+            let expected: Vec<_> = src.iter().copied().map(<$src>::$scalar).collect();
+            let mut out = vec![<$dst>::ONE; src.len() + 1];
+            assert_eq!(<$src>::$convert(&src, &mut out), None);
+            assert!(out.iter().all(Field::is_one));
+            for len in (0..=32).chain(src.len() - 16..=src.len()) {
+                out.fill(<$dst>::ONE);
+                <$src>::$convert(&src[..len], &mut out[1..len + 1]).unwrap();
+                assert_eq!(out[1..len + 1], expected[..len]);
+                assert!(out[0].is_one());
+                assert!(out[len + 1..].iter().all(Field::is_one));
+            }
+        }};
+    }
+    verify!(Tower64, Binary64, to_binary_slice, to_binary);
+    verify!(Tower128, Binary128, to_binary_slice, to_binary);
+    verify!(Binary64, Tower64, to_tower_slice, to_tower);
+    verify!(Binary128, Tower128, to_tower_slice, to_tower);
+}

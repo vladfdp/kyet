@@ -1,0 +1,5 @@
+external	workers	bits	log_rows	width	shifted	op	pairs	external_ns	kyet_ns	speedup	q1	q3
+p3-binius	1	128	8	1	0	forward	20	1967.611	1300.701	1.508	1.503	1.514
+p3-binius	1	128	12	1	0	forward	20	47683.563	29953.125	1.591	1.585	1.595
+p3-binius	1	128	16	1	0	forward	20	1049854.5	641187	1.636	1.627	1.641
+p3-binius	1	128	20	1	0	forward	20	25098354	14910354	1.644	1.634	1.659

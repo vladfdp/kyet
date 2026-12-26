@@ -1,0 +1,9 @@
+workers	bits	direction	local	local_profile	local_ns	peer_profile	peer	peer_ns	unpaired_ratio	min_paired	max_paired	lowest_any_peer
+1	64	forward	kyet	fat1	5237979.0	thin	p3-lch	6535687.0	1.24775	1.228613	1.413534	1.228613
+1	64	forward	kyet-radix4	thin	4563604.5	thin	p3-lch	6535687.0	1.432133	0.784948	1.425061	0.784948
+1	64	inverse	kyet	thin	5201812.5	fat1	p3-lch	6385124.5	1.227481	1.221058	1.347422	1.221058
+1	64	inverse	kyet-radix4	thin1	4637083.0	fat1	p3-lch	6385124.5	1.37697	0.911633	1.378597	0.911633
+1	128	forward	kyet	thin	11508063.0	thin1	binius-prefix-2x-c11-s0	11751187.5	1.021126	0.965972	1.131989	0.951897
+1	128	forward	kyet-radix4	thin1	9824478.5	thin1	binius-prefix-2x-c11-s0	11751187.5	1.196113	1.188683	1.312811	1.188683
+1	128	inverse	kyet	thin	11460208.5	thin	binius-reference-1x	15662896.0	1.36672	1.322303	1.376371	1.322303
+1	128	inverse	kyet-radix4	fat1	9774479.0	thin	binius-reference-1x	15662896.0	1.602428	1.56952	1.599807	1.56952
