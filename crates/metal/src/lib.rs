@@ -50,3 +50,9 @@ pub use schedule::Layout;
 mod evaluate;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use evaluate::Evaluation;
+mod conversions;
+mod equality;
+pub use conversions::Direction;
+pub use equality::one_product;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod maps;

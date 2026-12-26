@@ -23,6 +23,8 @@ const SOURCE: &str = concat!(
     include_str!("../shaders/evaluate.metal"),
     include_str!("../shaders/early.metal"),
     include_str!("../shaders/tail.metal"),
+    include_str!("../shaders/conversions.metal"),
+    include_str!("../shaders/equality.metal"),
     include_str!("../shaders/probe.metal")
 );
 
@@ -30,6 +32,7 @@ const SOURCE: &str = concat!(
 ///
 /// Operations wait for completion. Create one context and reuse it across calls.
 pub struct MetalContext {
+    pub(crate) basis: Option<(crate::Direction, bool, Buffer)>,
     pub(crate) identity: std::rc::Rc<()>,
     pub(crate) pool: Vec<Buffer>,
     device: Handle<dyn MTLDevice>,
@@ -97,6 +100,7 @@ impl MetalContext {
                 .newLibraryWithSource_options_error(&NSString::from_str(SOURCE), Some(&options))
                 .map_err(|e| Error::Compile(e.to_string()))?;
             Ok(Self {
+                basis: None,
                 identity: std::rc::Rc::new(()),
                 pool: Vec::new(),
                 device,

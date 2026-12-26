@@ -127,11 +127,13 @@ impl MetalContext {
     /// Drops retained buffers without invalidating outstanding batches.
     pub fn clear(&mut self) {
         self.pool.clear();
+        self.basis = None;
     }
 
-    /// Returns the live bytes held in the reusable buffer pool.
+    /// Returns the live bytes held in the reusable buffer pool and cached basis map.
     pub fn retained_bytes(&self) -> usize {
-        self.pool.iter().map(Buffer::bytes).sum()
+        self.pool.iter().map(Buffer::bytes).sum::<usize>()
+            + self.basis.as_ref().map_or(0, |(_, _, b)| b.bytes())
     }
 
     pub(crate) fn take(&mut self, bytes: usize, private: bool) -> Result<Buffer, Error> {
