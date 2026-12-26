@@ -1,5 +1,7 @@
 # Apple M1 results for kyet-metal
 
+**Follow-up.** The [48-process investigation](014-regression.md) found median paired evaluation changes of −1.17% and −0.84%. The original +22.10% observation did not repeat consistently. Explicit input recycling cut wall time by 18.34% on the newer build in the separate allocation diagnostic.
+
 **Keep this evidence on the draft branch. Exclude reports/metal-acceleration/ from any future merge.** The library remains explicitly opt-in. The strongest repeatable end-to-end benefit here was converting large batches with fixed scans. Retaining packed inputs helped evaluation. CPU PMULL remains the practical starting point for single folds and equality generation. CPU byte lookups performed best for public basis changes.
 
 [Record index](README.md) · [Tracker](experiments.md) · [Final implementation](https://github.com/vladfdp/kyet/commit/74bcc6d6f396883e19d48f67dc25043aed1487a9) · [PR 3](https://github.com/vladfdp/kyet/pull/3)

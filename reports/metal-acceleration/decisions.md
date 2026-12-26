@@ -24,3 +24,9 @@
 - Review tied the static tail bound to shader storage, tested synthetic failed command status, and added hardware coverage of seeded mixed and full-width products. Distinguish the single-useful-thread chain from 2,048 concurrent chains. The portable library build is independent of Metal. No core-crate modification is needed.
 - Keep launch, memory and fusion selection in the matrix driver. Expose the experimental controls to the example and external integration tests so both exercise the same implementation. This adds public surface compared with a harness-only implementation. Ordinary calls need no tuning switches.
 - Use the unchanged base CPU sources in the registered benchmark harness at f388ba0 for a matched PMULL baseline. The original workspace lacks this harness. Historical ratios would mix different benchmark sources and settings. [Independent review](final.md#independent-review) verified both measured revisions and the exported comparisons.
+
+## 2026-12-26 · Revisit the evaluation regression
+
+- Preserve the original Criterion case IDs and call lifetimes. Test order with twelve pairs per cohort and use processes as independent units for descriptive comparison. Retain the unpaired pilot outside estimates. See [014](014-regression.md).
+- Keep typed packing and the completion check. The +22.10% change did not recur as a typical effect. Releasing the packed batch gave repeatable gains on both builds, at a cost of one additional cached input. Consuming it also avoided churn. Keep the drop path as a control.
+- Set a separate goal of 10× over the matched PMULL CPU. A 20.8 µs budget is smaller than the fastest single-pair synchronous call measured here. Investigate one-dispatch algorithms, bulk execution and alternative native inputs. Keep each workload and CPU comparison distinct.

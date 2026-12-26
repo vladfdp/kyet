@@ -432,3 +432,7 @@ The planning IDs above use o for outputs per thread, equivalent to p in the meas
 | MT06–11, MT14 evaluation | 97 | Products and lead | measured | [Shape sweep](012-residency.md) |
 | MT13, MT14 conversion | 96 | Products | measured | [Conversion scale](010-conversion-scale.md) |
 | MT05 Criterion | 6 | Products | paired | [Revision comparison](runs/criterion-compare.tsv) |
+
+## MT14 · Regression follow-up
+
+The lead and independent auditor verified the settings, sample sets, pool capacities and summaries. The [paired ledger](runs/paired.tsv) records all 108 comparisons across the 12 full and 12 filtered pairs. The [cost ledger](runs/cost.tsv) records all 128 process and treatment combinations. Both campaigns compare f388ba0 and 74bcc6d. The latter uses the identical [diagnostic at 2fd1dd6](../../crates/metal/examples/evaluation_cost.rs). [Findings and controls](014-regression.md).

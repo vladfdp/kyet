@@ -1,5 +1,7 @@
 # 013 · Repeating the measurements after changing the Metal default
 
+**Follow-up.** The [48-process investigation](014-regression.md) found median paired evaluation changes of −1.17% and −0.84%. The original +22.10% observation did not repeat consistently. Explicit input recycling cut wall time by 18.34% on the newer build in the separate allocation diagnostic.
+
 [Chronology](README.md) · [Decision log](decisions.md) · [Initial protocol](004-measurements.md) · [Run metadata](runs/retest.json)
 
 The implementation at [74bcc6d6f396883e19d48f67dc25043aed1487a9](https://github.com/vladfdp/kyet/commit/74bcc6d6f396883e19d48f67dc25043aed1487a9) uses spaced-bit Karatsuba in the explicit Metal fold and skips the clearing pass when typed packing overwrites every word. Public fill callbacks still receive zeroed storage. Evaluation already used Karatsuba. Both retained references remain callable. No CPU caller has been redirected to Metal.

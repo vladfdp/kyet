@@ -1,5 +1,7 @@
 # Metal acceleration review
 
+**Follow-up.** The [48-process investigation](014-regression.md) found median paired evaluation changes of −1.17% and −0.84%. The original +22.10% observation did not repeat consistently. Explicit input recycling cut wall time by 18.34% on the newer build in the separate allocation diagnostic.
+
 **Branch-only evidence. Exclude this directory before any merge.** Keep the last evidence commit accessible. Squashing retains the files at the tip.
 
 [Final synthesis and independent audit](final.md) · [Experiment tracker](experiments.md) · [Decision log](decisions.md)
