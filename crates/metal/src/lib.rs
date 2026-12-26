@@ -60,3 +60,11 @@ mod maps;
 mod micro;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use micro::ProductKernel;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod factor;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+pub use factor::Factor;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod tiles;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod scan;

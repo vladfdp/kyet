@@ -26,6 +26,9 @@ const SOURCE: &str = concat!(
     include_str!("../shaders/conversions.metal"),
     include_str!("../shaders/equality.metal"),
     include_str!("../shaders/micro.metal"),
+    include_str!("../shaders/factor.metal"),
+    include_str!("../shaders/tiles.metal"),
+    include_str!("../shaders/scan.metal"),
     include_str!("../shaders/probe.metal")
 );
 
