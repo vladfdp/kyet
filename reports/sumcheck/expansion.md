@@ -19,7 +19,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC18C | Checked materialization and recomputation of linear forms | Products | Storage | [Measured](024-sc18c.md) |
 | SC19 | Interleaved orders, same-engine controls, all dense and streaming cases | Storage | Benchmarks | [Measured](025-sc19.md) |
 | SC20 | Prepared equality and form totals | Products | Benchmarks | [Measured](026-sc20.md) |
-| SC21 | Packed selector openings by subset weights | Storage | Products | In development |
+| SC21 | Packed selector openings by subset weights | Storage | Products | [Measured](027-sc21.md) |
 | SC22 | High-degree typed monomials | Storage | Benchmarks | In development |
 | SC23 | Worker, product, preparation and delivery combinations | Coordinator | Benchmarks | In development |
 | SC24 | Held-out selection and regressions | Coordinator | Peers | Pending |
@@ -29,6 +29,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC28 | Direct claim scans and batch retests after kernel selection | Coordinator | Benchmarks | In development |
 | SC29 | Full proof scale and fresh workloads through 20 variables | Storage | Benchmarks | In development |
 | SC30 | Heap high-water marks and allocation counts during whole proofs | Storage | Peers | In development |
+| SC31 | Complete hybrid proofs with a Metal first fold and two CPU controls | Storage | Peers | In development |
 | Final | Independent audit and recommendations | Coordinator | Peers | Pending |
 
 The interactive core requires caller-provided randomness and independent or authenticated openings. The plan ties transcript security and hiding to a downstream commitment scheme. None has been specified in this workspace. The additional execution paths retain the interactive contract. No benchmark or compression result implies zero knowledge.

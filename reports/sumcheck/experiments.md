@@ -263,3 +263,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC20.09 | eq_stream_prepare | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_stream_prepare](026-sc20.md) |
 | SC20.10 | forms_materialize_prepare | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_materialize_prepare](026-sc20.md) |
 | SC20.11 | forms_recompute_prepare | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_recompute_prepare](026-sc20.md) |
+| SC21.01 | reference | Storage | SC10B | Products + Coordinator | verified | fc009bd | [checks and sc21-ref](027-sc21.md) |
+| SC21.02 | prepared | Storage | SC10B | Products + Coordinator | verified | fc009bd | [checks and sc21-prepared](027-sc21.md) |
+| SC21.03 | sel_split | Storage | SC10B | Products + Coordinator | verified | fc009bd | [checks and sc21-sel_split](027-sc21.md) |
+| SC21.04 | sel_packed | Storage | SC10B | Products + Coordinator | verified | fc009bd | [checks and sc21-sel_packed](027-sc21.md) |

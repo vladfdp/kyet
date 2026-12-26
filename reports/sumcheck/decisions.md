@@ -112,3 +112,7 @@ Interleave both orders and use identical-engine controls to assess timing sensit
 ## 2026-12-26 · SC20
 
 All 32 comparisons to their respective two-pass schedules improved in both orders. All 32 also beat ordinary dense one-pass preparation twice. [Evidence and alternatives](026-sc20.md).
+
+## 2026-12-26 · SC21
+
+Packed grouping beat ordinary dense preparation in both orders at every size and stage. With conversion charged it never beat split row grouping twice. It remains useful for callers with already packed columns. [Evidence and alternatives](027-sc21.md).
