@@ -92,3 +92,7 @@ Keep first binding on CPU. The standalone M1 trial checked all outputs and found
 ## 2026-12-26 · SC17
 
 Of 13,806 nonbaseline requests, 5,505 won twice at eight variables. The exact fastest mask changed with order for every shape. At scale 97 of 111 selected comparisons won twice, three lost twice and eleven changed direction or tied. [Evidence and alternatives](021-sc17.md).
+
+## 2026-12-26 · SC18
+
+All seven grouped paths beat dense preparation at all four sizes in both orders. At 18 variables the deferred split path took 4.88–6.44 ms, with 14.5 MiB of table payload versus 28 MiB. [Evidence and alternatives](022-sc18.md).

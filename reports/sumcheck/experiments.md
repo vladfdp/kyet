@@ -217,3 +217,13 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC17.02 | sweep_rev | Coordinator | SC10B | Storage + Benchmarks | verified | a38e594 | [checks and sc17-reverse](021-sc17.md) |
 | SC17.03 | sweep larger sizes | Coordinator | SC10B | Storage + Benchmarks | verified | a38e594 | [checks and sc17b-forward](021-sc17.md) |
 | SC17.04 | sweep_rev larger sizes | Coordinator | SC10B | Storage + Benchmarks | verified | a38e594 | [checks and sc17b-reverse](021-sc17.md) |
+| SC18.01 | reference | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-ref](022-sc18.md) |
+| SC18.02 | default | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-default](022-sc18.md) |
+| SC18.03 | prepared | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-prepared](022-sc18.md) |
+| SC18.04 | sel | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel](022-sc18.md) |
+| SC18.05 | sel_scalar | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_scalar](022-sc18.md) |
+| SC18.06 | sel_stream | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_stream](022-sc18.md) |
+| SC18.07 | sel_split | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_split](022-sc18.md) |
+| SC18.08 | sel_simd | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_simd](022-sc18.md) |
+| SC18.09 | sel_dense | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_dense](022-sc18.md) |
+| SC18.10 | sel_compact | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_compact](022-sc18.md) |

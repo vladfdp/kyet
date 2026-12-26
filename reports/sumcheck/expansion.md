@@ -14,8 +14,19 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC15 | Optional scoped CPU workers, worker counts and serial cutoffs | Workers | Products | [Measured](018-sc15.md) |
 | SC16 | Standalone Metal fold integration with CPU outputs and full boundary costs | Device | Products | [Measured](020-sc16.md) |
 | SC17 | All 768 explicit CPU combinations per selected circuit and follow-up checks | Coordinator | Peers | [Measured](021-sc17.md) |
-| SC18 | Combine selector columns and recover each input opening at the final point | Coordinator | Peers | In development |
-| SC19 | Compare combined choices, independent audit and update recommendations | Coordinator | Peers | Pending |
+| SC18 | Combine selector columns and recover each input opening at the final point | Coordinator | Peers | [Measured](022-sc18.md) |
+| SC18B | Direct weighted products on shared and disjoint inputs | Storage | Products | Reviewed prototype |
+| SC18C | Checked materialization and recomputation of linear forms | Products | Storage | Reviewed prototype |
+| SC19 | Interleaved orders, same-engine controls, all dense and streaming cases | Storage | Benchmarks | Reviewed prototype |
+| SC20 | Prepared equality and form totals | Products | Benchmarks | In development |
+| SC21 | Packed selector openings by subset weights | Storage | Products | In development |
+| SC22 | High-degree typed monomials | Storage | Benchmarks | In development |
+| SC23 | Worker, product, preparation and delivery combinations | Coordinator | Benchmarks | In development |
+| SC24 | Held-out selection and regressions | Coordinator | Peers | Pending |
+| SC25 | Interactive adapter and generated checks | Products | Storage | In development |
+| SC26 | Selector block reductions and early rounds with small support | Products | Benchmarks | In development |
+| SC27 | Threaded typed product messages and fold cutoffs | Storage | Benchmarks | In development |
+| Final | Independent audit and recommendations | Coordinator | Peers | Pending |
 
 The interactive core requires caller-provided randomness and independent or authenticated openings. The plan ties transcript security and hiding to a downstream commitment scheme. None has been specified in this workspace. The additional execution paths retain the interactive contract. No benchmark or compression result implies zero knowledge.
 
