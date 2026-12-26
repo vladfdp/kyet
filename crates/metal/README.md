@@ -62,6 +62,8 @@ Use `release` to return a batch to the pool. The context retains up to four buff
 
 ## Experiments and input visibility
 
+The matrix example and integration tests use the experimental controls below. Ordinary folds and evaluations choose their own launch settings.
+
 **Use input-indexed tables only for public values.** A public challenge does not make the pair differences public. The ordinary fold and evaluation paths use fixed-access spaced-bit Karatsuba. No path promises constant-time execution.
 
 - `prepare` and `fold_prepared_public` compare masked shifts using 32-bit or 64-bit limbs, spaced-bit Karatsuba, a fixed scan, SIMD shuffles and four-bit windows. A window has 1, 2, 4, 8 or 16 positional rows of 256 bytes each. A prepared map belongs to its context and can be reused for the same challenge. Query `limits` before choosing SIMD widths per group. Use 1, 2 or 4 outputs per thread and one repetition for an ordinary fold. Higher repetitions form a dependency chain for measurement. Keep window lookups and the SIMD shuffle experiment restricted to public data.

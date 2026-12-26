@@ -104,7 +104,9 @@ impl MetalContext {
     /// alone is insufficient. Supply a positive number of SIMD widths per group
     /// and 1, 2 or 4 outputs per thread. Use 1 to 256 repetitions, one for an ordinary fold.
     /// For a dependency chain the two result coordinates become the next pair.
-    /// Returns `None` for constants and rejects invalid geometry or context.
+    /// Checks context identity and the argument ranges above for every call.
+    /// Constants return `None` without dispatch. Only nonconstant batches need
+    /// a pipeline and a threadgroup within its device-specific limit.
     pub fn fold_prepared_public(
         &mut self,
         batch: &MetalBatch<Binary64>,
