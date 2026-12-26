@@ -98,6 +98,15 @@ def main():
             baseline_run = read_run(args.root, args.against)
             baseline = select_samples(baseline_run, pattern)
             check_compatibility(run, baseline_run, current, baseline)
+            if any(key.startswith("sumcheck/") for key in current):
+                left = baseline_run.get("source", {})
+                right = run.get("source", {})
+                before = left.get("sumcheck", "reference")
+                after = right.get("sumcheck", "reference")
+                if before != after:
+                    print(f"Sumcheck modes: {before} -> {after}", file=sys.stderr)
+                    if left.get("revision") != right.get("revision"):
+                        print("Warning: both revision and sumcheck mode changed", file=sys.stderr)
         write_report(summarize(current), summarize(baseline))
     except (OSError, ValueError, re.error, KeyError) as error:
         parser.error(str(error))

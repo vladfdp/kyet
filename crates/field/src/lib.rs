@@ -77,6 +77,7 @@ mod quadratic;
 mod tower;
 mod traits;
 
+pub use arithmetic::Binary64ProductSum;
 pub use binary::{Binary64, Binary128, F2};
 pub use quadratic::Quadratic128;
 pub use tower::{Tower2, Tower4, Tower8, Tower16, Tower32, Tower64, Tower128};

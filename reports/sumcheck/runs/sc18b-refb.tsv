@@ -1,0 +1,13 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/batch_disjoint/supplied/12	301047.6190	301047.6190	10	10	73.4980	elements
+sumcheck/batch_disjoint/supplied/16	4408395.7500	4407916.5000	9	10	67.2595	elements
+sumcheck/batch_disjoint/supplied/8	22667.2335	22666.6654	9	10	88.5417	elements
+sumcheck/batch_disjoint/total/12	479700.3077	479700.3077	10	10	117.1143	elements
+sumcheck/batch_disjoint/total/16	7434020.5000	7434000.0000	9	10	113.4338	elements
+sumcheck/batch_disjoint/total/8	33751.8708	33746.9551	9	10	131.8240	elements
+sumcheck/batch_shared/supplied/12	261484.6087	261480.0870	9	10	63.8379	elements
+sumcheck/batch_shared/supplied/16	4041489.2500	4041489.2500	10	10	61.6682	elements
+sumcheck/batch_shared/supplied/8	22671.1538	22661.7000	8	10	88.5223	elements
+sumcheck/batch_shared/total/12	435117.5714	435117.5714	10	10	106.2299	elements
+sumcheck/batch_shared/total/16	6797729.5000	6797542.0000	8	10	103.7223	elements
+sumcheck/batch_shared/total/8	33895.2472	33895.2472	10	10	132.4033	elements

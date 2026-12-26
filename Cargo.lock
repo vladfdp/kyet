@@ -558,6 +558,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kyet-sumcheck"
+version = "0.1.0"
+dependencies = [
+ "criterion",
+ "kyet-field",
+ "kyet-polynomial",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"

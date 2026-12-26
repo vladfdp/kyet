@@ -1,0 +1,53 @@
+# Sumcheck review history
+
+**Branch only. Exclude all of `reports/sumcheck/` before landing.** Preserve this evidence at its last report-bearing commit. A squash alone would include it.
+
+[Final synthesis](final.md) · [Expanded scope](expansion.md) · [Phase 1 and 2 synthesis](phases-1-2.md) · [Experiment tracker](experiments.md) · [Decision log](decisions.md)
+
+| Step | Implementation | Evidence | State |
+| --- | --- | --- | --- |
+| SC01 | `364db7046e6f07c8d440697b06c6da3c72c54956` | [Interactive reference](001-reference.md) | Workspace checks passed |
+| SC02 | `df84b15e24e2fd81c4371d9e6dded55f8c6c54e2` | [Phase 1 baseline](002-sc02.md) | 2 runs, checks passed |
+| SC03 | `acd6e84121de22b030e0d432eefcd8b5706f98f3` | [Reachability, reuse and pruning](003-sc03.md) | 6 runs, checks passed |
+| SC04 | `ab0b33325b7793bb2f24b7e27c59509096284d1f` | [Quadratic products with and without a sum](004-sc04.md) | 6 runs, checks passed |
+| SC05 | `4b7ac900ebc38a18b16e6683c2dc52e796d814d7` | [Cubic reconstruction and bounded interpolation](005-sc05.md) | 8 runs, checks passed |
+| SC06 | `c665214fe5f674f5a22c2ccdecfb2625997c6f4b` | [Squares of inputs and shared gates](006-sc06.md) | 6 runs, checks passed |
+| SC07 | `5f0eef42117855ac41b0e32d1cddecf6179e1e78` | [Full and compressed messages](007-sc07.md) | 4 runs, checks passed |
+| SC08 | `221e5c6c7b0a141bbaa241ad07f69dc3f04abe2c` | [Native arithmetic before the field switch](008-sc08.md) | 4 runs, checks passed |
+| SC09 | `3f98080ac1cff3c45398da4dbd3af9b3fe683c2e` | [Folding into the next message](009-sc09.md) | 4 runs, checks passed |
+| SC10A | `638de8798ed595c749843e88d65f0931162bb265` | [Combined kernels and message formats](010-sc10a.md) | 50 runs, checks passed |
+| SC10B | `1f38729bed74cd2bc75d1e1f05b1724d5e09d97c` | [Measured CPU defaults](011-sc10b.md) | 6 runs, checks passed |
+| SC09B | `83247d79632f1f2ea30c8592b1c416e6dfc57f9f` | [Fusion across a memory-intensive pause](012-sc09b.md) | 6 runs, checks passed |
+| SC09C | `cf6fcbfa1b539e3f4a67f29bb95323ceb65d1e40` | [Matched allocation and reversed cache conditions](013-sc09c.md) | 8 runs, checks passed |
+| SC10D | `41d5bf4ea344a54a55ed23910dade59a5929a5a3` | [Derive the sum in the first message](014-sc10d.md) | 8 runs, checks passed |
+| SC11 | `57142f6d80b0c396b4fe89f305fafa3847631c65` | [Structured equality without a dense column](015-sc11.md) | 10 runs, checks passed |
+| SC12 | `509626bdf2b4ac8f84b0d8b5c66f8231e99eda58` | [Packed input columns and delayed materialization](016-sc12.md) | 12 runs, checks passed |
+| SC13 | `bee10257863bdb374727fd746b76c6598267c3d4` | [Weighted and factored batches](017-sc13.md) | 6 runs, checks passed |
+| SC15 | `d5a41500ff137e60a6b6642db4117548a15cfa06` | [Scoped CPU workers and serial cutoff](018-sc15.md) | 22 runs, checks passed |
+| SC14 | `4f7e45ecb8e78f75eae42dbf8d07a404a830871f` | [Typed product slices and deferred reductions](019-sc14.md) | 26 runs, checks passed |
+| SC16 | `eb8f4d317d58edd473277d61d649df478855456c` | [First binding on Metal](020-sc16.md) | Two runs, all outputs checked |
+| SC17 | `a38e594b850d0521751f9e534a6a945659b5b31e` | [Screen all explicit CPU options and retest at scale](021-sc17.md) | 4 runs, checks passed |
+| SC18 | `6862921bb4b8955ffc855cbbad6a42592c335690` | [Fold a selector sum and recover the original openings](022-sc18.md) | 20 runs, checks passed |
+| SC18B | `3be04382600dcd7a68ddb6f4e14bfc327ec25943` | [Reduce weighted product sums over native table slices](023-sc18b.md) | 8 runs, checks passed |
+| SC18C | `37750e82d9c55f55e475bfc0c95e02e79dbc7439` | [Check and evaluate products of three input sums](024-sc18c.md) | 8 runs, checks passed |
+| SC19 | `69d5b501a09d7274d1419d9a565a7fa9fdc67b9a` | [Paired whole-proof timing](025-sc19.md) | 468 pairs verified |
+| SC20 | `72024dbc2299f4c1cd95148cebf03c7906a57e14` | [Prepare the initial sum with structured first messages](026-sc20.md) | 22 runs, checks passed |
+| SC21 | `fc009bd29fab2508aa29d5e3c08a5095c18b99fb` | [Recover grouped input openings from packed columns](027-sc21.md) | 8 runs, checks passed |
+| SC22 | `499953aed2dab8d104384ec936d209b436f6ab85` | [Typed products through sixteen factors](028-sc22.md) | 14 runs, checks passed |
+| SC23 | `7c656468ee477833dc2736ffef7c03b0d8d8aec8` | [Combine typed products, delivery and worker limits](029-sc23.md) | 2 runs, checks passed |
+| SC24 | `c6e20dd155924d455ae80b20ee1221c6c84981ed` | [Check automatic product selection on held-out inputs](030-sc24.md) | 4 runs, checks passed |
+| SC25 | `5aa72dca147172510951ae6a2cea5d362d8ac9ac` | [Interactive driver, boundary checks and payload estimates](031-sc25.md) | Checks passed |
+| SC26 | `996a88da11f2196dcd50ebb9d43ae957436dc241` | [Blockwise selector openings and bounded parity masks](032-sc26.md) | 18 runs, checks passed |
+| SC27 | `2d7a89ec5b1a80e56c328ff8557426a1994c716f` | [Threaded product messages and column folds](033-sc27.md) | 12 runs, checks passed |
+| SC28 | `c04d60598d32561b03320c50b99e86705e5f853a` | [Typed claim scans and four-statement batches](034-sc28.md) | 20 runs, checks passed |
+| SC29 | `cbf6e5f9c4da658dba6097825ffa5e90e77854c9` | [Whole proofs through one million vertices](035-sc29.md) | 14 runs, checks passed |
+| SC30 | `440d38bdca48950f8be22e13a0e78d8ec45a73b0` | [Requested heap across whole proofs](036-sc30.md) | 132 records checked |
+| SC31 | `886791eafb5bd6fd41afcb9c8918386ec8ab2623` | [Metal first binding in complete proofs](037-sc31.md) | 640 timing blocks verified |
+| SC32 | `eb97bb37a9a552c1f2c80920c48b8b745f3c4079` | [Matched constructor totals on the original dense fixtures](038-sc32.md) | 8 runs, checks passed |
+| SC33 | `8b4bbc7b892981d2129ac8e57dbe580eb10b80fe` | [Delayed Boolean folds for interactive mixed cubics](039-sc33.md) | 22 runs, checks passed |
+| SC34 | `e6b3978d45200536b9e0f97cae5f0765afdc711c` | [Worker counts and minimum range sizes through sixteen workers](040-sc34.md) | 2 runs, checks passed |
+| SC35 | `bc4ca11526e5d723705d28f716a496fa5a4356c0` | [Confirm worker choices and measure the full million-vertex grid](041-sc35.md) | 4 runs, checks passed |
+
+Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The final [audit script](audit.py) checks the published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.
+
+The SC35 confirmation concludes the execution series. See the [complete audit and reproduction instructions](final.md#reproduction-and-integration), [18-variable worker sweep](workers.tsv), [20-variable worker sweep](workers20.tsv) and [supplemental audit](next_audit.py). Implementation hashes identify the measured trees. Adjacent evidence commits add observations and checks without changing the measured source. All tracked measurements and reviews are complete. No merge is authorized.

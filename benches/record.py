@@ -126,10 +126,11 @@ def record(args):
     }
     settings = run_settings(features, measurement)
     source = {
+        "sumcheck": os.environ.get("KYET_SUMCHECK", "reference"),
         "revision": command_output("git", "rev-parse", "HEAD"),
         "status": command_output("git", "status", "--short"),
     }
-    cargo = ["cargo", "bench", "--locked", "--workspace", "--bench", "field", "--bench", "polynomial"]
+    cargo = ["cargo", "bench", "--locked", "--workspace", "--bench", "field", "--bench", "polynomial", "--bench", "sumcheck"]
     if features:
         cargo.extend(["--features", ",".join(features)])
     bench_filter = [] if args.filter is None else [args.filter]

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/field", "crates/polynomial"]
+members = ["crates/field", "crates/polynomial", "crates/sumcheck"]
 resolver = "3"
 
 [workspace.package]

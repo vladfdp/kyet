@@ -1,0 +1,5 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/mixed10/adjacent/12	168096.0000	168096.0000	10	10	41.0391	elements
+sumcheck/mixed10/adjacent/16	2699666.5000	2698875.0000	9	10	41.1816	elements
+sumcheck/mixed10/adjacent/18	10493875.0000	10485417.0000	9	10	39.9987	elements
+sumcheck/mixed10/adjacent/8	10600.9049	10600.9049	10	10	41.4098	elements

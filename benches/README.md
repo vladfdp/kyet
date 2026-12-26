@@ -4,10 +4,10 @@ Run from the workspace root with stable Rust and Python 3.10 or later. Cargo use
 
 ```sh
 # List cases, then do a correctness and execution dry run without collecting samples.
-cargo bench --locked --workspace --bench field --bench polynomial -- --list
-cargo bench --locked --workspace --bench field --bench polynomial -- --test
+cargo bench --locked --workspace --bench field --bench polynomial --bench sumcheck -- --list
+cargo bench --locked --workspace --bench field --bench polynomial --bench sumcheck -- --test
 
-# Measure everything. Allow at least 14 minutes, plus build time and slow cases.
+# Measure everything. Allow at least an hour, plus build time and slow cases.
 python3 benches/record.py --run cpu-full
 python3 benches/report.py --run cpu-full
 
@@ -33,6 +33,22 @@ python3 benches/record.py --run workloads --filter '^workload/'
 | `workload/product_sumcheck_round_binary64-quadratic128` | Build the degree-two round polynomial for a product of two MLEs, evaluate it at an extension challenge, and bind both tables for the next round. The two passes read both base tables once each. The challenge is presampled. | Total original entries across the two tables |
 | `workload/mle_evaluate` | Public dense-MLE evaluation API on a ready-to-use table and point in kyet Binary64 and arkworks Goldilocks. Both APIs time their own scratch management. | Input entries |
 | `workload/ghash` | One complete GHASH over 1, 16, 256 or 4,096 full blocks, including key setup, field encoding, updates and finalization. Both sides start with identical GHASH bytes and produce the same tag. | Message bytes |
+
+### Interactive sumcheck
+
+Run `python3 benches/record.py --run circuits --filter '^sumcheck/'`. The shorter `workload/product_sumcheck_round_binary64-quadratic128` remains a separate one-round workload. The new groups use the same seeded generator and low-bit-first order. Ordinary single-field cases use Binary64. The extra `holdout` graph computes `(A+B)²(C+D)` on base columns. The `extension` graph uses three extension columns for a cubic. Both use the bitwise complement of the usual seed as an independent control. The `degree0` graph returns the extension generator and has one unused base input. The `mixed`, `constant` and `permuted` groups use a bit, a base value and a Quadratic128 value, with the last group rotating that order. The constant adds the extension generator. `mixed10` forms the parity of eight bit columns, then multiplies by a base and extension column. It adds 18 variables to the usual 8, 12 and 16. The three equivalent six-column expressions factor, share or expand `(A+B)(C+D)(E+F)`. The `unused` graph has three unreachable squares after its product.
+
+- `total` computes the initial sum and executes the interactive loop including the verifier, working allocations, on-demand conversion, destruction and terminal circuit check. `supplied` starts with the sum. Both take independent opening values and challenges prepared outside timing. The fixture checks prover outputs against separate dense MLE evaluations before sampling.
+- `adjacent` and `pressure` on `mixed10` time the first binding plus construction and receipt of the second message. Both use separate clocks for the same two calls. In between, `pressure` reads one byte per 128 bytes from a separate 32 MiB allocation. Both retain the same 32 MiB buffer across samples. `adjacent` passes its empty prefix to the sweep. This probes sensitivity to intervening memory traffic without assuming complete eviction. The sweep, setup, first message and final state destruction are outside the timed intervals. Neither mode measures hardware cache misses.
+- `claim` measures just the initial scan. `first` includes starting both states, producing and receiving the message, and dropping them. `bind` uses a ready pending message. `later` starts immediately after the first bind and ends after the last bind. The latter two exclude setup and state destruction. Component timings need not sum to a proof time.
+- `convert` reads and embeds all columns with an output barrier per scalar, without materializing a widened table. `terminal` checks the final circuit against ready openings. Throughput counts original vertices except for one message per delivery, one check per terminal iteration and 512 elements per fixed scaling batch. `scaling` compares mixed and ordinary products by the embedded degree-64 basis word 2.
+- For `N` vertices and `k` tables, borrowed payload is `N` bytes per bit column, `8N` per base and `16N` per extension. First binding adds `8Nk` retained bytes. The reference round adds two scalars per input, one per gate coefficient and the output width, plus verifier point and pending message storage. Independently preparing openings outside timing widens and evaluates one column at a time.
+
+For the ordinary dense groups set `KYET_SUMCHECK` to `reference` (benchmark default), `default` (library constructor without a sum), `prepared` (sum from the cached first polynomial, only `total` among proof stages), `with_claim` (selected kernels given the sum), `compressed`, `fused`, `native`, `schedule`, `squares`, `prune`, `q3` (three products), `q2` (two with a claim), `c7` (seven-product cubic), `alpha` (fixed-point cubic) or `interpolate` (degrees 4 through 16) before recording. The `reference`, `default`, `prepared` and `with_claim` modes are standalone. The prepared path checks the sum it computes during timing against the pre-agreed value. Both `supplied` and `total` give the sum to the verifier. Only `with_claim` and explicit options pass that sum to the prover. Join compatible explicit choices with `+`, for example `KYET_SUMCHECK=native+fused` or `KYET_SUMCHECK=q2+compressed`. Supply at most one product kernel. This runtime choice is stored in the run source metadata. Use distinct run names for each option, the same filter and settings and `benches/report.py --against`. Each selected fixture checks the candidate's full sequence of messages against the reference before timing. The reference check temporarily keeps a second set of working tables outside the timed interval.
+
+The `delivery` stage times local delivery and verifier acceptance of a ready first polynomial, including compression and reconstruction when enabled. It excludes wire encoding and transport. Setup clones the message and starts the verifier. Both setup and verifier destruction are outside timing. The `compressed` mode sends padded coefficients except the linear one after computing the full reference message. To inspect element counts separately from timing, run `KYET_SUMCHECK_WIDTHS=1 cargo bench --locked -p kyet-sumcheck --bench sumcheck -- --list` and select the tab-separated `widths` lines.
+
+With `fused` the first binding includes construction of the second message. The later stage starts with that message cached. Use whole-proof comparisons for savings across this boundary.
 
 ### Allocation and scratch
 
@@ -99,7 +115,7 @@ python3 benches/report.py --root /tmp/kyet-runs --run after --against before
 
 The report compares runs only when their benchmark definitions, dependency lock, Cargo manifests and configuration, recorded build environment, toolchain, platform, and measurement options agree. The selected case IDs, throughput units and counts, sampling modes, and sample counts must also agree. Use the same `--filter` for both recordings or use the report's `--filter` to select the same subset from each. A different Git revision is expected in a revision comparison. For hardware and software backend builds, produce a standalone report for each run.
 
-The [recorder](record.py) hashes the full Rust source of both benchmark targets and their [shared helpers](common/mod.rs). Even edits to comments in those files affect compatibility. Keep those files identical across the revisions you compare.
+The [recorder](record.py) hashes the full Rust source of all benchmark targets and their [shared helpers](common/mod.rs). Even edits to comments in those files affect compatibility. Keep those files identical across the revisions you compare.
 
 The [report](report.py) reads only completed run snapshots. Older data collected directly with Cargo remains available in Criterion's original directories. Re-record those cases through the recorder to produce comparable reports.
 
@@ -234,7 +250,375 @@ Packing alone made the existing recursive product slower. With the original scho
 
 ## Measurement design
 
-- Operand tables and challenge points are generated by seeded SplitMix64 before timing. Every independent scalar iteration processes 512 elements, or 32 for inversion. One input barrier and one output barrier per batch make the work observable. The timings include loop, loads and stores, and expose compiler vectorization. The dependency chain reads factors from an array and reports the time per multiply along that chain.
+- Operand tables and challenge points are generated by seeded SplitMix64 before timing. Every independent scalar iteration processes 512 elements, or 32 for inversion. The field batches use input and output barriers. The sumcheck scaling control adds an output barrier per scalar. The timings include loop, loads and stores, and expose compiler vectorization. The dependency chain reads factors from an array and reports the time per multiply along that chain.
 - The default is a 2-second warm-up and a 4-second measurement target with 100 flat samples. Criterion uses warm-up timings to estimate iterations per sample. Long cases can exceed the target time. CLI overrides are useful for profiling, and the same settings are required for revision comparisons.
 - The suite follows Binius's presampled field batches and Binius64's dense multiplication loops with throughput normalized to scalar elements. Criterion supplies sample collection and outlier classification. [Binius packed benchmark helper, 47675e1](https://github.com/IrreducibleOSS/binius/blob/47675e19c86c0fb676f75437073a77af8e337938/crates/field/benches/packed_field_utils.rs) · [Binius64 field benchmarks, 487127b](https://github.com/binius-zk/binius64/blob/487127b4af96f5d0c0bf2c960fcd0c706ef13b11/crates/arith-bench/benches/field_mul.rs) · [Criterion analysis](https://bheisler.github.io/criterion.rs/book/analysis.html)
-- CompPoly specifies the two dense MLE bases. The sumcheck workload uses ArkLib's round pattern of summing over the remaining Boolean variables and then evaluating the resulting univariate at a challenge. The benchmark checks the new claim against the dot product of the two bound tables. [CompPoly, 5f57cef](https://github.com/Verified-zkEVM/CompPoly/blob/5f57cef68c7b46332f66be491109c697ab51aa0d/README.md) · [ArkLib single-round specification, 02b0208](https://github.com/Verified-zkEVM/ArkLib/blob/02b020850d59e6ea6db9f4d52bd1b04d45c9cc8f/ArkLib/ProofSystem/Sumcheck/Spec/SingleRound.lean)
+- CompPoly specifies the two dense MLE bases. The single-round `workload/product_sumcheck_round_binary64-quadratic128` benchmark uses ArkLib's round pattern of summing over the remaining Boolean variables and then evaluating the resulting univariate at a challenge. The benchmark checks the new claim against the dot product of the two bound tables. [Interactive sumcheck](#interactive-sumcheck) extends this check to complete circuit proofs with independent input evaluations. [CompPoly, 5f57cef](https://github.com/Verified-zkEVM/CompPoly/blob/5f57cef68c7b46332f66be491109c697ab51aa0d/README.md) · [ArkLib single-round specification, 02b0208](https://github.com/Verified-zkEVM/ArkLib/blob/02b020850d59e6ea6db9f4d52bd1b04d45c9cc8f/ArkLib/ProofSystem/Sumcheck/Spec/SingleRound.lean)
+
+## Additional sumcheck workloads
+
+Use the recorded implementation revision to reproduce older controls. The modes `default`, `with_claim`, `prepared` and the grid controls call that revision's constructors. When automatic typed products apply, an explicit SIMD candidate can use the same arithmetic as its control. This includes some selector and equality groups. Worker requests can change the scan schedule as well as the thread count. Use `previous` and `selected` for the held-out comparison of selection policies. Specialized groups below describe their own setup, checks and timing boundaries.
+
+### Structured equality products
+
+Filter by `^sumcheck/equality/(total|supplied)/(8|12|16|18)$`. Select `KYET_SUMCHECK=reference` for the dense three-input reference, `default` for the selected dense prover, `eq_split` for split weights or `eq_stream` for streamed weights. Both stages include equality construction, prover and verifier state, all messages, folding, destruction and a terminal check against ready independent openings. Only `total` includes the initial Boolean sum. Use `with_claim` for a dense control that also passes the sum as a prover hint. The seeded generator produces the two input columns, equality point and challenge vector in order. Setup computes the initial sum independently and compares the selected messages and openings to the dense reference before timing.
+
+### Packed Boolean inputs and deferred folding
+
+The `sumcheck/stream10` group uses exactly the seeded `mixed10` expression, input order, openings and challenges. Select `KYET_SUMCHECK=reference` or `default` for the ordinary dense implementations. Use `packed`, `delay2`, `delay4` or `stream` for packed Boolean columns with delays 0, 2, 4 or `n`. The `total` stage includes packing from byte-per-bit tables, constructing the source list and computing the initial sum when using packed inputs. The dense cases compute the sum from the original tables. The `supplied` stage starts with ready inputs and sum. Both stages include prover and verifier setup, all messages, challenges, working storage, terminal checking against independent openings and teardown. Full coefficients, initial claims and terminal input values are compared to dense results before timing.
+
+### Batching sums on the same cube
+
+The `batch_shared` and `batch_disjoint` groups each prove four Binary64 products at 8, 12 and 16 variables. The first uses five columns for `A Bᵢ` and the second uses eight for `Aᵢ Bᵢ`. Use the filter `^sumcheck/(batch_shared|batch_disjoint)/(total|supplied)/(8|12|16)$`. Here `KYET_SUMCHECK=reference` runs four separate proofs in sequence with the ordinary claim-aware constructor. `batch` uses one weighted proof. `factored_batch` factors the shared input and falls back to the weighted circuit for disjoint products. The throughput unit is one original vertex across the four statements.
+
+Both stages include constructing the proof states, assembling the weighted circuit where applicable, converting inputs, folding, allocating and dropping working storage, verifier receipt and all terminal checks. `total` also computes the four public sums by the same four pair scans in each mode. `supplied` receives those four sums. The public source circuits, seeded tables, verifier weights, common point and independently evaluated openings are ready before timing. The common challenge sequence is for deterministic comparison only. Untimed validation compares every weighted message to the coefficientwise sum of separate messages and checks every prover opening against an independent dense evaluation.
+
+### Scoped worker trials
+
+Include `--features kyet-sumcheck/parallel` in every paired recorder call. Modes `workers2`, `workers4` and `workers8` use up to 2, 4 and 8 threads including the caller. Compare with `default`. Allow 2,048 pairs per worker by default. Compare `fine4` (256) and `coarse4` (8,192) with `workers4`. The total stage includes the scalar sum scan. Modes `prepared2`, `prepared4` and `prepared8` take the initial sum from the first message and compare with `prepared` on the total stage. These modes include thread startup and joins.
+
+### Typed products
+
+Select `scalar`, `deferred` or `simd` for a typed slice prover without an initial hint. Add `_hint` to use the sum or `_prepare` to derive it during first-message construction. Compare against `default`, `with_claim` or `prepared` respectively. Preparation runs only the total proof stage. Include all supported input permutations and a fallback control when evaluating the kernel.
+
+### Metal binding experiment
+
+The [standalone Metal benchmark](../crates/sumcheck/benches/metal/README.md) compares the first fold of two or ten Binary64 columns with the corresponding Rust extension fold. It includes full host-to-host and resident timings and compares all outputs. It requires macOS and Apple command line tools. The Rust crate has no Metal dependency.
+
+### Full CPU configuration search
+
+Select `KYET_SUMCHECK=sweep` or `sweep_rev` with `^sumcheck/search/[^/]+/mask[0-9]+/8$` for all small cases. Always filter the sweep. A complete unfiltered run includes the large cases too. The reverse order reverses workloads and masks. Each trial checks a candidate against the reference before timing a full proof including a separate initial sum scan. All masks give the verifier that sum. Only hinted masks give it to the prover. The first 128 IDs use schoolbook multiplication, followed by blocks of 128 for the three-product quadratic, claim-aware quadratic, claim-aware cubic, fixed-generator cubic and bounded interpolation. The lower seven bits request scheduling, pruning, squares, native first round, fused binding, an initial hint and compressed delivery, in increasing order. Every requested combination has its own ID even when it takes a fallback or two settings select the same path. Compare a mask against `mask000` on the same input. Remeasure promising candidates at larger sizes before drawing conclusions.
+
+### Folding a sum of selectors
+
+Filter `^sumcheck/selectors/total/(8|12|16|18)$` for the original ten-column fixture. Use `reference`, `default` and `prepared` for controls. All grouped modes include packing, construction of the three-factor circuit, one-pass statement creation, running the original verifier and recovery of all ten input values. Mode `sel` uses the ordinary three-input prover and split weights. Modes `sel_scalar`, `sel_split` and `sel_simd` use scalar, deferred and paired direct kernels with split weights. Modes `sel_dense` and `sel_stream` change the terminal weights with deferred products. Mode `sel_compact` adds compressed delivery to `sel_split`. The independent ten-column openings are ready before timing in every case.
+
+### Direct product batches
+
+In the `batch_shared` and `batch_disjoint` groups, `KYET_SUMCHECK=dots` uses direct sums of products and the same weighted statement as `batch`. Both timing stages include compiling the paired indices and weights, constructing the weighted circuit, all prover and verifier steps and terminal checks. `total` includes the same four initial scans as the other batch modes. `supplied` starts with all four sums. Compare against `reference` for four separate proofs and against `batch` and `factored_batch` for the general and common-factor reductions.
+
+### Products of three input sums
+
+Filter by `^sumcheck/forms_(factored|shared|expanded)/(total|supplied)/(8|12|16|18)$`. Select `KYET_SUMCHECK=reference`, `default`, `forms_materialize` or `forms_recompute`. Each mode uses the corresponding ordinary circuit's six seeded base tables, challenges and independent openings. `total` includes the ordinary initial claim scan of that circuit. `supplied` starts with the claim ready. Both structured schedules use the available sum. Both stages include formal identity checking in the structured constructors, table creation, prover and verifier work, original input openings and terminal checking. Each selected fixture compares full messages and openings against the dense reference before timing.
+
+### Interleaved proof comparisons
+
+Use the standalone paired runner for whole proofs on a clean revision. It uses the same fixtures, openings, arithmetic engines and total-stage boundaries as the sumcheck benchmarks. It bypasses Criterion. Hold the exclusive workspace timing lock while recording.
+
+```sh
+python3 -B benches/interleaved.py --list
+python3 -B benches/interleaved.py --test --filter '^mixed10/8/'
+python3 -B benches/interleaved.py --run paired-all
+python3 -B benches/interleaved.py --run paired-products --filter '^product/16/prepared/'
+```
+
+IDs have the form `workload/variables/baseline/candidate`. The default enables `kyet-sumcheck/parallel` for both arms. Pass `--features ''` to omit the worker comparisons. Each case checks both engines against reference messages and independent openings. An extra untimed proof per arm checks the final value before measurement. Fixture generation, validation and output formatting stay outside the measured intervals.
+
+For each of ten repeats, run four timed blocks in ABBA order and four in BAAB order. Alternate which order runs first. A denotes the baseline and B denotes the candidate. A block executes chunks of 1, 2, 4 and more complete proofs until at least 1 ms has elapsed. The raw counts include all chunks. Within each order, average the two elapsed times per proof for each arm. Divide A by B for that order's speedup. Take the geometric mean of the two ratios for each repeat, then the median of those ten values for the paired estimate. The two order medians and the paired median absolute deviation help expose variability. `default/default` repeats the same implementation to estimate sensitivity. No blocks are excluded.
+
+The directory `target/bench-runs/<run>` receives `metadata.json`, `raw.tsv` and `summary.tsv`. A successful run marks the manifest complete after validating the sample order, counts, durations, build settings and clean revision. The raw file stores each block's iteration count and total nanoseconds. The summary includes the ratio of separate medians as well as the paired estimate. These data have a separate format from Criterion snapshots.
+
+### Prepared structured proof timing
+
+Use `KYET_SUMCHECK=prepared` for a dense baseline in either family. For `^sumcheck/equality/total/(8|12|16|18)$` select `eq_split_prepare` or `eq_stream_prepare`. For `^sumcheck/forms_(factored|shared|expanded)/total/(8|12|16|18)$` select `forms_materialize_prepare` or `forms_recompute_prepare`. Compare with the corresponding mode without the `_prepare` suffix to isolate claim preparation. Dense baselines still construct the full equality column where applicable. These modes only register `total` because the operation computes the initial sum.
+
+The timer covers construction and allocation, initial sum and first message, subsequent prover and verifier work, prover openings and the terminal check against ready independent openings. Inputs, challenges and independent openings are prepared outside timing. Before sampling each selected fixture, compare the computed sum, all messages and original openings against the dense reference and independent evaluations. These are operation counts and reproduction settings. They do not predict elapsed speedups.
+
+### Prepacked selector openings
+
+Run `^sumcheck/packed_selectors/(total|ready)/(8|12|16|18)$` with
+`KYET_SUMCHECK` set in turn to `reference`, `prepared`, `sel_split` and
+`sel_packed`. All four modes prove the same `mixed10` instance and include
+computing the claim, allocating prover state, emitting and checking the
+rounds, producing all ten openings and checking the original terminal
+relation on independent openings. The reference computes the claim
+separately. Prepared combines the claim and first message. Both selector
+variants use the same deferred direct product kernel for the sum, base
+and extension inputs. The split variant builds row indices and uses split
+equality weights. The packed variant uses the original packed columns.
+
+`total` begins with identical dense inputs and charges `sel_packed` for
+converting all eight selectors. `ready` begins with each mode's native
+inputs, so only `sel_packed` moves that conversion outside timing. Both
+include constructing the selector group. Fixture generation, independent
+opening computation and full message-by-message differential checks
+happen outside timing. Compare within a stage and keep the two dense
+controls for each stage to gauge run-to-run variation.
+
+### Higher-degree monomial timing
+
+Use `^sumcheck/monomial(4|5|8|12|16)/(total|supplied)/(8|12|16)$`
+and select `KYET_SUMCHECK` from `reference`, `default`, `with_claim`,
+`prepared`, `monomial_interp`, `monomial_iter` and `monomial_balanced`.
+Each degree uses that many independent seeded Binary64 columns in a
+left-associated product. Degree eight matches the standard `degree8`
+fixture. Interpolation uses the existing bounded interpolation kernel.
+All paths include prover and verifier setup, allocation, every round and
+fold, computing the original input openings and checking the terminal
+relation on independent openings. Generating fixtures and independently
+checking every candidate message and opening are outside timing.
+
+For `total`, the prepared control and the two monomial scans acquire the
+sum with the first message. Other controls use a separate initial claim
+scan. For `supplied`, the verifier already has the sum. The two
+monomial methods and `with_claim` can use it for proving. The prepared
+control has only a total stage.
+
+### Combining typed products, delivery and worker counts
+
+Use `--features kyet-sumcheck/parallel` with `KYET_SUMCHECK=grid` or `grid_rev` and filter `^sumcheck/grid/`. The 300 cases cover four product shapes at 16 variables. Each shape includes three serial controls and 72 combinations of typed arithmetic, first-sum handling, delivery format and requested workers. Every proof checks its final claim against independent openings. Inputs and challenges are the same in both orders.
+
+Modes `none` and `hint` time the ordinary initial scan, with only the latter passing the sum to the prover. Mode `prepare` derives the same initial sum from the first message. Delivery is normalized full or fixed-width compressed. Typed product scans remain serial. Separate folds can use up to the number of columns or requested workers, whichever is smaller, and require at least 2,048 pairs per worker.
+
+### Held-out product dispatch
+
+Use `--features kyet-sumcheck/parallel` with `KYET_SUMCHECK=previous` or `selected` and filter `^sumcheck/check_`. Both run one thread. Each fixture resets the same held-out SplitMix64 seed `0x71b4983a26d51ce7`. The previous option explicitly requests a one-worker policy so that it retains ordinary accumulators. The selected option uses the constructor policy with no explicit workers. Both construct the ordinary options and evaluate eligibility. The total stage includes a separate claim scan. The supplied stage passes the known sum to both parties. The prepare stage computes the sum while producing the first message. The seven-variable cases check the lower boundary.
+
+### Selector blocks and delayed parity
+
+Use `^sumcheck/fast_selectors/total/(8|12|16|18)$` for the eight-selector cubic on the same dense inputs as `mixed10`. All modes include obtaining the initial sum, packing and conversion where applicable, prover and verifier work, terminal reconstruction, checking against ten ready independent openings and teardown. Every selected fixture compares full messages and openings to the dense circuit before sampling. Blockwise reconstruction now uses `SelectorWeights::Blocks`. The `sel_masks3` and `sel_masks4` prototypes restart on borrowed folds. For the public `MaskedProver`, use the [parallel-feature scaling filter](#delaying-the-boolean-column-of-a-mixed-cubic) with `scale_masks3` or `scale_masks4`. These modes reuse the folded buffers.
+
+| Mode | Computation |
+| --- | --- |
+| `reference` | Separate original sum and full convolution |
+| `prepared` | Original ten inputs, constructor-selected preparation |
+| `sel_split`, `sel_simd` | Dense row patterns, split equality weights and deferred or paired direct products |
+| `sel_packed` | Convert all eight inputs to packed bytes, use packed column openings and deferred products |
+| `sel_blocks`, `sel_blocks_simd` | Dense row patterns, blockwise openings and deferred or paired direct products |
+| `sel_masks3`, `sel_masks4` | Blockwise openings and paired products with explicit parity materialization after three or four challenges |
+
+Compare `sel_split` to `sel_blocks` and `sel_simd` to `sel_blocks_simd` for the terminal change. Compare `sel_blocks_simd` to the two mask modes to assess delaying the parity column. The packed control pays the cost of packing inside the timer. The lookup indices depend on witness values and all modes are variable-time.
+
+### Parallel typed product timing
+
+Enable `kyet-sumcheck/parallel` for all comparisons. Filter
+`^sumcheck/partscan_(product|cubic|mixed|extension)/(prepare|supplied)/(12|16|18)$`.
+Set `KYET_SUMCHECK` to `partscan1` for explicit serial SIMD and
+`partscan2`, `partscan4` or `partscan8` for the requested thread limits
+with 2,048 pairs per worker. `partscan4_fine` and `partscan4_coarse`
+request up to four threads with minima of 256 and 8,192 pairs. At 12 variables
+only the fine setting can split a scan. The rest are serial controls.
+
+`prepare` obtains the sum with the first message and checks it against
+the known sum. `supplied` gives the correct sum to both parties before
+the proof. Both include construction, any thread creation and joins,
+all messages, folds, original openings and terminal verification.
+The worker arms parallelize scans and eligible column folds together.
+Before timing each selected fixture, the harness checks both stages
+against reference polynomials and independently evaluated openings.
+
+### Claim scan benchmarks
+Filter `^sumcheck/claimscan_(product|square|cubic|mixed|permuted|extension|constant)/(claim|total)/(8|12|16|18)$`. Use `KYET_SUMCHECK=reference` for `initial_claim` and `direct_sum` for `direct_claim`. In this group `reference` identifies the claim scan. Both `total` arms then use `Prover::with_claim` on the same ordered tables, so the proof schedule is held fixed. The `claim` stage times only the sum including validation and any scratch allocation. The `constant` control adds a constant to the cubic and therefore takes the ordinary fallback. Each mode registers 56 cases.
+
+Filter `^sumcheck/claimbatch_(shared|disjoint)/total/(8|12|16|18)$` for four independent sums, followed by either separate proofs or a batched proof. Each mode registers eight cases. The unit is one original vertex across the four statements. The following descriptions apply specifically to the `claimbatch_*` namespace. The original `batch_*` benchmarks keep their historical `reference` meaning of four claim-aware serial proofs.
+
+| Mode | Work after computing all four sums |
+| --- | --- |
+| `reference` | Four sequential full-convolution proofs using `Prover::reference` |
+| `serial`, `serial_direct_sum` | Four sequential proofs using `Prover::with_claim` |
+| `batch`, `batch_direct_sum` | One general weighted proof |
+| `factored_batch`, `factored_batch_direct_sum` | Factor a shared input, otherwise use the general weighted proof |
+| `dots`, `dots_direct_sum` | One direct product-batch proof with the ordinary weighted verifier |
+
+Modes ending in `_direct_sum` run four `direct_claim` scans. All other batch modes run four `initial_claim` scans. Match each suffixed case to its unsuffixed counterpart to isolate claim acquisition. The serial constructor follows the revision's automatic policy, including paired scans on eligible Apple builds. The general weighted and factored roots do not have the unscaled input-product shape. The dots path uses its explicit typed implementation.
+
+Total timings include sum computation, proof and verifier setup, weighted-circuit construction where applicable, all full messages, binds, terminal openings and checks, and teardown. Input generation, verifier coins, challenges and independent openings are ready before timing. Preflight compares typed sums with ordinary sums and every serial message with dense convolution. It compares every weighted message with the same linear combination of the individual convolution messages and checks original openings in each mode. The shared point and deterministic weights serve only to reproduce the benchmark.
+
+### Held-out large proofs
+
+Enable `kyet-sumcheck/parallel` for every comparison and filter
+`^sumcheck/scale_(product|cubic|mixed|extension|mixed10)/total/(16|18|20)$`.
+Each fixture resets SplitMix64 to `0x6a09e667c39d52f1`. Reusing this
+seed across cases means some inputs share prefixes. Each method uses
+the same dense inputs, original circuit, low-bit-first challenge point
+and independent openings for a given case.
+
+| `KYET_SUMCHECK` | Claim and proof schedule |
+| --- | --- |
+| `reference` | Separate claim scan and full convolution |
+| `default` | Separate claim scan and the current constructor policy |
+| `prepared` | Current constructor policy with one-pass preparation |
+| `scale_generic4` | Ordinary four-worker preparation on the original circuit |
+| `scale_simd` | Prepared typed SIMD with one thread |
+| `scale_threads4` | Prepared typed SIMD with up to four workers |
+| `scale_threads8` | Prepared typed SIMD with up to eight workers |
+
+The three explicit SIMD methods group the eight selectors on `mixed10`.
+They include packing row indices, constructing the parity table and
+reduced cubic, and using blockwise equality weights to recover all
+eight selector openings. The four other controls listed above prove the original ten
+columns directly. Explicit SIMD methods use the original two or three
+inputs on the other four workloads. Worker cutoffs are 2,048 pairs.
+Current automatic construction can select the same serial SIMD kernel
+on eligible targets. The ordinary worker control uses its own scan
+policy, so compare explicit SIMD methods with each other for the effect
+of splitting typed scans and folds.
+
+Every timed proof obtains and checks its sum, constructs the prover and
+original verifier, allocates and folds the working columns, delivers
+and checks every full round, compares the complete challenge point and
+every returned opening, checks the original terminal relation and drops
+the proof state. Worker creation, synchronization and joins are included.
+The independent openings are ready before timing. Fixture generation,
+their evaluation and a coefficient-by-coefficient comparison with the
+dense oracle happen before sampling. The challenges are deterministic
+benchmark data. Comparing times with historical groups requires care
+because this study includes the ordered opening comparisons in the timer.
+
+### Sumcheck allocation counts
+
+Use the [standalone allocation diagnostic](../crates/sumcheck/benches/heap/README.md) to check requested payloads against live heap requests. This separate binary instruments allocation. Its output has no timing interpretation.
+
+### Full proofs with a Metal first binding
+
+The [standalone macOS experiment](../crates/sumcheck/benches/metal/README.md) runs full two- and three-factor proofs with the first binding on CPU or Metal. The Rust library does not link to this optional executable.
+
+### Delaying the Boolean column of a mixed cubic
+
+Enable `kyet-sumcheck/parallel` in every arm. Use the same filter
+`^sumcheck/scale_(mixed|mixed10)/total/(8|12|16|18|20)$` for all eleven
+`KYET_SUMCHECK` modes, giving ten cases per recording. Run the controls
+and candidates on the same revision and reverse the mode order on the
+repeat. The large-proof seed `0x6a09e667c39d52f1` is distinct from the
+earlier selector screen. These cases reuse the scaling fixtures and some
+random prefixes. They measure two circuit layouts on deterministic data.
+
+`mixed` proves `S W Q` on a Boolean selector, a Binary64 table and a
+Quadratic128 table. In `mixed10`, `S` is the sum of eight Boolean
+selectors. The `reference` control uses full convolution after a separate
+claim scan. The `prepared` control computes the sum with the first
+message using the current constructor policy. Both use the original
+circuit and all original columns. The other modes prepare a three-input
+cubic. On `mixed10` they also build row indices and a parity table,
+recover the eight original openings with `SelectorWeights::Blocks` and
+check that their sum is the prover's parity opening.
+
+| Worker limit | Immediate SIMD | Delay three binds | Delay four binds |
+| ---: | --- | --- | --- |
+| 1 | `scale_simd` | `scale_masks3` | `scale_masks4` |
+| 4 | `scale_threads4` | `scale_masks3_threads4` | `scale_masks4_threads4` |
+| 8 | `scale_threads8` | `scale_masks3_threads8` | `scale_masks4_threads8` |
+
+Compare across a row for the effect of delaying the selector at a fixed
+worker limit. Compare down a column for the effect of requesting workers.
+The minimum is 2,048 suffix pairs per worker. At eight and twelve
+variables even the first round has fewer than two workers' worth of
+pairs. These sizes provide serial controls. Limits include the caller.
+Immediate SIMD can distribute both scans and whole-column folds. Mask
+methods distribute the first, mask and residual scans. Their packing,
+selector materialization and folds stay serial. Even at equal worker
+limits the ratios compare complete schedules.
+
+Before timing, evaluate every original column independently, compute
+the expected sum and compare every candidate round polynomial with
+full convolution. Each timed proof reacquires and checks the sum,
+delivers every full message to the original verifier, binds the same
+challenges, checks the complete point and each original opening in order,
+and checks the original terminal relation. Times include allocations,
+conversion, packing, reconstruction, thread creation and joins where
+applicable, and teardown. Fixture generation, independent evaluation and
+preflight checks stay outside timing. The explicit mask modes use
+`MaskedProver` and include its internal cubic construction.
+
+### Worker limits and minimum pairs
+
+Enable `kyet-sumcheck/parallel` and filter `^sumcheck/worker_grid/`.
+Use `KYET_SUMCHECK=worker_grid` for forward order and
+`KYET_SUMCHECK=worker_grid_rev` for the exact reverse order.
+Each direction registers 954 complete-proof cases at 18 variables.
+Every shape resets SplitMix64 to `0x9372068b4fd1a5ce`, distinct from
+the scaling seed. Different shapes can share random prefixes.
+For one shape the columns, circuit and low-bit-first challenge point
+stay identical across all settings and both orders.
+
+| Method | Shapes | Work assigned to workers |
+| --- | --- | --- |
+| `simd` | `product`, `cubic`, `mixed`, `extension`, `mixed10` | Typed SIMD scans and whole-column folds |
+| `masks3`, `masks4` | `mixed`, `mixed10` | First SIMD scan, mask scans and residual SIMD scans |
+
+Each shape and method has one serial control `w01_m2048` and 105
+combinations of worker limits 2 through 16 and minima of 256, 512,
+1,024, 2,048, 4,096, 8,192 or 16,384 suffix pairs per worker.
+For example, `sumcheck/worker_grid/mixed/masks3_w04_m512/18`
+requests up to four workers including the caller. The serial control
+uses the serial constructor, so its minimum is only a label.
+Forward order visits shapes in the table's first row, methods in
+the order shown, then the serial control and increasing worker limits
+with increasing minima inside each limit.
+
+For `P` remaining suffix pairs and the even minima here, scans use
+`max(1, min(limit, floor(P / minimum)))` ranges. With 131,072 pairs
+in the first round and a minimum of 16,384, limits 8 through 16
+therefore request the same schedule. Whole-column folds also cap
+workers at the number of working columns. Both mask methods keep
+packing, materialization and folds serial. Worker creation can fail
+and leave fewer threads to process the ranges. Compare each worker
+setting with its own serial control in the same recording.
+
+Each selected shape computes one untimed full-convolution trace on
+the original circuit and evaluates every original column independently.
+Each selected combination checks every normalized polynomial against
+that trace once before timing. The reference folds are released before
+testing any candidate. The fixture and up to 18 polynomials remain
+live for the group, with at most 1,152 bytes of coefficient payload.
+
+Timed proofs include preparation and sum checking, full messages,
+verifier checks, binding, thread creation and joins where applicable,
+allocation and teardown. Every proof checks the full point, all ordered
+openings and the original terminal relation. All `mixed10` candidates
+build the row indices and parity column, prove the reduced cubic,
+recover eight selector openings with blockwise weights and compare
+their sum with the parity opening. They retain the original selectors.
+The throughput unit is one original vertex.
+
+To exercise six cases per direction without collecting samples, run
+
+```sh
+filter='^sumcheck/worker_grid/mixed10/(simd|masks3|masks4)_(w01_m2048|w03_m512)/18$'
+for mode in worker_grid worker_grid_rev; do
+    KYET_SUMCHECK="$mode" cargo bench --locked -p kyet-sumcheck \
+        --features parallel --bench sumcheck -- --test "$filter"
+done
+```
+
+### Confirming worker settings at 20 variables
+
+With `kyet-sumcheck/parallel` enabled, use `KYET_SUMCHECK=confirm_grid`
+and `KYET_SUMCHECK=confirm_grid_rev`. These modes repeat the worker grid
+at 20 variables and reset SplitMix64 to `0x4a98213dfeb50ca7` per shape.
+All methods and both orders share the same columns and challenge point
+within a shape. Different shapes can share random prefixes.
+
+The harness registers all 954 cases per order under
+`^sumcheck/confirm_grid/`. For the confirmation run, freeze the selected
+IDs before measuring the new fixtures. For each shape and method, include
+the three leading worker settings from the 18-variable screen, the serial
+control `w01_m2048` and the four-worker control `w04_m2048`. Include each
+ID only once. Apply the same anchored filter in both orders. For example,
+`sumcheck/confirm_grid/mixed/masks3_w04_m2048/20` selects four workers
+with a minimum of 2,048 pairs. Compare each selected setting with the
+controls for its own shape and method at 20 variables.
+
+The same proof loop checks every selected configuration against one
+full-convolution trace per shape before timing. Each timed proof checks
+the sum, full challenge point, all ordered original openings and original
+terminal relation. The `mixed10` proof includes grouping and restoring
+the eight selector openings. Its untimed reference proof still needs
+112 MiB of table payload. The reference folds are dropped before candidate
+proofs. The retained trace has at most 1,280 bytes of coefficient payload.
+
+The first scan has 524,288 pairs, so even a minimum of 16,384 allows
+the full requested limit of 16. Settings with identical range counts
+on the smaller screen can therefore do different work here. The larger
+cube and the new witness both change between stages.
+
+To check the two controls on a single shape in both orders without
+recording timings, run
+
+```sh
+filter='^sumcheck/confirm_grid/product/simd_(w01|w04)_m2048/20$'
+for mode in confirm_grid confirm_grid_rev; do
+    KYET_SUMCHECK="$mode" cargo bench --locked -p kyet-sumcheck \
+        --features parallel --bench sumcheck -- --test "$filter"
+done
+```

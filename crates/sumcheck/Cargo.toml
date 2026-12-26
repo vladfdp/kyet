@@ -1,0 +1,24 @@
+[package]
+name = "kyet-sumcheck"
+description = "Interactive sumcheck over circuits of multilinear polynomials"
+edition.workspace = true
+version.workspace = true
+publish = false
+
+[features]
+parallel = []
+
+[dependencies]
+kyet-field = { path = "../field" }
+kyet-polynomial = { path = "../polynomial" }
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "sumcheck"
+harness = false
+
+[[example]]
+name = "sumcheck-heap"
+path = "benches/heap/heap.rs"
