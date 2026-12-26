@@ -28,12 +28,13 @@ Use the [benchmark comparison guide](benches/README.md#stable-comparisons-across
 
 ## Rust Workspace
 
-Run workspace commands from the directory containing this guide. Both crates use stable Rust and support `no_std`. Dense polynomial storage uses `alloc`. Public types and traits are re-exported from each crate root.
+Run workspace commands from the directory containing this guide. All workspace crates use stable Rust and support `no_std`. Dense polynomial storage and sumcheck use `alloc`. Public types and traits are re-exported from each crate root.
 
 | Crate | Responsibility |
 | --- | --- |
 | [`kyet-field`](crates/field/) | Scalar and extension field traits, binary-field representations, and reference arithmetic |
 | [`kyet-polynomial`](crates/polynomial/) | Dense univariate polynomials, dense multilinear extensions, and equality polynomials |
+| [`kyet-sumcheck`](crates/sumcheck/) | Arithmetic circuits and interactive sumcheck over multilinear input tables |
 
 Place low-level carryless multiplication and polynomial reduction in the field crate's `arithmetic` module. Place scalar and extension-field contracts in `traits`. Keep each polynomial trait alongside its dense implementation. Introduce package boundaries and backend abstractions when a concrete consumer or second implementation establishes their requirements.
 
