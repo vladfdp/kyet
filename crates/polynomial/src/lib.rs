@@ -9,7 +9,10 @@
 //! | Univariate | [Ascending powers of one variable](UnivariateCoefficientPolynomial) | [Values at distinct points in the supplied order](UnivariateEvaluationPolynomial) |
 //! | Multilinear | [One coefficient per subset of variables](MultilinearCoefficientPolynomial) | [One value per Boolean vertex](MultilinearEvaluationPolynomial) |
 //!
-//! Univariate conversions use Horner evaluation and Newton interpolation.
+//! Unstructured univariate conversions use Horner evaluation and Newton interpolation.
+//! On affine binary subspaces, [`AdditiveNtt`] evaluates and interpolates
+//! polynomials in the normalized novel basis or the monomial basis. It also
+//! supports systematic Reed–Solomon extension and interleaved transforms.
 //! Multilinear conversions use subset sums and Möbius inversion in place.
 //!
 //! # Arithmetic
@@ -69,10 +72,12 @@
 
 extern crate alloc;
 
+mod additive;
 mod equality;
 mod multilinear;
 mod univariate;
 
+pub use additive::{AdditiveNtt, AdditiveNttError};
 pub use equality::{equality_hypercube, evaluate_equality};
 pub use multilinear::{
     MultilinearArithmeticError, MultilinearCoefficientPolynomial, MultilinearEvaluationPolynomial,

@@ -1,3 +1,4 @@
+mod additive;
 #[path = "../../../benches/common/mod.rs"]
 mod common;
 
@@ -405,6 +406,7 @@ fn benchmarks(c: &mut Criterion) {
     compare_arkworks(c);
     shared_point(c);
     sumcheck(c);
+    additive::benchmarks(c);
 }
 
 criterion_group! {
