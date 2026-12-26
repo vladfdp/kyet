@@ -7,6 +7,8 @@ use std::{fmt::Debug, hint::black_box, time::Instant};
 mod boolean;
 mod confirm;
 mod confirm_dense;
+mod interleave;
+mod steady;
 mod transforms;
 mod tune;
 
@@ -182,6 +184,12 @@ pub(super) fn run() {
     let mut gpu = MetalContext::new().unwrap();
     eprintln!("MSL 3.0 {:?}", gpu.device_info());
     println!("case\twall_ns\tgpu_ns\tpeak_bytes\tsample");
+    if std::env::args().any(|a| a == "--steady") {
+        return steady::run(&mut gpu);
+    }
+    if std::env::args().any(|a| a == "--interleave") {
+        return interleave::run(&mut gpu);
+    }
     if std::env::args().any(|a| a == "--rounds") {
         return transforms::rounds(&mut gpu);
     }
