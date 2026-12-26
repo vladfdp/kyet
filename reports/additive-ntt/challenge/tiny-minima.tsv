@@ -1,0 +1,17 @@
+representation	bits	log_rows	width	shifted	local	local_profile	local_min_ns	peer_profile	peer	peer_min_ns	unpaired_ratio	lowest_paired	highest_paired	lowest_any_peer
+tower	64	2	1	0	kyet	leaf-fat	99.705994	leaf-thin	p3-basis	13.93634	0.139774	0.138431	0.145396	0.138431
+tower	64	2	1	0	kyet-public	leaf-thin1	28.858185	leaf-thin	p3-basis	13.93634	0.482925	0.388169	0.501522	0.388169
+tower	64	2	1	0	leaf	leaf-thin1	8.229553	leaf-thin	p3-basis	13.93634	1.69345	1.692139	1.761666	1.692139
+tower	64	2	1	0	subfield	leaf-thin1	10.08606	leaf-thin	p3-basis	13.93634	1.381743	1.373887	1.436441	1.373887
+tower	64	3	1	0	kyet	leaf-thin	172.607422	leaf-thin1	binius-byte-16x-breadth	32.074036	0.185821	0.185434	0.201152	0.185434
+tower	64	3	1	0	kyet-public	leaf-fat1	59.46344	leaf-thin1	binius-byte-16x-breadth	32.074036	0.539391	0.536571	0.583565	0.536571
+tower	64	3	1	0	leaf	leaf-thin	10.902405	leaf-thin1	binius-byte-16x-breadth	32.074036	2.941923	2.937605	3.192218	2.937605
+tower	64	3	1	0	subfield	leaf-thin	15.609741	leaf-thin1	binius-byte-16x-breadth	32.074036	2.054745	2.015025	2.212774	2.015025
+tower	128	2	1	0	kyet	leaf-thin1	279.670715	leaf-fat	p3-basis-64	17.430634	0.062326	0.061286	0.06811	0.061286
+tower	128	2	1	0	kyet-public	leaf-fat1	59.752167	leaf-fat	p3-basis-64	17.430634	0.291716	0.26998	0.32212	0.26998
+tower	128	2	1	0	leaf	leaf-fat	6.141663	leaf-fat	p3-basis-64	17.430634	2.838097	2.836272	3.081532	2.836272
+tower	128	2	1	0	subfield	leaf-fat	6.305695	leaf-fat	p3-basis-64	17.430634	2.764269	2.760718	3.044096	2.760718
+tower	128	3	1	0	kyet	leaf-thin1	491.655945	leaf-thin1	binius-byte-16x-7	34.378052	0.069923	0.069375	0.101204	0.069375
+tower	128	3	1	0	kyet-public	leaf-thin	120.608032	leaf-thin1	binius-byte-16x-7	34.378052	0.285039	0.279601	0.414886	0.279601
+tower	128	3	1	0	leaf	leaf-fat	9.094238	leaf-thin1	binius-byte-16x-7	34.378052	3.780201	3.763798	5.468	3.763798
+tower	128	3	1	0	subfield	leaf-thin	12.207031	leaf-thin1	binius-byte-16x-7	34.378052	2.81625	2.808254	4.09751	2.808254

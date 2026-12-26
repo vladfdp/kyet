@@ -1,0 +1,9 @@
+representation	bits	log_rows	width	shifted	local	local_profile	local_min_ns	peer_profile	peer	peer_min_ns	unpaired_ratio	lowest_paired	highest_paired	lowest_any_peer
+binary	64	20	8	0	boolean	thin1	58199896.0	thin1	p3-basis	47285625.0	0.812469	0.810833	0.837265	0.810833
+binary	64	20	8	0	kyet	thin1	44956437.0	thin1	p3-basis	47285625.0	1.05181	1.032054	1.068594	1.032054
+binary	64	20	8	0	shared	thin1	40880041.5	thin1	p3-basis	47285625.0	1.156692	1.172702	1.217082	1.172702
+binary	64	20	8	0	subfield	thin1	77481687.0	thin1	p3-basis	47285625.0	0.610281	0.616606	0.624616	0.616606
+binary	128	20	8	0	boolean	thin1	118600729.5	thin1	binius-4x-12	95564374.5	0.805765	0.820047	0.833335	0.820047
+binary	128	20	8	0	kyet	fat	97407479.5	thin1	binius-4x-12	95564374.5	0.981078	0.947384	1.02537	0.947384
+binary	128	20	8	0	shared	thin	83342146.0	thin1	binius-4x-12	95564374.5	1.146651	1.159525	1.196059	1.159525
+binary	128	20	8	0	subfield	thin1	201297041.5	thin1	binius-4x-12	95564374.5	0.474743	0.483311	0.486716	0.483311
