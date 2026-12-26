@@ -297,6 +297,34 @@ impl<'a> Instance<'a> {
     }
 }
 
+/// Time the first bind and the next delivery around an untimed cache probe.
+///
+/// Read one byte per 128 bytes from a separate 32 MiB buffer to put pressure
+/// on the folded tables between calls. This does not guarantee cache eviction.
+fn bind_and_deliver(x: &Instance<'_>, iterations: u64, pressure: &[u8]) -> std::time::Duration {
+    use std::time::{Duration, Instant};
+    let mut total = Duration::ZERO;
+    for _ in 0..iterations {
+        let mut state = x.start(x.sum);
+        x.message(&mut state);
+        let start = Instant::now();
+        Instance::bind(black_box(&mut state), black_box(x.point[0]));
+        total += start.elapsed();
+
+        let mut value = 0u64;
+        for &byte in black_box(pressure).iter().step_by(128) {
+            value += u64::from(byte);
+        }
+        black_box(value);
+
+        let start = Instant::now();
+        x.message(black_box(&mut state));
+        total += start.elapsed();
+        black_box(state);
+    }
+    total
+}
+
 fn benchmarks(c: &mut Criterion) {
     let mut options = Options::default();
     let mut compressed = false;
@@ -352,6 +380,15 @@ fn benchmarks(c: &mut Criterion) {
                 print_widths(name, get());
             }
             group.throughput(Throughput::Elements(1 << n));
+            if name == "mixed10" {
+                for (id, bytes) in [("adjacent", 0), ("pressure", 32 << 20)] {
+                    group.bench_function(BenchmarkId::new(id, n), |b| {
+                        let x = get();
+                        let sweep = vec![1u8; bytes];
+                        b.iter_custom(|iterations| bind_and_deliver(x, iterations, &sweep));
+                    });
+                }
+            }
             for stage in [
                 "claim", "first", "bind", "later", "supplied", "total", "convert", "delivery",
                 "terminal",
