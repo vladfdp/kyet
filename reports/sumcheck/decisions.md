@@ -104,3 +104,7 @@ The direct kernel beat four serial proofs in both orders on all 12 stage and wor
 ## 2026-12-26 · SC18C
 
 Both structured schedules beat default at every size and stage in both orders. Materializing three sums beat recomputation twice on 20 of 24 comparisons. Four changed direction. [Evidence and alternatives](024-sc18c.md).
+
+## 2026-12-26 · SC19
+
+Interleave both orders and use identical-engine controls to assess timing sensitivity. One-pass preparation won all 55 default comparisons. All 21 paired typed SIMD cases won. Grouping selectors at 18 variables gave a 7.70× paired estimate. Streaming made the memory tradeoff explicit at 0.47× the reference throughput there. [Evidence and alternatives](025-sc19.md).

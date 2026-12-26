@@ -235,3 +235,20 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC18C.02 | default | Products | SC10B | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-default](024-sc18c.md) |
 | SC18C.03 | forms_materialize | Products | SC10B | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-forms_materialize](024-sc18c.md) |
 | SC18C.04 | forms_recompute | Products | SC10B | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-forms_recompute](024-sc18c.md) |
+| SC19.01 | ABBA and BAAB order reversal | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.02 | default versus default | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.03 | reference versus default | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.04 | reference versus prepared | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.05 | default versus prepared | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.06 | 2 workers | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.07 | 4 workers | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.08 | 8 workers | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.09 | typed scalar | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.10 | deferred reduction | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.11 | paired product | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.12 | grouped selector | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.13 | packed | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.14 | delay 2 | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.15 | delay 4 | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.16 | streaming | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.17 | raw duration and iteration audit | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
