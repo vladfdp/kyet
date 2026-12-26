@@ -1,0 +1,56 @@
+use crate::{Circuit, Error, Table, inputs};
+use alloc::{vec, vec::Vec};
+use kyet_field::{BinaryField, Field, Quadratic128};
+
+/// The circuit must evaluate to `value` at `point`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EvaluationClaim<F> {
+    /// Challenges in binding order, least significant variable first.
+    pub point: Vec<F>,
+    /// Final univariate evaluation, or the original sum for zero variables.
+    pub value: F,
+}
+
+impl<F: BinaryField> EvaluationClaim<F> {
+    /// Checks the agreed circuit on independent table evaluations at this point.
+    ///
+    /// The caller must obtain and authenticate the values in input order.
+    /// Uses one scalar per gate. Returns [`Error::InputCount`] for a wrong
+    /// count and [`Error::Terminal`] for a different circuit value.
+    pub fn check(&self, circuit: &Circuit<F>, values: &[F]) -> Result<(), Error> {
+        if circuit.evaluate(values)? != self.value {
+            return Err(Error::Terminal);
+        }
+        Ok(())
+    }
+}
+
+/// Computes the Boolean sum with a single scan of the original tables.
+///
+/// Checks the same dimensions and input count as [`crate::Prover::new`].
+/// Embeds one row at a time and allocates one scalar per input and gate.
+/// A zero-input circuit has the same value at every vertex.
+pub fn initial_claim(
+    circuit: &Circuit<Quadratic128>,
+    num_vars: usize,
+    tables: &[Table<'_>],
+) -> Result<Quadratic128, Error> {
+    inputs::validate(circuit, num_vars, tables)?;
+    if tables.is_empty() {
+        return if num_vars == 0 {
+            circuit.evaluate(&[])
+        } else {
+            Ok(Quadratic128::ZERO)
+        };
+    }
+    let mut row = vec![Quadratic128::ZERO; tables.len()];
+    let mut scratch = vec![Quadratic128::ZERO; circuit.gates().len()];
+    let mut sum = Quadratic128::ZERO;
+    for index in 0..crate::cube_size(num_vars)? {
+        for (x, table) in row.iter_mut().zip(tables) {
+            *x = table.value(index);
+        }
+        sum += circuit.evaluate_into(&row, &mut scratch);
+    }
+    Ok(sum)
+}

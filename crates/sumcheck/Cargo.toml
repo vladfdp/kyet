@@ -1,0 +1,10 @@
+[package]
+name = "kyet-sumcheck"
+description = "Interactive sumcheck over circuits of multilinear polynomials"
+edition.workspace = true
+version.workspace = true
+publish = false
+
+[dependencies]
+kyet-field = { path = "../field" }
+kyet-polynomial = { path = "../polynomial" }

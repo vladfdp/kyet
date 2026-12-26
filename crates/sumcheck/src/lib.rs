@@ -1,0 +1,44 @@
+//! Interactive sumcheck for arithmetic circuits on multilinear tables.
+//!
+//! The public statement fixes a circuit, input order, variable count and a
+//! claimed sum over the Boolean cube. Each round fixes the next low index bit.
+//! The prover evaluates ordinary products of multilinear extensions, including
+//! away from the cube. All protocol values use the challenge field.
+//!
+//! Call [`Prover::round_polynomial`] and [`Verifier::receive_round`] before
+//! choosing each fresh challenge. Bind that challenge on both sides. At the
+//! end, check the [`EvaluationClaim`] against independent evaluations or
+//! authenticated openings. A prover's own terminal values alone are insufficient.
+//!
+//! This variable-time implementation uses `alloc`. It supplies neither hiding,
+//! commitments, challenge generation nor a transcript. Deterministic challenges
+//! in the interactive example serve only to reproduce the computation.
+
+#![no_std]
+
+extern crate alloc;
+
+mod claim;
+mod error;
+mod expression;
+mod inputs;
+mod prover;
+mod round;
+mod verifier;
+
+pub use claim::{EvaluationClaim, initial_claim};
+pub use error::Error;
+pub use expression::{Circuit, Gate};
+pub use inputs::Table;
+pub use prover::Prover;
+pub use verifier::Verifier;
+
+/// Full round message in ascending monomial order, with trailing zeros removed.
+pub type RoundPolynomial<F> = kyet_polynomial::UnivariateCoefficientPolynomial<F>;
+
+fn cube_size(num_vars: usize) -> Result<usize, Error> {
+    if num_vars >= usize::BITS as usize {
+        return Err(Error::ResourceLimit);
+    }
+    Ok(1usize << num_vars)
+}
