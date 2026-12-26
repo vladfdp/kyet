@@ -148,3 +148,7 @@ At 18 variables a separate Binary64 product sum fell from 2.13–2.14 ms to abou
 ## 2026-12-26 · SC29
 
 At 20 variables the ten-column proof took 209.44–210.10 ms with full convolution and 133.89–141.95 ms with dense preparation. Grouping the eight selectors with blockwise openings and paired SIMD took 14.40–15.23 ms on one thread and 7.54–8.12 ms with up to four workers. The combined improvement over the reference was 27.87× and 25.81×. Threading within the grouped path gave 1.91× and 1.88×. [Evidence and alternatives](035-sc29.md).
+
+## 2026-12-26 · SC30
+
+With eight dense Boolean columns plus base and extension data at 18 variables, the fixture retains 8 MiB of inputs. Above its baseline the reference requested a peak of 20,973,088 bytes. Both grouped selector variants peaked at 6,816,512 bytes. Blockwise openings increased cumulative requests by 50,176 bytes over split, but run after the folded columns have been released. The separate packed streaming prover needed 268,304 bytes of additional heap at peak and rereads the witness. Packing without delay increased the extra peak to 21,235,680 bytes. The packed selector diagnostic uses paired arithmetic, while the SC21 packed timing used deferred arithmetic. This study measures requested memory only. [Review and validation](036-sc30.md).
