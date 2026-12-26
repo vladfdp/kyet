@@ -38,3 +38,7 @@ Consider native first messages for mixed graphs. At 18 variables this reduced fi
 ## 2026-12-26 · SC09
 
 Keep fusion optional. It eliminated 41,942,720 logical read bytes on the ten-column scale case but changed elapsed time from 53.49 to 55.13 ms and from 63.23 to 65.60 ms. The table peak stays 28 MiB. [Evidence and alternatives](009-sc09.md).
+
+## 2026-12-26 · SC10A
+
+Prefer direct products when a correct sum is available. The seven-product cubic beat native-first plus seven products on all 18 targeted repeat comparisons. Mixed arithmetic and equal-operand squares worked well together. Retain the full format and separate folds by default. [Evidence and alternatives](010-sc10a.md).

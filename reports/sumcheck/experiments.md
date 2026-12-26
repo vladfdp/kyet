@@ -106,12 +106,37 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC09.05 | terminal only | Tables | SC02 | Circuit | verified | 3f98080 | [checks + sc09-ref series](009-sc09.md) |
 | SC09.06 | pending cache | Tables | SC02 | Circuit | verified | 3f98080 | [checks + sc09-ref series](009-sc09.md) |
 | SC09.07 | memory traffic | Tables | SC02 | Circuit | verified | 3f98080 | [checks + sc09-ref series](009-sc09.md) |
-| SC10.01 | native plus fusion | Coordinator | SC03–09 | Peers | pending | — | — |
-| SC10.02 | reuse plus shared squares | Coordinator | SC03–09 | Peers | pending | — | — |
-| SC10.03 | quadratic plus compression | Coordinator | SC03–09 | Peers | pending | — | — |
-| SC10.04 | cubic plus compression | Coordinator | SC03–09 | Peers | pending | — | — |
-| SC10.05 | fallbacks | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.01 | native plus fusion | Coordinator | SC03–09 | Peers | verified | 638de87 | [checks + sc10a-ref series](010-sc10a.md) |
+| SC10.02 | reuse plus shared squares | Coordinator | SC03–09 | Peers | verified | 638de87 | [checks + sc10a-ref series](010-sc10a.md) |
+| SC10.03 | quadratic plus compression | Coordinator | SC03–09 | Peers | verified | 638de87 | [checks + sc10a-ref series](010-sc10a.md) |
+| SC10.04 | cubic plus compression | Coordinator | SC03–09 | Peers | verified | 638de87 | [checks + sc10a-ref series](010-sc10a.md) |
+| SC10.05 | fallbacks | Coordinator | SC03–09 | Peers | verified | 638de87 | [checks + sc10a-ref series](010-sc10a.md) |
 | SC10.06 | automatic selection | Coordinator | SC03–09 | Peers | pending | — | — |
 | SC10.07 | default versus full reference | Coordinator | SC03–09 | Peers | pending | — | — |
 | SC10.08 | regressions | Coordinator | SC03–09 | Peers | pending | — | — |
 | SC10.09 | independent audit | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.A01 | reference in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-ref](010-sc10a.md) |
+| SC10.A02 | native in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-nat](010-sc10a.md) |
+| SC10.A03 | fused in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-fuse](010-sc10a.md) |
+| SC10.A04 | native+fused in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-nf](010-sc10a.md) |
+| SC10.A05 | schedule in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-sched](010-sc10a.md) |
+| SC10.A06 | squares in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-sq](010-sc10a.md) |
+| SC10.A07 | schedule+squares in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-ss](010-sc10a.md) |
+| SC10.A08 | prune+squares in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-ps](010-sc10a.md) |
+| SC10.A09 | q3 in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-q3](010-sc10a.md) |
+| SC10.A10 | q3+compressed in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-q3c](010-sc10a.md) |
+| SC10.A11 | q2 in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-q2](010-sc10a.md) |
+| SC10.A12 | q2+compressed in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-q2c](010-sc10a.md) |
+| SC10.A13 | q2+fused in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-q2f](010-sc10a.md) |
+| SC10.A14 | q2+fused+compressed in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-q2fc](010-sc10a.md) |
+| SC10.A15 | c7 in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-c7](010-sc10a.md) |
+| SC10.A16 | c7+compressed in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-c7c](010-sc10a.md) |
+| SC10.A17 | c7+fused in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-c7f](010-sc10a.md) |
+| SC10.A18 | c7+native in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-c7n](010-sc10a.md) |
+| SC10.A19 | c7+native+fused in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-c7nf](010-sc10a.md) |
+| SC10.A20 | c7+fused+compressed in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-c7fc](010-sc10a.md) |
+| SC10.A21 | alpha in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-alpha](010-sc10a.md) |
+| SC10.A22 | alpha+compressed in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-ac](010-sc10a.md) |
+| SC10.A23 | native+squares in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-ns](010-sc10a.md) |
+| SC10.A24 | c7 repeat r and s | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-c7r](010-sc10a.md) |
+| SC10.A25 | c7+native repeat r and s | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-c7nr](010-sc10a.md) |

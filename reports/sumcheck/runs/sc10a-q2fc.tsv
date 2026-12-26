@@ -1,0 +1,7 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/product/total/12	88477.0221	88477.0221	10	10	21.6008	elements
+sumcheck/product/total/16	1419087.5000	1419087.5000	10	10	21.6536	elements
+sumcheck/product/total/8	7098.1087	7098.1087	10	10	27.7270	elements
+sumcheck/square/total/12	71088.4765	71088.4765	10	10	17.3556	elements
+sumcheck/square/total/16	1104163.1667	1104163.1667	10	10	16.8482	elements
+sumcheck/square/total/8	6028.2246	6028.2246	10	10	23.5478	elements
