@@ -8,9 +8,20 @@ use crate::{
     kernels::{Accumulator, Options},
 };
 
+#[path = "monomial.rs"]
+mod monomial;
 #[cfg(feature = "parallel")]
 #[path = "parallel.rs"]
 mod parallel;
+
+pub use monomial::Monomial;
+
+#[derive(Clone, Copy)]
+enum Strategy {
+    Ordinary,
+    Direct(crate::Direct),
+    Monomial(Monomial),
+}
 
 /// An interactive sumcheck prover over borrowed input tables.
 ///
@@ -26,7 +37,7 @@ pub struct Prover<'a> {
     claim: Option<Q>,
     pending: Pending,
     cached: Option<RoundPolynomial<Q>>,
-    direct: Option<crate::Direct>,
+    strategy: Strategy,
     #[cfg(feature = "parallel")]
     workers: parallel::Workers,
 }
@@ -184,7 +195,7 @@ impl<'a> Prover<'a> {
         mode: crate::Direct,
     ) -> Result<Self, Error> {
         let mut p = Self::selected(circuit, num_vars, tables, sum)?;
-        p.direct = Some(mode);
+        p.strategy = Strategy::Direct(mode);
         Ok(p)
     }
 
@@ -236,7 +247,7 @@ impl<'a> Prover<'a> {
             claim,
             pending: Pending::Ready,
             cached: None,
-            direct: None,
+            strategy: Strategy::Ordinary,
             #[cfg(feature = "parallel")]
             workers: parallel::Workers::SERIAL,
         })
@@ -257,7 +268,8 @@ impl<'a> Prover<'a> {
             return Err(Error::PendingRound);
         }
         let message = self.cached.take().unwrap_or_else(|| self.compute_message());
-        self.pending = if self.options.needs_claim() && self.remaining > 1 {
+        let track = self.options.needs_claim() || matches!(self.strategy, Strategy::Monomial(_));
+        self.pending = if track && self.remaining > 1 {
             Pending::Track(message.clone())
         } else {
             Pending::Sent
@@ -266,7 +278,10 @@ impl<'a> Prover<'a> {
     }
 
     fn compute_message(&self) -> RoundPolynomial<Q> {
-        if let Some(mode) = self.direct {
+        if let Strategy::Monomial(mode) = self.strategy {
+            return self.monomial_message(mode);
+        }
+        if let Strategy::Direct(mode) = self.strategy {
             let result = match &self.tables {
                 Tables::Initial(tables) => {
                     crate::direct::message(self.circuit, tables, self.claim, mode)

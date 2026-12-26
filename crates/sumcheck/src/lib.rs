@@ -48,7 +48,7 @@ pub use forms::{FormMode, FormProver};
 pub use inputs::Table;
 pub use kernels::{Options, ProductKernel};
 pub use packed_selector::PackedSelectors;
-pub use prover::Prover;
+pub use prover::{Monomial, Prover};
 pub use selector::{SelectorGroup, SelectorWeights};
 pub use stream::{PackedBits, Source, StreamingProver};
 pub use verifier::Verifier;

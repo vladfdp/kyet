@@ -340,3 +340,22 @@ include constructing the selector group. Fixture generation, independent
 opening computation and full message-by-message differential checks
 happen outside timing. Compare within a stage and keep the two dense
 controls for each stage to gauge run-to-run variation.
+
+### Higher-degree monomial timing
+
+Use `^sumcheck/monomial(4|5|8|12|16)/(total|supplied)/(8|12|16)$`
+and select `KYET_SUMCHECK` from `reference`, `default`, `with_claim`,
+`prepared`, `monomial_interp`, `monomial_iter` and `monomial_balanced`.
+Each degree uses that many independent seeded Binary64 columns in a
+left-associated product. Degree eight matches the standard `degree8`
+fixture. Interpolation uses the existing bounded interpolation kernel.
+All paths include prover and verifier setup, allocation, every round and
+fold, computing the original input openings and checking the terminal
+relation on independent openings. Generating fixtures and independently
+checking every candidate message and opening are outside timing.
+
+For `total`, the prepared control and the two monomial scans acquire the
+sum with the first message. Other controls use a separate initial claim
+scan. For `supplied`, the verifier already has the sum. The two
+monomial methods and `with_claim` can use it for proving. The prepared
+control has only a total stage.

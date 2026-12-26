@@ -10,6 +10,8 @@ mod eq;
 mod forms;
 #[path = "support/interleaved.rs"]
 mod interleaved;
+#[path = "support/monomial.rs"]
+mod monomial;
 #[path = "support/search.rs"]
 mod search;
 #[path = "support/selector.rs"]
@@ -504,6 +506,10 @@ fn benchmarks(c: &mut Criterion) {
         if mode != "prepared" {
             return;
         }
+    }
+    monomial::benchmarks(c);
+    if mode.starts_with("monomial_") {
+        return;
     }
     let mut product_set = false;
     for choice in mode.split('+') {

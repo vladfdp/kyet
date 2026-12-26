@@ -140,3 +140,24 @@ The verifier still needs independent openings for every original input and
 checks the original circuit. The packed columns remain borrowed through
 the opening step. The byte lookups depend on witness values and are
 variable-time.
+
+### Products of four through sixteen inputs
+
+For an unscaled monomial use
+`Prover::prepare_monomial(&circuit, n, &tables, method)?` to obtain the
+sum and prover together, or
+`Prover::monomial(&circuit, n, &tables, Some(sum), method)?` with a
+correct sum. Pass `None` to compute all first-round coefficients without
+a sum. Deliver each message before sampling and binding the challenge.
+Check independent openings of all original inputs in order.
+
+Only the designated output tree must be a product of four through sixteen
+input occurrences. Shared subtrees and repeated inputs keep their full
+multiplicity. Addition or an explicit constant in that tree, including
+a scale of one, returns `Error::InvalidGate`. All input tables, including
+unused ones, must be uniformly Binary64 or uniformly Quadratic128.
+Mixed layouts return `Error::InvalidInput`. The ordinary prover supports
+other shapes and layouts. `Monomial::Iterative` multiplies by one affine
+factor at a time. `Monomial::Balanced` computes two partial products
+before convolving them with deferred reduction. Both scan serially and
+support parallel column folds with the optional worker feature.
