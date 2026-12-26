@@ -6,6 +6,8 @@ mod batch;
 mod common;
 #[path = "support/eq.rs"]
 mod eq;
+#[path = "support/search.rs"]
+mod search;
 #[path = "support/stream.rs"]
 mod stream;
 
@@ -208,6 +210,7 @@ enum Engine {
         prepare: bool,
     },
     Explicit(Options),
+    Unhinted(Options),
 }
 
 impl Engine {
@@ -307,6 +310,9 @@ impl<'a> Instance<'a> {
                 Engine::Reference => Prover::reference(self.circuit, n, &self.tables),
                 Engine::Default => Prover::new(self.circuit, n, &self.tables),
                 Engine::WithClaim => Prover::with_claim(self.circuit, n, &self.tables, sum),
+                Engine::Unhinted(options) => {
+                    Prover::with_options(self.circuit, n, &self.tables, options, None)
+                }
                 Engine::Explicit(options) => {
                     Prover::with_options(self.circuit, n, &self.tables, options, Some(sum))
                 }
@@ -430,6 +436,10 @@ fn benchmarks(c: &mut Criterion) {
         Some("simd") => Some(Direct::Simd),
         _ => None,
     };
+    if matches!(mode.as_str(), "sweep" | "sweep_rev") {
+        search::benchmarks(c, mode == "sweep_rev");
+        return;
+    }
     let mut product_set = false;
     for choice in mode.split('+') {
         if direct.is_some() {

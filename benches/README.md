@@ -280,3 +280,7 @@ Select `scalar`, `deferred` or `simd` for a typed slice prover without an initia
 ### Metal binding experiment
 
 The [standalone Metal benchmark](../crates/sumcheck/benches/metal/README.md) compares the first fold of two or ten Binary64 columns with the corresponding Rust extension fold. It includes full host-to-host and resident timings and compares all outputs. It requires macOS and Apple command line tools. The Rust crate has no Metal dependency.
+
+### Full CPU configuration search
+
+Select `KYET_SUMCHECK=sweep` or `sweep_rev` with `^sumcheck/search/[^/]+/mask[0-9]+/8$` for all small cases. Always filter the sweep. A complete unfiltered run includes the large cases too. The reverse order reverses workloads and masks. Each trial checks a candidate against the reference before timing a full proof including a separate initial sum scan. All masks give the verifier that sum. Only hinted masks give it to the prover. The first 128 IDs use schoolbook multiplication, followed by blocks of 128 for the three-product quadratic, claim-aware quadratic, claim-aware cubic, fixed-generator cubic and bounded interpolation. The lower seven bits request scheduling, pruning, squares, native first round, fused binding, an initial hint and compressed delivery, in increasing order. Every requested combination has its own ID even when it takes a fallback or two settings select the same path. Compare a mask against `mask000` on the same input. Remeasure promising candidates at larger sizes before drawing conclusions.
