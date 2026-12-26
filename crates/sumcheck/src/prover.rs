@@ -1,9 +1,12 @@
 use alloc::{vec, vec::Vec};
 
 use kyet_field::{Field, Quadratic128 as Q};
-use kyet_polynomial::MultilinearEvaluationPolynomial as Mle;
+use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, UnivariatePoly};
 
-use crate::{Circuit, Error, RoundPolynomial, Table, inputs, round::Round};
+use crate::{
+    Circuit, Error, RoundPolynomial, Table, inputs,
+    kernels::{Accumulator, Options},
+};
 
 /// An interactive sumcheck prover over borrowed input tables.
 ///
@@ -15,7 +18,15 @@ pub struct Prover<'a> {
     circuit: &'a Circuit<Q>,
     tables: Tables<'a>,
     remaining: usize,
-    pending: bool,
+    options: Options,
+    claim: Option<Q>,
+    pending: Pending,
+}
+
+enum Pending {
+    Ready,
+    Sent,
+    Track(RoundPolynomial<Q>),
 }
 
 enum Tables<'a> {
@@ -76,12 +87,31 @@ impl<'a> Prover<'a> {
         num_vars: usize,
         tables: &'a [Table<'a>],
     ) -> Result<Self, Error> {
+        Self::with_options(circuit, num_vars, tables, Options::default(), None)
+    }
+
+    /// Starts with explicit CPU options and an optional known initial sum.
+    ///
+    /// Checks the same dimensions as [`Self::new`]. A supplied sum must
+    /// be correct. It is not independently checked here. Without it the
+    /// first round computes all coefficients. Claim-aware options retain
+    /// a copy of the pending polynomial to evaluate at the next challenge.
+    /// No option performs an extra scan to obtain a missing sum.
+    pub fn with_options(
+        circuit: &'a Circuit<Q>,
+        num_vars: usize,
+        tables: &'a [Table<'a>],
+        options: Options,
+        claim: Option<Q>,
+    ) -> Result<Self, Error> {
         inputs::validate(circuit, num_vars, tables)?;
         Ok(Self {
             circuit,
             tables: Tables::Initial(tables),
             remaining: num_vars,
-            pending: false,
+            options,
+            claim,
+            pending: Pending::Ready,
         })
     }
 
@@ -94,14 +124,19 @@ impl<'a> Prover<'a> {
         if self.remaining == 0 {
             return Err(Error::Finished);
         }
-        if self.pending {
+        if !matches!(self.pending, Pending::Ready) {
             return Err(Error::PendingRound);
         }
-        let mut round = Round::new(self.circuit);
+        let mut round = Accumulator::new(self.circuit, self.options, self.claim);
         self.tables
             .scan(1 << self.remaining, |pairs| round.push(pairs));
-        self.pending = true;
-        Ok(round.finish())
+        let message = round.finish();
+        self.pending = if self.options.needs_claim() && self.remaining > 1 {
+            Pending::Track(message.clone())
+        } else {
+            Pending::Sent
+        };
+        Ok(message)
     }
 
     /// Binds the next low coordinate after sending the corresponding message.
@@ -113,9 +148,11 @@ impl<'a> Prover<'a> {
         if self.remaining == 0 {
             return Err(Error::Finished);
         }
-        if !self.pending {
-            return Err(Error::MissingRound);
-        }
+        self.claim = match core::mem::replace(&mut self.pending, Pending::Ready) {
+            Pending::Ready => return Err(Error::MissingRound),
+            Pending::Sent => None,
+            Pending::Track(g) => Some(g.evaluate(r)),
+        };
         match &mut self.tables {
             Tables::Initial(tables) => {
                 self.tables = Tables::Uniform(tables.iter().map(|t| t.first_fold(r)).collect());
@@ -128,7 +165,6 @@ impl<'a> Prover<'a> {
             }
         }
         self.remaining -= 1;
-        self.pending = false;
         Ok(())
     }
 

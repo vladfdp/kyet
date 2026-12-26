@@ -22,6 +22,7 @@ mod claim;
 mod error;
 mod expression;
 mod inputs;
+mod kernels;
 mod prover;
 mod round;
 mod verifier;
@@ -30,6 +31,7 @@ pub use claim::{EvaluationClaim, initial_claim};
 pub use error::Error;
 pub use expression::{Circuit, Gate};
 pub use inputs::Table;
+pub use kernels::Options;
 pub use prover::Prover;
 pub use verifier::Verifier;
 

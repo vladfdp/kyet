@@ -9,7 +9,9 @@ use common::{Inputs, SEED, binary64, quadratic128};
 use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use kyet_field::{Binary64 as B, ExtensionField, F2, Field, Quadratic128 as Q};
 use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, MultilinearPoly};
-use kyet_sumcheck::{Circuit, EvaluationClaim, Gate::*, Prover, Table, Verifier, initial_claim};
+use kyet_sumcheck::{
+    Circuit, EvaluationClaim, Gate::*, Options, Prover, Table, Verifier, initial_claim,
+};
 
 const WORKLOADS: &[&str] = &[
     "linear",
@@ -168,12 +170,13 @@ struct Instance<'a> {
     point: &'a [Q],
     sum: Q,
     openings: Vec<Q>,
+    options: Options,
 }
 
 type State<'a> = (Prover<'a>, Verifier<Q>);
 
 impl<'a> Instance<'a> {
-    fn checked(f: &'a Fixture) -> Self {
+    fn checked(f: &'a Fixture, options: Options) -> Self {
         let tables = f.columns();
         let point = &f.point;
         let sum = initial_claim(&f.circuit, point.len(), &tables).unwrap();
@@ -194,8 +197,19 @@ impl<'a> Instance<'a> {
             point,
             sum,
             openings,
+            options,
         };
-        let (p, v) = instance.run(instance.start(sum), 0);
+        let (mut p, mut v) = instance.start(sum);
+        let mut reference = Prover::new(instance.circuit, point.len(), &instance.tables).unwrap();
+        for &r in point {
+            let g = p.round_polynomial().unwrap();
+            assert_eq!(g, reference.round_polynomial().unwrap());
+            v.receive_round(g).unwrap();
+            v.bind(r).unwrap();
+            p.bind(r).unwrap();
+            reference.bind(r).unwrap();
+        }
+        assert_eq!(reference.finish().unwrap(), instance.openings);
         assert_eq!(p.finish().unwrap(), instance.openings);
         v.finish()
             .unwrap()
@@ -207,7 +221,7 @@ impl<'a> Instance<'a> {
     fn start(&self, sum: Q) -> State<'_> {
         let n = self.point.len();
         (
-            Prover::new(self.circuit, n, &self.tables).unwrap(),
+            Prover::with_options(self.circuit, n, &self.tables, self.options, Some(sum)).unwrap(),
             Verifier::new(self.circuit, n, sum).unwrap(),
         )
     }
@@ -241,6 +255,16 @@ impl<'a> Instance<'a> {
 }
 
 fn benchmarks(c: &mut Criterion) {
+    let mut options = Options::default();
+    match std::env::var("KYET_SUMCHECK")
+        .as_deref()
+        .unwrap_or("reference")
+    {
+        "reference" => {}
+        "schedule" => options.schedule = true,
+        "prune" => options.prune = true,
+        other => panic!("unknown sumcheck configuration {other}"),
+    }
     for &name in WORKLOADS {
         let mut group = common::flat_group(c, format!("sumcheck/{name}"));
         for n in [8, 12, 16, 18] {
@@ -252,7 +276,7 @@ fn benchmarks(c: &mut Criterion) {
             // Defer witness generation and validation until Criterion selects this case.
             let get = || {
                 checked.get_or_init(|| {
-                    Instance::checked(fixture.get_or_init(|| Fixture::new(name, n)))
+                    Instance::checked(fixture.get_or_init(|| Fixture::new(name, n)), options)
                 })
             };
             group.throughput(Throughput::Elements(1 << n));

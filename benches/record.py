@@ -126,6 +126,7 @@ def record(args):
     }
     settings = run_settings(features, measurement)
     source = {
+        "sumcheck": os.environ.get("KYET_SUMCHECK", "reference"),
         "revision": command_output("git", "rev-parse", "HEAD"),
         "status": command_output("git", "status", "--short"),
     }
