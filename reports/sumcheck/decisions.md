@@ -42,3 +42,7 @@ Keep fusion optional. It eliminated 41,942,720 logical read bytes on the ten-col
 ## 2026-12-26 · SC10A
 
 Prefer direct products when a correct sum is available. The seven-product cubic beat native-first plus seven products on all 18 targeted repeat comparisons. Mixed arithmetic and equal-operand squares worked well together. Retain the full format and separate folds by default. [Evidence and alternatives](010-sc10a.md).
+
+## 2026-12-26 · SC10B
+
+Select direct roots, native arithmetic on eligible first messages and equal-operand squares. Both public constructors improved 53 of 55 whole proofs in both orders. At 16 variables the product fell from 2.585 to 1.371 ms without a hint and 1.296 ms with one. Degree-zero totals sometimes regressed. [Evidence and alternatives](011-sc10b.md).

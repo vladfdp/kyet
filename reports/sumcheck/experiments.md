@@ -111,9 +111,9 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC10.03 | quadratic plus compression | Coordinator | SC03–09 | Peers | verified | 638de87 | [checks + sc10a-ref series](010-sc10a.md) |
 | SC10.04 | cubic plus compression | Coordinator | SC03–09 | Peers | verified | 638de87 | [checks + sc10a-ref series](010-sc10a.md) |
 | SC10.05 | fallbacks | Coordinator | SC03–09 | Peers | verified | 638de87 | [checks + sc10a-ref series](010-sc10a.md) |
-| SC10.06 | automatic selection | Coordinator | SC03–09 | Peers | pending | — | — |
-| SC10.07 | default versus full reference | Coordinator | SC03–09 | Peers | pending | — | — |
-| SC10.08 | regressions | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.06 | automatic selection | Coordinator | SC03–09 | Peers | verified | 1f38729 | [checks + sc10b-ref series](011-sc10b.md) |
+| SC10.07 | default versus full reference | Coordinator | SC03–09 | Peers | verified | 1f38729 | [checks + sc10b-ref series](011-sc10b.md) |
+| SC10.08 | regressions | Coordinator | SC03–09 | Peers | verified | 1f38729 | [checks + sc10b-ref series](011-sc10b.md) |
 | SC10.09 | independent audit | Coordinator | SC03–09 | Peers | pending | — | — |
 | SC10.A01 | reference in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-ref](010-sc10a.md) |
 | SC10.A02 | native in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-nat](010-sc10a.md) |
@@ -140,3 +140,14 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC10.A23 | native+squares in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-ns](010-sc10a.md) |
 | SC10.A24 | c7 repeat r and s | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-c7r](010-sc10a.md) |
 | SC10.A25 | c7+native repeat r and s | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-c7nr](010-sc10a.md) |
+| SC10.B01 | reference with supplied sum | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [tests and sc10b-ref](011-sc10b.md) |
+| SC10.B02 | reference including scan | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [tests and sc10b-ref](011-sc10b.md) |
+| SC10.B03 | new with verifier sum supplied | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [tests and sc10b-default](011-sc10b.md) |
+| SC10.B04 | new including scan | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [tests and sc10b-default](011-sc10b.md) |
+| SC10.B05 | with_claim supplied | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [tests and sc10b-with_claim](011-sc10b.md) |
+| SC10.B06 | with_claim including scan | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [tests and sc10b-with_claim](011-sc10b.md) |
+| SC10.B07 | base holdout with complementary seed | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [tests and sc10b-default](011-sc10b.md) |
+| SC10.B08 | extension-only cubic with complementary seed | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [tests and sc10b-with_claim](011-sc10b.md) |
+| SC10.B09 | degree zero dispatch control | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [tests and sc10b-default](011-sc10b.md) |
+| SC10.B10 | degree 8/9 dispatch boundary | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [selection unit tests](011-sc10b.md) |
+| SC10.B11 | unreachable nonlinear square fallback | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [selection unit tests](011-sc10b.md) |
