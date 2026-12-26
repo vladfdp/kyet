@@ -8,6 +8,8 @@ mod common;
 mod eq;
 #[path = "support/forms.rs"]
 mod forms;
+#[path = "support/interleaved.rs"]
+mod interleaved;
 #[path = "support/search.rs"]
 mod search;
 #[path = "support/selector.rs"]
@@ -18,7 +20,7 @@ mod stream;
 use std::{cell::OnceCell, hint::black_box};
 
 use common::{Inputs, SEED, binary64, quadratic128};
-use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group};
 use kyet_field::{Binary64 as B, ExtensionField, F2, Field, Quadratic128 as Q};
 use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, MultilinearPoly};
 use kyet_sumcheck::{
@@ -681,7 +683,14 @@ criterion_group! {
     config = common::criterion();
     targets = benchmarks
 }
-criterion_main!(sumcheck);
+fn main() {
+    if std::env::var("KYET_SUMCHECK").as_deref() == Ok("interleaved") {
+        interleaved::run();
+    } else {
+        sumcheck();
+        Criterion::default().configure_from_args().final_summary();
+    }
+}
 
 // A separate untimed walk keeps diagnostics out of Criterion's measured loops.
 fn print_widths(name: &str, x: &Instance<'_>) {

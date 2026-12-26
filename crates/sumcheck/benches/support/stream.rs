@@ -7,11 +7,11 @@ use criterion::{BenchmarkId, Criterion, Throughput};
 use kyet_field::Quadratic128 as Q;
 use kyet_sumcheck::{PackedBits, Prover, Source, StreamingProver, Table, Verifier, initial_claim};
 
-fn pack(fixture: &Fixture) -> Vec<PackedBits> {
+pub(super) fn pack(fixture: &Fixture) -> Vec<PackedBits> {
     fixture.bits.iter().map(PackedBits::pack).collect()
 }
 
-fn sources<'a>(fixture: &'a Fixture, packed: &'a [PackedBits]) -> Vec<Source<'a>> {
+pub(super) fn sources<'a>(fixture: &'a Fixture, packed: &'a [PackedBits]) -> Vec<Source<'a>> {
     packed
         .iter()
         .map(Source::Packed)
@@ -27,7 +27,7 @@ fn sources<'a>(fixture: &'a Fixture, packed: &'a [PackedBits]) -> Vec<Source<'a>
 
 // The untimed check compares every coefficient and input evaluation with the
 // dense reference. Timed runs only require the independent verifier openings.
-fn run<const CHECK: bool>(
+pub(super) fn run<const CHECK: bool>(
     x: &Instance<'_>,
     inputs: &[Source<'_>],
     delay: usize,

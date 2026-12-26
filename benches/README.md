@@ -296,3 +296,20 @@ In the `batch_shared` and `batch_disjoint` groups, `KYET_SUMCHECK=dots` uses dir
 ### Products of three input sums
 
 Filter by `^sumcheck/forms_(factored|shared|expanded)/(total|supplied)/(8|12|16|18)$`. Select `KYET_SUMCHECK=reference`, `default`, `forms_materialize` or `forms_recompute`. Each mode uses the corresponding ordinary circuit's six seeded base tables, challenges and independent openings. `total` includes the ordinary initial claim scan of that circuit. `supplied` starts with the claim ready. Both structured schedules use the available sum. Both stages include formal identity checking in the structured constructors, table creation, prover and verifier work, original input openings and terminal checking. Each selected fixture compares full messages and openings against the dense reference before timing.
+
+### Interleaved proof comparisons
+
+Use the standalone paired runner for whole proofs on a clean revision. It uses the same fixtures, openings, arithmetic engines and total-stage boundaries as the sumcheck benchmarks. It bypasses Criterion. Hold the exclusive workspace timing lock while recording.
+
+```sh
+python3 -B benches/interleaved.py --list
+python3 -B benches/interleaved.py --test --filter '^mixed10/8/'
+python3 -B benches/interleaved.py --run paired-all
+python3 -B benches/interleaved.py --run paired-products --filter '^product/16/prepared/'
+```
+
+IDs have the form `workload/variables/baseline/candidate`. The default enables `kyet-sumcheck/parallel` for both arms. Pass `--features ''` to omit the worker comparisons. Each case checks both engines against reference messages and independent openings. An extra untimed proof per arm checks the final value before measurement. Fixture generation, validation and output formatting stay outside the measured intervals.
+
+For each of ten repeats, run four timed blocks in ABBA order and four in BAAB order. Alternate which order runs first. A denotes the baseline and B denotes the candidate. A block executes chunks of 1, 2, 4 and more complete proofs until at least 1 ms has elapsed. The raw counts include all chunks. Within each order, average the two elapsed times per proof for each arm. Divide A by B for that order's speedup. Take the geometric mean of the two ratios for each repeat, then the median of those ten values for the paired estimate. The two order medians and the paired median absolute deviation help expose variability. `default/default` repeats the same implementation to estimate sensitivity. No blocks are excluded.
+
+The directory `target/bench-runs/<run>` receives `metadata.json`, `raw.tsv` and `summary.tsv`. A successful run marks the manifest complete after validating the sample order, counts, durations, build settings and clean revision. The raw file stores each block's iteration count and total nanoseconds. The summary includes the ratio of separate medians as well as the paired estimate. These data have a separate format from Criterion snapshots.
