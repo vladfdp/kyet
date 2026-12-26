@@ -232,6 +232,7 @@ version = "0.1.0"
 dependencies = [
  "binius-field",
  "binius-math",
+ "bytemuck",
  "kyet-field",
  "kyet-polynomial",
  "p3-binary-dft",

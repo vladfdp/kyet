@@ -3,7 +3,16 @@
 //! Build this binary explicitly with `--bin challenge` and no parallel feature.
 //! Each measured round uses identical inputs for every participant. Run with
 //! `--reverse` for the mirrored ordering. `--check` only checks one application.
+//! On little-endian NEON, `--bytes` challenges 16–256 tower points with Binius64's
+//! Rijndael field, counting both changes of byte coordinates on every call.
 
+#[cfg(all(
+    target_arch = "aarch64",
+    target_endian = "little",
+    target_feature = "neon"
+))]
+#[path = "challenge/bytes.rs"]
+mod bytes;
 #[path = "challenge/candidates.rs"]
 mod candidates;
 #[path = "challenge/peers.rs"]
@@ -25,6 +34,7 @@ struct Options {
     check: bool,
     shifted: bool,
     tower: bool,
+    bytes: bool,
     wide: bool,
     bits: Option<usize>,
     log_rows: Option<usize>,
@@ -42,6 +52,7 @@ impl Options {
             check: false,
             shifted: false,
             tower: false,
+            bytes: false,
             wide: false,
             bits: None,
             log_rows: None,
@@ -59,6 +70,7 @@ impl Options {
                 "--check" => options.check = true,
                 "--shifted" => options.shifted = true,
                 "--tower" => options.tower = true,
+                "--bytes" => options.bytes = true,
                 "--wide" => options.wide = true,
                 "--bits" => options.bits = Some(value().parse().unwrap()),
                 "--log-rows" => options.log_rows = Some(value().parse().unwrap()),
@@ -67,6 +79,17 @@ impl Options {
                 "--peers-only" => options.peers_only = true,
                 _ => panic!("unknown option {arg}"),
             }
+        }
+        if options.bytes {
+            assert!(!options.shifted, "the byte comparison requires zero shift");
+            if !cfg!(all(
+                target_arch = "aarch64",
+                target_endian = "little",
+                target_feature = "neon"
+            )) {
+                panic!("the byte comparison needs little-endian AArch64 NEON");
+            }
+            options.tower = true;
         }
         assert!(options.rounds > 0);
         assert!(options.bits.is_none_or(|b| [64, 128].contains(&b)));
@@ -265,7 +288,9 @@ fn main() {
         panic!("build challenge without the parallel feature");
     }
     let options = Options::parse();
-    let mut shapes = if options.tower {
+    let mut shapes = if options.bytes {
+        (4..=8).map(|m| (m, 1)).collect()
+    } else if options.tower {
         (4..=12).chain([16, 20]).map(|m| (m, 1)).collect::<Vec<_>>()
     } else {
         vec![(12, 1), (12, 8), (16, 1), (16, 8), (20, 1), (20, 8)]

@@ -11,6 +11,7 @@ publish = false
 parallel = ["dep:rayon", "kyet-polynomial/parallel", "p3-binary-dft/parallel"]
 
 [dependencies]
+bytemuck = "1.25"
 rayon = { version = "1.12", optional = true }
 kyet-field = { path = "../../crates/field" }
 kyet-polynomial = { path = "../../crates/polynomial" }

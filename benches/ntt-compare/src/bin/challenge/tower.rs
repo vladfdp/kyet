@@ -91,6 +91,14 @@ macro_rules! tower_case {
                 <$peer>::from_repr(x.to_bits())
             });
             $extra(&mut runners, &plan, shift);
+            #[cfg(all(
+                target_arch = "aarch64",
+                target_endian = "little",
+                target_feature = "neon"
+            ))]
+            if options.bytes {
+                super::bytes::add(&mut runners, &basis, |x| x.to_bits().to_le_bytes());
+            }
             #[cfg(target_endian = "little")]
             if !options.shifted {
                 narrow!(runners, shape, basis, $native, BinaryField8, 8);
