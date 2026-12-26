@@ -33,6 +33,13 @@ pub enum SelectorWeights {
     Split,
     /// Generate weights by traversing the Boolean tree with linear scratch.
     Stream,
+    /// Sum low-coordinate weights per selector within each high-coordinate block.
+    ///
+    /// For `n` variables, let `k = min(n, ceil((n + 6) / 2))`. The two
+    /// weight tables hold `2^k + 2^(n-k)` extension scalars. Each block
+    /// then needs one extension multiplication per selector. Bucket
+    /// indices depend on the input rows.
+    Blocks,
 }
 
 impl SelectorGroup {
@@ -102,6 +109,31 @@ impl SelectorGroup {
                     }
                 }
             }
+            SelectorWeights::Blocks => {
+                let k = (point.len() + 6).div_ceil(2).min(point.len());
+                let (low, high) = point.split_at(k);
+                let low = block_weights(low)?;
+                let high = block_weights(high)?;
+                let mut result = vec![Q::ZERO; self.count];
+                for (chunk, h) in self.rows.chunks_exact(low.len()).zip(high) {
+                    buckets[..1 << self.count].fill(Q::ZERO);
+                    for (&row, &w) in chunk.iter().zip(&low) {
+                        buckets[usize::from(row)] += w;
+                    }
+                    // Sum the half with bit j set, then discard that bit.
+                    // Lower buckets now include both choices of every discarded bit.
+                    for j in (0..self.count).rev() {
+                        let (left, right) = buckets.split_at_mut(1 << j);
+                        let mut selected = Q::ZERO;
+                        for (a, &b) in left.iter_mut().zip(right.iter()) {
+                            selected += b;
+                            *a += b;
+                        }
+                        result[j] += selected * h;
+                    }
+                }
+                return Ok(result);
+            }
             SelectorWeights::Stream => {
                 let mut rows = self.rows.iter();
                 crate::eq::stream(point, |w| {
@@ -120,5 +152,32 @@ impl SelectorGroup {
             }
         }
         Ok(result)
+    }
+}
+
+// Generate low-bit-first equality weights with one product per internal node.
+// In characteristic two the two children add to their parent's weight.
+fn block_weights(point: &[Q]) -> Result<Vec<Q>, Error> {
+    let len = crate::cube_size(point.len())?;
+    let mut weights = Vec::new();
+    weights
+        .try_reserve_exact(len)
+        .map_err(|_| Error::ResourceLimit)?;
+    weights.push(Q::ONE);
+    for &r in point {
+        for i in 0..weights.len() {
+            let right = weights[i] * r;
+            weights[i] += right;
+            weights.push(right);
+        }
+    }
+    Ok(weights)
+}
+
+#[test]
+fn block_weights_reject_unrepresentable_lengths_and_byte_counts() {
+    let bits = usize::BITS as usize;
+    for n in [bits - 1, bits] {
+        assert_eq!(block_weights(&vec![Q::ONE; n]), Err(Error::ResourceLimit));
     }
 }

@@ -99,7 +99,7 @@ pub(super) fn validate(f: &Fixture, x: &Instance<'_>) {
 #[path = "fastsel.rs"]
 mod fastsel;
 
-/// Compare all three terminal weight schedules with ordinary ten-column proofs.
+/// Compare the original terminal weight schedules with ordinary ten-column proofs.
 pub fn benchmarks(c: &mut Criterion) {
     fastsel::benchmarks(c);
     packed_benchmarks(c);

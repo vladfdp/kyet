@@ -3,12 +3,13 @@
 #[path = "fastsel_core.rs"]
 mod fastsel_core;
 
-use super::{FAST, Mode, proof, proof_packed, prove};
+use super::{FAST, Mode, proof, proof_packed};
 use crate::{Engine, Fixture, Instance, common::flat_group};
 use criterion::{BenchmarkId, Criterion, Throughput};
-use fastsel_core::{Rows, masked};
+use fastsel_core::masked;
 use kyet_field::{Field, Quadratic128 as Q};
 use kyet_sumcheck::{Direct, PackedBits, Prover, Verifier, initial_claim};
+use kyet_sumcheck::{SelectorGroup, SelectorWeights};
 use std::{cell::OnceCell, hint::black_box};
 
 #[derive(Clone, Copy)]
@@ -22,12 +23,16 @@ enum Path {
     Masks4,
 }
 
-fn prefix<const CHECK: bool, const STOP: usize>(f: &Fixture, x: &Instance<'_>, rows: &Rows) -> Q {
+fn prefix<const CHECK: bool, const STOP: usize>(
+    f: &Fixture,
+    x: &Instance<'_>,
+    rows: &SelectorGroup,
+) -> Q {
     let n = x.point.len();
     let mut oracle = CHECK.then(|| Prover::reference(x.circuit, n, &x.tables).unwrap());
     let mut verifier = Verifier::new(x.circuit, n, x.sum).unwrap();
     let mut point = x.point.iter();
-    let last = masked::<STOP>(&rows.sum, &f.base[0], &f.extension[0], x.sum, |g| {
+    let last = masked::<STOP>(rows.sum(), &f.base[0], &f.extension[0], x.sum, |g| {
         if let Some(other) = &mut oracle {
             assert_eq!(g, other.round_polynomial().unwrap());
         }
@@ -40,7 +45,9 @@ fn prefix<const CHECK: bool, const STOP: usize>(f: &Fixture, x: &Instance<'_>, r
         r
     });
     let terminal = verifier.finish().unwrap();
-    let mut openings = rows.openings(&terminal.point);
+    let mut openings = rows
+        .openings(&terminal.point, SelectorWeights::Blocks)
+        .unwrap();
     if CHECK {
         assert_eq!(last[0], openings.iter().fold(Q::ZERO, |s, &x| s + x));
     }
@@ -68,26 +75,26 @@ fn run<const CHECK: bool>(f: &Fixture, x: &Instance<'_>, path: Path) -> Q {
                 ..FAST
             },
         ),
+        Path::Blocks(mode) => proof::<CHECK>(
+            f,
+            x,
+            Mode {
+                direct: Some(mode),
+                weights: SelectorWeights::Blocks,
+                ..FAST
+            },
+        ),
         Path::Packed => {
             let packed: Vec<_> = f.bits.iter().map(PackedBits::pack).collect();
             proof_packed::<CHECK>(&packed, x)
         }
-        _ => {
+        Path::Masks3 | Path::Masks4 => {
             let bits: Vec<_> = f.bits.iter().collect();
-            let rows = Rows::new(&bits);
-            match path {
-                Path::Blocks(mode) => prove::<CHECK>(
-                    x,
-                    Mode {
-                        direct: Some(mode),
-                        ..FAST
-                    },
-                    &rows.sum,
-                    |point| rows.openings(point),
-                ),
-                Path::Masks3 => prefix::<CHECK, 3>(f, x, &rows),
-                Path::Masks4 => prefix::<CHECK, 4>(f, x, &rows),
-                _ => unreachable!(),
+            let rows = SelectorGroup::new(&bits).unwrap();
+            if matches!(path, Path::Masks3) {
+                prefix::<CHECK, 3>(f, x, &rows)
+            } else {
+                prefix::<CHECK, 4>(f, x, &rows)
             }
         }
     }

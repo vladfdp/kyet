@@ -1,65 +1,9 @@
-//! Experimental kernels for exactly eight dense Boolean selectors and two other columns.
+//! Experimental delayed parity kernels for the dense selector benchmark.
 //! Shared by the benchmark and its differential tests. No library entry point.
 
 use kyet_field::{Binary64 as B, F2, Field, Quadratic128 as Q};
 use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, MultilinearPoly, UnivariatePoly};
 use kyet_sumcheck::{Circuit, Direct, PackedBits, Prover, RoundPolynomial, Table};
-
-/// One row byte per vertex and the parity used in the reduced cubic.
-pub(super) struct Rows {
-    rows: Vec<u8>,
-    /// Pointwise XOR of the original columns.
-    pub(super) sum: Mle<F2>,
-}
-
-impl Rows {
-    /// Use the same bit layout and two dense byte arrays as SelectorGroup.
-    pub(super) fn new(bits: &[&Mle<F2>]) -> Self {
-        assert_eq!(bits.len(), 8);
-        let mut rows = vec![0u8; bits[0].evaluations().len()];
-        for (j, t) in bits.iter().enumerate() {
-            assert_eq!(t.evaluations().len(), rows.len());
-            for (row, &bit) in rows.iter_mut().zip(t.evaluations()) {
-                *row |= u8::from(bool::from(bit)) << j;
-            }
-        }
-        let parity = rows
-            .iter()
-            .map(|x| F2::from(x.count_ones() & 1 == 1))
-            .collect();
-        Self {
-            rows,
-            sum: Mle::from_evaluations(parity).unwrap(),
-        }
-    }
-
-    /// Compute eight marginal sums within each high-coordinate block.
-    pub(super) fn openings(&self, point: &[Q]) -> Vec<Q> {
-        assert_eq!(point.len(), self.sum.num_vars());
-        let k = (point.len() + 6).div_ceil(2).min(point.len());
-        let (low, high) = point.split_at(k);
-        let low = weights(low);
-        let high = weights(high);
-        let mut result = vec![Q::ZERO; 8];
-        for (rows, h) in self.rows.chunks_exact(low.len()).zip(high) {
-            let mut buckets = [Q::ZERO; 256];
-            for (&row, &w) in rows.iter().zip(&low) {
-                buckets[usize::from(row)] += w;
-            }
-            // Sum over the high half (bit set), then forget that bit.
-            for j in (0..8).rev() {
-                let (left, right) = buckets.split_at_mut(1 << j);
-                let mut selected = Q::ZERO;
-                for (a, &b) in left.iter_mut().zip(right.iter()) {
-                    selected += b;
-                    *a += b;
-                }
-                result[j] += selected * h;
-            }
-        }
-        result
-    }
-}
 
 // One product per internal node. In characteristic two the left and
 // right child weights sum to their parent.

@@ -376,7 +376,7 @@ Use `--features kyet-sumcheck/parallel` with `KYET_SUMCHECK=previous` or `select
 
 ### Selector blocks and delayed parity
 
-Use `^sumcheck/fast_selectors/total/(8|12|16|18)$` for the eight-selector cubic on the same dense inputs as `mixed10`. All modes include obtaining the initial sum, packing and conversion where applicable, prover and verifier work, terminal reconstruction, checking against ten ready independent openings and teardown. Every selected fixture compares full messages and openings to the dense circuit before sampling. The new schedules are benchmark experiments only and keep the public prover and verifier interfaces unchanged.
+Use `^sumcheck/fast_selectors/total/(8|12|16|18)$` for the eight-selector cubic on the same dense inputs as `mixed10`. All modes include obtaining the initial sum, packing and conversion where applicable, prover and verifier work, terminal reconstruction, checking against ten ready independent openings and teardown. Every selected fixture compares full messages and openings to the dense circuit before sampling. Blockwise reconstruction now uses `SelectorWeights::Blocks`. Delayed parity remains a benchmark experiment.
 
 | Mode | Computation |
 | --- | --- |
@@ -423,3 +423,44 @@ Filter `^sumcheck/claimbatch_(shared|disjoint)/total/(8|12|16|18)$` for four ind
 Modes ending in `_direct_sum` run four `direct_claim` scans. All other batch modes run four `initial_claim` scans. Match each suffixed case to its unsuffixed counterpart to isolate claim acquisition. The serial constructor follows the revision's automatic policy, including paired scans on eligible Apple builds. The general weighted and factored roots do not have the unscaled input-product shape. The dots path uses its explicit typed implementation.
 
 Total timings include sum computation, proof and verifier setup, weighted-circuit construction where applicable, all full messages, binds, terminal openings and checks, and teardown. Input generation, verifier coins, challenges and independent openings are ready before timing. Preflight compares typed sums with ordinary sums and every serial message with dense convolution. It compares every weighted message with the same linear combination of the individual convolution messages and checks original openings in each mode. The shared point and deterministic weights serve only to reproduce the benchmark.
+
+### Held-out large proofs
+
+Enable `kyet-sumcheck/parallel` for every comparison and filter
+`^sumcheck/scale_(product|cubic|mixed|extension|mixed10)/total/(16|18|20)$`.
+Each fixture resets SplitMix64 to `0x6a09e667c39d52f1`. Reusing this
+seed across cases means some inputs share prefixes. Each method uses
+the same dense inputs, original circuit, low-bit-first challenge point
+and independent openings for a given case.
+
+| `KYET_SUMCHECK` | Claim and proof schedule |
+| --- | --- |
+| `reference` | Separate claim scan and full convolution |
+| `default` | Separate claim scan and the current constructor policy |
+| `prepared` | Current constructor policy with one-pass preparation |
+| `scale_generic4` | Ordinary four-worker preparation on the original circuit |
+| `scale_simd` | Prepared typed SIMD with one thread |
+| `scale_threads4` | Prepared typed SIMD with up to four workers |
+| `scale_threads8` | Prepared typed SIMD with up to eight workers |
+
+The three explicit SIMD methods group the eight selectors on `mixed10`.
+They include packing row indices, constructing the parity table and
+reduced cubic, and using blockwise equality weights to recover all
+eight selector openings. All other methods prove the original ten
+columns directly. Explicit SIMD methods use the original two or three
+inputs on the other four workloads. Worker cutoffs are 2,048 pairs.
+Current automatic construction can select the same serial SIMD kernel
+on eligible targets. The ordinary worker control uses its own scan
+policy, so compare explicit SIMD methods with each other for the effect
+of splitting typed scans and folds.
+
+Every timed proof obtains and checks its sum, constructs the prover and
+original verifier, allocates and folds the working columns, delivers
+and checks every full round, compares the complete challenge point and
+every returned opening, checks the original terminal relation and drops
+the proof state. Worker creation, synchronization and joins are included.
+The independent openings are ready before timing. Fixture generation,
+their evaluation and a coefficient-by-coefficient comparison with the
+dense oracle happen before sampling. The challenges are deterministic
+benchmark data. Comparing times with historical groups requires care
+because this study includes the ordered opening comparisons in the timer.

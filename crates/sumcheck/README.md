@@ -106,6 +106,8 @@ If a circuit uses up to eight Boolean columns only through their sum, `SelectorG
 
 After binding, use `group.openings(&point, SelectorWeights::Split)` to recover each original selector opening. Append the two remaining product openings. The verifier still checks its original ten inputs using independently obtained or authenticated evaluations. The grouped prover does data-dependent lookups and provides no hiding.
 
+Use `group.openings(&point, SelectorWeights::Blocks)` to scale each selector once per high-coordinate block. The method supports one through eight columns, including repeated columns and zero variables. For `n` variables and `k = min(n, ceil((n + 6) / 2))`, it stores `2^k + 2^(n-k)` equality weights and 256 buckets. At 18 variables, eight openings use 70,784 bytes including results. This trades more scratch than `Split` for fewer extension multiplications on large inputs. Both methods return the same ordered openings.
+
 ### Direct product batches
 
 When each selected gate multiplies two input gates and all tables are Binary64, including unused columns, use `let products = batch.combine_products(&weights)?;`. The statements, timing of verifier randomness and independent opening requirements are the same as for `Batch::combine`. Repeated inputs, squares, duplicate claims, disjoint pairs and arbitrary sharing are allowed. The prover uses `products.prover(&tables)?`. The verifier derives the same weighted statement independently and uses `products.statement().verifier()?` followed by `products.statement().check(&terminal, &openings)?`. Other gate shapes or input fields can use the general batch API.

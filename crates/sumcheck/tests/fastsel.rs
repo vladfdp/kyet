@@ -3,10 +3,11 @@
 #[path = "../benches/support/fastsel_core.rs"]
 mod fastsel_core;
 
-use fastsel_core::{Rows, masked};
+use fastsel_core::masked;
 use kyet_field::{Binary64 as B, F2, Field, Quadratic128 as Q};
 use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, MultilinearPoly};
 use kyet_sumcheck::{Circuit, CompressedRound, Prover, Table, Verifier, initial_claim};
+use kyet_sumcheck::{SelectorGroup, SelectorWeights};
 
 fn base(i: usize) -> B {
     B::from_bits((i as u64 + 9).wrapping_mul(0xda94_2042_e4dd_58b5)).unwrap()
@@ -46,12 +47,15 @@ fn opening(table: &Mle<F2>, point: &[Q]) -> Q {
 fn all_row_patterns_match_independent_dense_evaluations() {
     for n in [0, 1, 2, 3, 7, 8, 9, 12] {
         let bits = columns(n);
-        let rows = Rows::new(&bits.iter().collect::<Vec<_>>());
+        let rows = SelectorGroup::new(&bits.iter().collect::<Vec<_>>()).unwrap();
         for r in [point(n), vec![Q::ZERO; n], vec![Q::ONE; n]] {
             let independent: Vec<_> = bits.iter().map(|t| opening(t, &r)).collect();
-            assert_eq!(rows.openings(&r), independent);
             assert_eq!(
-                opening(&rows.sum, &r),
+                rows.openings(&r, SelectorWeights::Blocks).unwrap(),
+                independent
+            );
+            assert_eq!(
+                opening(rows.sum(), &r),
                 independent.iter().fold(Q::ZERO, |s, &x| s + x)
             );
         }
@@ -77,9 +81,9 @@ fn compare<const STOP: usize>(bits: &[Mle<F2>], r: &[Q]) {
     let mut oracle = Prover::reference(&c, n, &t).unwrap();
     let mut full = Verifier::new(&c, n, sum).unwrap();
     let mut compact = Verifier::new(&c, n, sum).unwrap();
-    let rows = Rows::new(&bits.iter().collect::<Vec<_>>());
+    let rows = SelectorGroup::new(&bits.iter().collect::<Vec<_>>()).unwrap();
     let mut point = r.iter();
-    let last = masked::<STOP>(&rows.sum, &b, &e, sum, |g| {
+    let last = masked::<STOP>(rows.sum(), &b, &e, sum, |g| {
         assert_eq!(g, oracle.round_polynomial().unwrap());
         compact
             .receive_compressed(CompressedRound::encode(&g, 3).unwrap())
@@ -96,9 +100,9 @@ fn compare<const STOP: usize>(bits: &[Mle<F2>], r: &[Q]) {
     assert_eq!(terminal, compact.finish().unwrap());
     assert_eq!(terminal.point, r);
     let mut values: Vec<_> = bits.iter().map(|t| opening(t, r)).collect();
-    assert_eq!(rows.openings(r), values);
+    assert_eq!(rows.openings(r, SelectorWeights::Blocks).unwrap(), values);
     values.extend([b.evaluate_ext(r).unwrap(), e.evaluate(r).unwrap()]);
-    assert_eq!(last, [opening(&rows.sum, r), values[8], values[9]]);
+    assert_eq!(last, [opening(rows.sum(), r), values[8], values[9]]);
     assert_eq!(oracle.finish().unwrap(), values);
     terminal.check(&c, &values).unwrap();
 }

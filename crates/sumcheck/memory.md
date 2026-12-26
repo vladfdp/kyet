@@ -118,3 +118,19 @@ independent openings. Budget separately for that callback and any
 commitments or transcript. Draw each challenge only after accepting the
 message and check all original openings, including unused inputs.
 Representability checks do not guarantee that allocations will succeed.
+
+## Blockwise selector openings
+
+`SelectorWeights::Blocks` uses two equality tables of lengths
+`L = 2^k` and `H = 2^(n-k)`, where `k = min(n, ceil((n+6)/2))`.
+With eight selectors budget `16(L + H + 256 + 8)` bytes for these
+weights, a 4,096-byte stack bucket array and the results.
+This gives 70,784 bytes at 18 variables or 137,344 at 20.
+Collect and release the folded tables before opening the original inputs.
+
+For eight dense bit columns, one base and one extension column at 20
+variables, grouped proving retains 58 MiB of table elements versus 112 MiB
+for a dense proof. The scale benchmark preflight still runs the dense
+proof first. Computing independent openings one table at a time can add
+24 MiB above originals, so the two-base case reaches 40 MiB in setup
+versus 32 MiB during timing.
