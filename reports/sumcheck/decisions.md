@@ -34,3 +34,7 @@ Keep full normalized coefficients as the default. Compression saves one element 
 ## 2026-12-26 · SC08
 
 Consider native first messages for mixed graphs. At 18 variables this reduced first-message time from 16.20 to 12.97 ms and from 17.00 to 13.23 ms. Whole-proof speedups were 1.063× and 1.040×. Direct products still warrant a separate choice. [Evidence and alternatives](008-sc08.md).
+
+## 2026-12-26 · SC09
+
+Keep fusion optional. It eliminated 41,942,720 logical read bytes on the ten-column scale case but changed elapsed time from 53.49 to 55.13 ms and from 63.23 to 65.60 ms. The table peak stays 28 MiB. [Evidence and alternatives](009-sc09.md).

@@ -14,5 +14,6 @@
 | SC06 | `c665214fe5f674f5a22c2ccdecfb2625997c6f4b` | [Squares of inputs and shared gates](006-sc06.md) | 6 runs, checks passed |
 | SC07 | `5f0eef42117855ac41b0e32d1cddecf6179e1e78` | [Full and compressed messages](007-sc07.md) | 4 runs, checks passed |
 | SC08 | `221e5c6c7b0a141bbaa241ad07f69dc3f04abe2c` | [Native arithmetic before the field switch](008-sc08.md) | 4 runs, checks passed |
+| SC09 | `3f98080ac1cff3c45398da4dbd3af9b3fe683c2e` | [Folding into the next message](009-sc09.md) | 4 runs, checks passed |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. Remaining work is listed in the tracker.

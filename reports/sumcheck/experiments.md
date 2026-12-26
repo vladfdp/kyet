@@ -99,13 +99,13 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC08.07 | conversion | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
 | SC08.08 | one switch | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
 | SC08.09 | ten-column scale | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
-| SC09.01 | separate scans | Tables | SC02 | Circuit | pending | — | — |
-| SC09.02 | fused first | Tables | SC02 | Circuit | pending | — | — |
-| SC09.03 | fused later | Tables | SC02 | Circuit | pending | — | — |
-| SC09.04 | length four | Tables | SC02 | Circuit | pending | — | — |
-| SC09.05 | terminal only | Tables | SC02 | Circuit | pending | — | — |
-| SC09.06 | pending cache | Tables | SC02 | Circuit | pending | — | — |
-| SC09.07 | memory traffic | Tables | SC02 | Circuit | pending | — | — |
+| SC09.01 | separate scans | Tables | SC02 | Circuit | verified | 3f98080 | [checks + sc09-ref series](009-sc09.md) |
+| SC09.02 | fused first | Tables | SC02 | Circuit | verified | 3f98080 | [checks + sc09-ref series](009-sc09.md) |
+| SC09.03 | fused later | Tables | SC02 | Circuit | verified | 3f98080 | [checks + sc09-ref series](009-sc09.md) |
+| SC09.04 | length four | Tables | SC02 | Circuit | verified | 3f98080 | [checks + sc09-ref series](009-sc09.md) |
+| SC09.05 | terminal only | Tables | SC02 | Circuit | verified | 3f98080 | [checks + sc09-ref series](009-sc09.md) |
+| SC09.06 | pending cache | Tables | SC02 | Circuit | verified | 3f98080 | [checks + sc09-ref series](009-sc09.md) |
+| SC09.07 | memory traffic | Tables | SC02 | Circuit | verified | 3f98080 | [checks + sc09-ref series](009-sc09.md) |
 | SC10.01 | native plus fusion | Coordinator | SC03–09 | Peers | pending | — | — |
 | SC10.02 | reuse plus shared squares | Coordinator | SC03–09 | Peers | pending | — | — |
 | SC10.03 | quadratic plus compression | Coordinator | SC03–09 | Peers | pending | — | — |
