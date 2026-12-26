@@ -60,16 +60,7 @@ impl MetalContext {
         variant: usize,
     ) -> Result<Vec<kyet_field::Quadratic128>, Error> {
         factor.validate_owner(self)?;
-        if factor.columns != COLUMNS
-            || factor.high.len() > (1 << 16)
-            || words.is_empty()
-            || !words.len().is_multiple_of(LANES * factor.high.len())
-        {
-            return Err(Error::Shape);
-        }
-        if words.len() > u32::MAX as usize {
-            return Err(Error::Limit);
-        }
+        factor.packed_shape(words)?;
         let rows = words.len() / LANES;
         let (name, per_group) = match variant {
             0 => ("bitdot_1", 32),

@@ -137,7 +137,7 @@ fn scan(gpu: &mut MetalContext, n: usize, d: Direction) {
             bench(&id, 4 * s + 2048, &expected, || {
                 let x = black_box(&input);
                 let result = match variant {
-                    "fresh" => gpu.convert(d, x, false),
+                    "fresh" => gpu.convert_fresh(d, x, false),
                     "pooled" => gpu.scan128_control(d, x),
                     _ => gpu.scan128(d, x),
                 }
@@ -159,4 +159,54 @@ pub(super) fn run(gpu: &mut MetalContext) {
             scan(gpu, n, d);
         }
     }
+}
+
+// Compare message formation alone. Packing and the subsequent challenge
+// fold are outside this sweep. The original round() times the full boundary.
+pub(super) fn rounds(gpu: &mut MetalContext) {
+    for (n, b) in ordered([(16, 2), (20, 2), (16, 32)]) {
+        let mut rng = Inputs::new(42);
+        let tables: Vec<_> = (0..b)
+            .map(|_| Table::from_evaluations(rng.table(1 << n, binary64)).unwrap())
+            .collect();
+        let expected = product_messages(&tables).unwrap();
+        let s = 8 * b << n;
+        let out = 24 * (b / 2);
+        for (name, groups) in ordered([("cpu", 0), ("simd1", 1), ("simd4", 4), ("simd8", 8)]) {
+            gpu.clear();
+            let id = format!("reduce/n{n}/b{b}/{name}");
+            if groups == 0 {
+                assert_eq!(product_messages(black_box(&tables)).unwrap(), expected);
+                bench(&id, s + out, &expected, || {
+                    (product_messages(black_box(&tables)).unwrap(), None)
+                });
+                continue;
+            }
+
+            // Only the partial buffer returns to the cleared pool. Measure
+            // its actual capacity so the report uses the pipeline's SIMD width.
+            let batch = gpu.pack(&tables).unwrap();
+            assert_eq!(
+                gpu.product_messages_grouped(&batch, groups).unwrap(),
+                expected
+            );
+            let partials = gpu.retained_bytes();
+            bench(
+                &id,
+                s + batch.capacity_bytes() + out + partials,
+                &expected,
+                || {
+                    let message = if groups == 1 {
+                        gpu.product_messages(black_box(&batch))
+                    } else {
+                        gpu.product_messages_grouped(black_box(&batch), groups)
+                    }
+                    .unwrap();
+                    (message, gpu.gpu_seconds())
+                },
+            );
+            assert_eq!(gpu.retained_bytes(), partials);
+        }
+    }
+    gpu.clear();
 }

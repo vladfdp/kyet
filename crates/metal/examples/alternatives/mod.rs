@@ -5,6 +5,8 @@ use kyet_polynomial::{MultilinearEvaluationPolynomial as Table, MultilinearPoly}
 use std::{fmt::Debug, hint::black_box, time::Instant};
 
 mod boolean;
+mod confirm;
+mod confirm_dense;
 mod transforms;
 mod tune;
 
@@ -136,7 +138,7 @@ fn dense(gpu: &mut MetalContext, n: usize, b: usize) {
                     let result = if let Some(f) = &factor {
                         gpu.evaluate_factor_prepared(&input, f)
                     } else {
-                        gpu.evaluate_ext(&input, &point)
+                        gpu.trial(&input, &point, Default::default())
                     }
                     .unwrap();
                     (result, gpu.gpu_seconds())
@@ -159,7 +161,7 @@ fn dense(gpu: &mut MetalContext, n: usize, b: usize) {
                             "tile" => gpu.evaluate_tiles(&batch, p, k),
                             "tile-control" => gpu.evaluate_tiles_control(&batch, p, k),
                             "split" => gpu.evaluate_factor(&batch, p, k),
-                            _ => gpu.evaluate_ext(&batch, p),
+                            _ => gpu.trial(&batch, p, Default::default()),
                         }
                         .unwrap();
                         if name == "drop" {
@@ -180,6 +182,13 @@ pub(super) fn run() {
     let mut gpu = MetalContext::new().unwrap();
     eprintln!("MSL 3.0 {:?}", gpu.device_info());
     println!("case\twall_ns\tgpu_ns\tpeak_bytes\tsample");
+    if std::env::args().any(|a| a == "--rounds") {
+        return transforms::rounds(&mut gpu);
+    }
+    if std::env::args().any(|a| a == "--confirm") {
+        confirm_dense::run(&mut gpu);
+        return confirm::run(&mut gpu);
+    }
     if std::env::args().any(|a| a == "--tune") {
         return tune::run(&mut gpu);
     }

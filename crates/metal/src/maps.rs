@@ -72,9 +72,27 @@ impl MetalContext {
     /// The fixed scan makes no constant-time guarantee. Set `public` only for
     /// public inputs to allow input-indexed table reads. An incomplete element
     /// returns [`Error::Shape`]. Empty input needs no dispatch. Otherwise this
-    /// caches one map and allocates two shared buffers and one returned vector,
-    /// each the size of the input.
+    /// caches one map and uses two shared buffers and one returned vector,
+    /// each the size of the input. Fixed scans of at least 2^18 degree-128
+    /// elements reuse both buffers and share columns over four outputs.
     pub fn convert(
+        &mut self,
+        direction: Direction,
+        input: &[u64],
+        public: bool,
+    ) -> Result<Vec<u64>, Error> {
+        if !public && direction.width() == 2 && input.len() >= 2 << 18 {
+            return self.scan_variant(direction, input, 17);
+        }
+        self.convert_fresh(direction, input, public)
+    }
+
+    /// Converts words with fresh input and output buffers and a cached map.
+    ///
+    /// This uses the general shader with the same format, input visibility
+    /// restrictions and error conditions as [`Self::convert`]. Neither shared
+    /// payload remains in the context pool after the call.
+    pub fn convert_fresh(
         &mut self,
         direction: Direction,
         input: &[u64],

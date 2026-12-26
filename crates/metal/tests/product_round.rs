@@ -140,3 +140,64 @@ fn partials_and_consuming_challenge_fold() {
         gpu.release(bound).unwrap();
     }
 }
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[test]
+#[ignore = "requires an Apple GPU"]
+fn grouped_reductions_preserve_pair_order_and_reuse_scratch() {
+    use kyet_metal::MetalContext;
+
+    let mut gpu = MetalContext::new().unwrap();
+    // Suffix counts range from a single live lane to many threadgroups
+    // per pair, including exact 4- and 8-SIMD tile boundaries on M1.
+    for n in [1, 6, 8, 9, 10, 11, 12, 13, 16] {
+        let input = fixtures(n);
+        let expected: Vec<_> = input.chunks_exact(2).map(expanded).collect();
+        let batch = gpu.pack(&input).unwrap();
+        for groups in [1, 4, 8] {
+            gpu.clear();
+            let message = gpu.product_messages_grouped(&batch, groups).unwrap();
+            assert_eq!(message, expected, "n={n}, groups={groups}");
+            // At least one triple per pair, even for one nonzero lane.
+            let bytes = 24 * expected.len();
+            let scratch = gpu.retained_bytes();
+            assert!(scratch >= bytes && scratch.is_multiple_of(bytes));
+            // Even a single lane per SIMD group would handle eight suffixes.
+            assert!(scratch <= bytes * (1usize << (n - 1)).div_ceil(8 * groups));
+            let again = gpu.product_messages_grouped(&batch, groups).unwrap();
+            assert_eq!(again, expected);
+            assert_eq!(gpu.retained_bytes(), scratch);
+        }
+        assert_eq!(gpu.read(&batch).unwrap(), input);
+    }
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[test]
+#[ignore = "requires an Apple GPU"]
+fn grouped_reductions_validate_before_dispatch() {
+    use kyet_metal::MetalContext;
+
+    let mut gpu = MetalContext::new().unwrap();
+    let mut other = MetalContext::new().unwrap();
+    let ok = gpu.pack(&fixtures(4)).unwrap();
+    let odd = gpu.pack(&fixtures(4)[..3]).unwrap();
+    let constant = gpu.pack(&fixtures(0)).unwrap();
+    for groups in [0, 2, 3, 5, 6, 7, 9, usize::MAX] {
+        assert_eq!(gpu.product_messages_grouped(&ok, groups), Err(Error::Shape));
+    }
+    for groups in [1, 4, 8] {
+        for input in [&odd, &constant] {
+            assert_eq!(
+                gpu.product_messages_grouped(input, groups),
+                Err(Error::Shape)
+            );
+        }
+        assert_eq!(
+            other.product_messages_grouped(&ok, groups),
+            Err(Error::Context)
+        );
+    }
+    assert_eq!(gpu.gpu_seconds(), None);
+    assert_eq!(other.gpu_seconds(), None);
+}

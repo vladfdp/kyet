@@ -63,7 +63,7 @@ fn bit_sweep(gpu: &mut MetalContext, n: usize, b: usize) {
             bench(&id, fixed + p + p / 8 + extra, &expected, || {
                 let out = match variant {
                     Some(v) => gpu.evaluate_bits_variant(black_box(&words), &weights, v),
-                    None => gpu.evaluate_packed_prepared(black_box(&words), &weights),
+                    None => gpu.evaluate_packed_wide(black_box(&words), &weights),
                 }
                 .unwrap();
                 (out, gpu.gpu_seconds())

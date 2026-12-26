@@ -58,7 +58,11 @@ fn run_shape(gpu: &mut MetalContext, n: usize, b: usize) {
         bench(&id, peak, &expected, || {
             let out = match path {
                 "dense" => return (cpu(black_box(&tables), black_box(&point)), None),
-                "pack-call" => gpu.evaluate_packed(&pack(black_box(&tables)), &point),
+                "pack-call" => {
+                    let input = pack(black_box(&tables));
+                    let factor = gpu.prepare_factor(&point, 10).unwrap();
+                    gpu.evaluate_packed_wide(&input, &factor)
+                }
                 "packed-cpu" => {
                     return (
                         prepared
@@ -80,12 +84,15 @@ fn run_shape(gpu: &mut MetalContext, n: usize, b: usize) {
                     );
                 }
                 "packed" => {
-                    gpu.evaluate_packed_prepared(black_box(&packed), prepared.as_ref().unwrap())
+                    gpu.evaluate_packed_wide(black_box(&packed), prepared.as_ref().unwrap())
                 }
                 "sliced" => {
                     gpu.evaluate_sliced_prepared(black_box(&sliced), prepared.as_ref().unwrap())
                 }
-                "packed-fresh" => gpu.evaluate_packed(black_box(&packed), &point),
+                "packed-fresh" => {
+                    let factor = gpu.prepare_factor(&point, 10).unwrap();
+                    gpu.evaluate_packed_wide(black_box(&packed), &factor)
+                }
                 "sliced-fresh" => gpu.evaluate_sliced(black_box(&sliced), &point),
                 _ => unreachable!(),
             }

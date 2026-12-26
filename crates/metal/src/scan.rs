@@ -19,7 +19,7 @@ impl MetalContext {
     /// Measures the general fixed scan using the buffer policy of [`Self::scan128`].
     ///
     /// Input order, restrictions, errors and memory costs match [`Self::scan128`].
-    /// The kernel is the same one as [`Self::convert`] with public indexing off.
+    /// The kernel is the same one as [`Self::convert_fresh`] with public indexing off.
     pub fn scan128_control(
         &mut self,
         direction: Direction,

@@ -37,7 +37,7 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-A fold on singletons returns `Ok(None)`. An empty evaluation point embeds each singleton as a constant. Otherwise the point must have exactly one coordinate per variable. Full evaluation binds the coordinates in order, keeps intermediate tables in Metal buffers and returns one scalar per table in input order.
+A fold on singletons returns `Ok(None)`. An empty evaluation point embeds each singleton as a constant. Otherwise the point must have exactly one coordinate per variable. Full evaluation returns one scalar per table in input order. For repeated calls starting from Rust tables, use `gpu.evaluate_tables(&tables, &point)`. It packs once per call and returns the input buffer to the pool. Reuse an explicit packed batch when the tables stay fixed.
 
 ## Storage and ownership
 
@@ -51,12 +51,13 @@ For `B` tables of length `N`, let `S = 8BN` bytes. Each mixed fold replaces two 
 | --- | --- | ---: |
 | `fold_ext` | Preserve input, separate output | 2S |
 | `fold_ext_owned` | Replace each pair in its own slot | S |
-| `evaluate_ext` | Preserve input, alternate two dense outputs | ≤ 2.5S |
+| `evaluate_ext` or `evaluate_tables` on 1–4 tables of 16 variables, 32-lane pipeline | One GPU dot-product pass and a CPU finish | S + 8 KiB + 2 KiB per table |
+| Other `evaluate_ext` or `evaluate_tables` calls | Preserve input, alternate two dense outputs | ≤ 2.5S |
 | `evaluate_ext_owned` | Replace first pairs, then alternate with half-size scratch | ≤ 1.5S |
 | `trial_owned` with `Layout::Separate` | Write a separate first output, then alternate with input | ≤ 2S |
 | `trial_owned` with `Layout::Strided` | Keep only the left slot of each pair, doubling the stride | S |
 
-Add any retained Rust source (`S`), materialized fold (`S`), returned scalars (`16B`), points, prepared maps and unused cached allocations. A borrowed fold can therefore reach `4S` before metadata and allocator overhead. The strided layout saves storage but leaves gaps between useful reads.
+The one-pass path also uses 2 KiB of CPU weights. Add any retained Rust source (`S`), materialized fold (`S`), returned scalars (`16B`), points, prepared maps and unused cached allocations. A borrowed fold can therefore reach `4S` before metadata and allocator overhead. The strided layout saves storage but leaves gaps between useful reads.
 
 Use `release` to return a batch to the pool. The context retains up to four buffers, matched by exact byte size and storage mode. `retained_bytes()` counts those buffers and the cached conversion map. `clear()` drops them while preserving live batches, separately owned prepared challenges and compiled pipelines.
 
@@ -69,7 +70,7 @@ The matrix example and integration tests use the experimental controls below. Or
 - `prepare` and `fold_prepared_public` compare masked shifts using 32-bit or 64-bit limbs, spaced-bit Karatsuba, a fixed scan, SIMD shuffles and four-bit windows. A window has 1, 2, 4, 8 or 16 positional rows of 256 bytes each. A prepared map belongs to its context and can be reused for the same challenge. Query `limits` before choosing SIMD widths per group. Use 1, 2 or 4 outputs per thread and one repetition for an ordinary fold. Higher repetitions form a dependency chain for measurement. Keep window lookups and the SIMD shuffle experiment restricted to public data.
 - `trial` and `trial_owned` take an [`Evaluation`](src/evaluate.rs) configuration. A CPU finish gathers one residual table at a time, adding `16 · 2^remaining` bytes. Borrowed GPU-only trials can compare shared and private scratch with a separate shared result. Fusion requires known coordinates and borrowed storage. Early fusion binds the first two variables together. A tail of up to nine variables reduces one table per threadgroup, subject to pipeline limits. The regions must be disjoint. `stages` consumes a shared batch and reads each intermediate back separately for testing.
 - `equality` returns the Boolean weights in table order. Each parent `w` produces `w + wr` and `wr` using one product, as in the CPU control `one_product`. For a nonempty point of length `n`, both the shared table and returned vector occupy `16 · 2^n` bytes.
-- `convert` maps `Binary64 ↔ Tower64` or `Quadratic128 ↔ Binary128` using [`Direction`](src/conversions.rs). Pass `false` for fixed scans. Pass `true` only for public input words. `prepare_conversion` caches one direction and access mode. Fixed maps occupy 512 bytes or 2 KiB, and public byte tables occupy 16 KiB or 64 KiB. Conversion uses separate shared input and output buffers plus a returned vector.
+- `convert` maps `Binary64 ↔ Tower64` or `Quadratic128 ↔ Binary128` using [`Direction`](src/conversions.rs). Pass `false` for fixed scans. Pass `true` only for public input words. `prepare_conversion` caches one direction and access mode. Fixed maps occupy 512 bytes or 2 KiB, and public byte tables occupy 16 KiB or 64 KiB. Conversion uses separate shared input and output buffers plus a returned vector. For at least 262,144 degree-128 elements the fixed scan reuses both buffers and applies eight columns per step to four outputs. Use `convert_fresh` for fresh allocations.
 
 ## Limits and checks
 
@@ -85,11 +86,11 @@ Compare CPU and GPU calls on identical inputs. Separate cold context and pipelin
 
 ## Alternative algorithms
 
-The following operations are explicit experiments. They preserve the CPU field definitions and do not route existing calls automatically.
+The following operations preserve the CPU field definitions. Only explicit calls to this crate use Metal. For the original ordered evaluation use `trial` with `Evaluation::default()`.
 
 - `evaluate_factor` splits a point into low and high equality weights. It takes one GPU dot-product pass and finishes the smaller high vector on the CPU. Use `prepare_factor` and `evaluate_factor_prepared` to amortize the two small weight tables across batches at a fixed point.
 - `evaluate_tiles` binds one to six coordinates with in-register shuffles and finishes the shared residual buffer in place on CPU. The control uses the original multiplication masks. Both require 32-lane SIMD groups.
-- `evaluate_packed` reads ordinary Boolean tables packed low bit first in 32-bit words. `evaluate_sliced` instead reads panels of 32 tables with one bit from each table in every word. Both borrow their inputs. They require 10 to 26 variables. Their prepared variants use a split of ten. A general Binary64 input cannot use this shortcut.
+- `evaluate_packed` reads ordinary Boolean tables packed low bit first in 32-bit words. `evaluate_sliced` instead reads panels of 32 tables with one bit from each table in every word. Both borrow their inputs. They require 10 to 26 variables. Their prepared variants use a split of ten. Packed batches of at least 2 MiB share weights across 16 rows per SIMD group. Smaller batches use a whole group per row. A general Binary64 input cannot use this shortcut.
 - `scan128` specializes the fixed-access degree-128 conversion to a constant-address map and recycles both shared buffers. `scan128_control` retains the general shader with the same allocation policy.
 - `product_messages` computes the degree-two coefficients for the first sumcheck round over each consecutive pair of Binary64 tables. Receive the challenge **after** producing those messages. The preserved GPU batch can then be folded at that challenge. The transcript and later rounds belong to the caller.
 - `additive::AdditivePlan` evaluates coefficients in the normalized subspace basis on the span of the low polynomial-basis bits. Use `transform` for the CPU path, or `prepare_additive` and `additive_fft` for repeated GPU calls. Zero-pad in this basis to evaluate a lower-degree polynomial over a larger subspace. Monomial coefficients require a separate basis conversion.

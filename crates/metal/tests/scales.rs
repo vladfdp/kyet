@@ -57,3 +57,24 @@ fn validates_shape_and_variant_before_dispatch() {
     assert_eq!(gpu.retained_bytes(), 0);
     assert_eq!(gpu.gpu_seconds(), None);
 }
+#[test]
+#[ignore = "requires an Apple GPU"]
+fn large_fixed_default_reuses_storage_and_keeps_public_mode_separate() {
+    let mut gpu = MetalContext::new().unwrap();
+    let count = (1 << 18) + 1;
+    let input: Vec<u64> = (0..2 * count)
+        .map(|i| (i as u64).wrapping_mul(0x9e3779b97f4a7c15))
+        .collect();
+    let mut expected = vec![0; input.len()];
+    for d in [QuadraticToBinary, BinaryToQuadratic] {
+        d.cpu(&input, &mut expected, false);
+        for public in [false, true, false] {
+            assert_eq!(gpu.convert(d, &input, public).unwrap(), expected);
+            assert_eq!(
+                gpu.retained_bytes(),
+                32 * count + if public { 65536 } else { 2048 }
+            );
+        }
+        assert_eq!(gpu.convert(d, &input[1..], false), Err(Error::Shape));
+    }
+}

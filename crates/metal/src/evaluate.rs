@@ -49,15 +49,62 @@ impl MetalContext {
     /// Evaluates each table at the shared point, preserving the batch.
     ///
     /// The point must match the variable count. An empty point embeds
-    /// singletons. For input payload S, dense scratch uses at most 1.5S
-    /// in addition to the batch and the returned scalar vector. Failure to
-    /// reserve the result returns [`Error::Allocation`].
+    /// singletons. A batch of up to four 16-variable tables on a 32-lane
+    /// pipeline uses one fixed-access dispatch with nine low variables.
+    /// The CPU builds the two factors and finishes 128 partials per table.
+    /// This uses 8 KiB plus 2 KiB per table of reusable shared storage and
+    /// 2 KiB of temporary host weights. Other shapes use ordered GPU folds
+    /// with at most 1.5 times the packed input size in additional scratch.
+    ///
+    /// The result allocates one scalar per table. Invalid context and point
+    /// length return [`Error::Context`] and [`Error::Shape`] respectively.
+    /// Allocation, pipeline and execution errors propagate without retry.
     pub fn evaluate_ext(
         &mut self,
         batch: &MetalBatch<Binary64>,
         point: &[Quadratic128],
     ) -> Result<Vec<Quadratic128>, Error> {
+        if batch.len == 1 << 16 && batch.count <= 4 {
+            self.validate(batch)?;
+            if point.len() != 16 {
+                return Err(Error::Shape);
+            }
+            let (width, limit) = self.geometry("dot_split")?;
+            if width == 32 && width <= limit {
+                const K: usize = 9;
+                let low = self.take(16 << K, false)?;
+                let factor = self.fill_factor(point, K, low)?;
+                let result = self.evaluate_dot(batch, &factor, crate::DotKernel::Split);
+                self.recycle(factor.low);
+                return result;
+            }
+        }
         self.trial(batch, point, Evaluation::default())
+    }
+
+    /// Evaluates ordinary Rust tables at a shared point and recycles the input copy.
+    ///
+    /// Requires a nonempty slice of equally sized tables with one point
+    /// coordinate per variable. This borrows the originals and uses one
+    /// shared copy at eight bytes per entry plus the scratch and returned
+    /// vector of [`Self::evaluate_ext`]. The copy returns to the context pool
+    /// even if evaluation fails. Call [`Self::clear`] to release cached buffers.
+    /// Shape, size, allocation and device errors propagate to the caller.
+    pub fn evaluate_tables(
+        &mut self,
+        tables: &[Table<Binary64>],
+        point: &[Quadratic128],
+    ) -> Result<Vec<Quadratic128>, Error> {
+        if tables
+            .first()
+            .is_none_or(|t| t.evaluations().len().ilog2() as usize != point.len())
+        {
+            return Err(Error::Shape);
+        }
+        let batch = self.pack(tables)?;
+        let result = self.evaluate_ext(&batch, point);
+        self.recycle(batch.buffer);
+        result
     }
 
     /// Consumes the batch and returns one value per table in input order.

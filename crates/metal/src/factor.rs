@@ -49,7 +49,7 @@ impl Factor {
 // Build the one-product equality expansion directly in its final storage.
 // In characteristic two, the zero child of w is w + wr and the one child
 // is wr. Each new bit is more significant than all previously bound bits.
-fn expand(point: &[Quadratic128], out: &mut [[u64; 2]]) {
+pub(crate) fn expand(point: &[Quadratic128], out: &mut [[u64; 2]]) {
     out[0] = coordinates(Quadratic128::ONE);
     for (bit, &r) in point.iter().enumerate() {
         let size = 1 << bit;
@@ -75,9 +75,21 @@ impl MetalContext {
         if k > point.len() || point.len() > 31 || k > 20 || point.len() - k > 20 {
             return Err(Error::Shape);
         }
+        let low = self.alloc(16 << k, false)?;
+        self.fill_factor(point, k, low)
+    }
+
+    // The caller supplies exactly one column per low weight. Short-lived
+    // factors can use pooled storage without changing the prepared API.
+    pub(crate) fn fill_factor(
+        &self,
+        point: &[Quadratic128],
+        k: usize,
+        mut low: Buffer,
+    ) -> Result<Factor, Error> {
         let columns = 1usize << k;
         let rows = 1usize << (point.len() - k);
-        let mut low = self.alloc(16 * columns, false)?;
+        debug_assert_eq!(low.bytes(), 16 * columns);
         let mut high = host_vector(rows)?;
         high.resize(rows, [0; 2]);
         expand(&point[..k], low.words_mut().as_chunks_mut::<2>().0);

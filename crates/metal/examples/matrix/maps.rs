@@ -104,7 +104,10 @@ fn conversion(gpu: &mut MetalContext, label: &str, direction: Direction, public:
                     },
                     |_| {
                         let mut ctx = context.borrow_mut();
-                        assert_eq!(ctx.convert(direction, &input, public).unwrap(), expected);
+                        assert_eq!(
+                            ctx.convert_fresh(direction, &input, public).unwrap(),
+                            expected
+                        );
                     },
                 );
             }
@@ -119,7 +122,9 @@ fn conversion(gpu: &mut MetalContext, label: &str, direction: Direction, public:
                         if variant == "fresh" {
                             gpu.clear();
                         }
-                        let out = gpu.convert(direction, black_box(&input), public).unwrap();
+                        let out = gpu
+                            .convert_fresh(direction, black_box(&input), public)
+                            .unwrap();
                         (out, gpu.gpu_seconds())
                     },
                     |out| assert_eq!(*out, expected),

@@ -1,5 +1,5 @@
 //! Separate evaluation, input packing, buffer recycling and command costs.
-//! Build this same example against both revisions. No optional library API is used.
+//! Hold the original ordered schedule fixed as the ordinary evaluator evolves.
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 #[allow(dead_code)]
 #[path = "../../../benches/common/mod.rs"]
@@ -87,7 +87,9 @@ fn main() {
                         } else {
                             &point
                         };
-                        let value = gpu.evaluate_ext(black_box(input), black_box(p)).unwrap();
+                        let value = gpu
+                            .trial(black_box(input), black_box(p), Default::default())
+                            .unwrap();
                         eval = middle.elapsed().as_nanos();
                         if let Some(b) = batch {
                             if arm.ends_with("release") {

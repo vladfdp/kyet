@@ -56,7 +56,9 @@ pub(super) fn run(gpu: &mut MetalContext) {
                     &id,
                     peak,
                     || {
-                        let out = gpu.convert(direction, black_box(&input), public).unwrap();
+                        let out = gpu
+                            .convert_fresh(direction, black_box(&input), public)
+                            .unwrap();
                         (out, gpu.gpu_seconds())
                     },
                     check,

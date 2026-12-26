@@ -215,3 +215,46 @@ fn retained_storage_matches_live_schedule_after_a_single_call() {
         }
     }
 }
+#[test]
+#[ignore = "requires an Apple GPU"]
+fn one_pass_and_rust_table_reuse_preserve_validation_and_results() {
+    let mut gpu = MetalContext::new().unwrap();
+    let mut other = MetalContext::new().unwrap();
+    assert_eq!(gpu.evaluate_tables(&[], &[]), Err(Error::Shape));
+    for (b, n) in [
+        (1, 0),
+        (1, 16),
+        (2, 16),
+        (3, 16),
+        (4, 16),
+        (5, 16),
+        (2, 15),
+        (2, 17),
+    ] {
+        let (tables, mut point) = fixture(b, n);
+        gpu.clear();
+        let packed = gpu.pack(&tables).unwrap();
+        assert_eq!(other.evaluate_ext(&packed, &point), Err(Error::Context));
+        let bad = vec![Quadratic128::ZERO; n + 1];
+        assert_eq!(gpu.evaluate_ext(&packed, &bad), Err(Error::Shape));
+        assert_eq!(gpu.evaluate_tables(&tables, &bad), Err(Error::Shape));
+        for _ in 0..2 {
+            assert_eq!(
+                gpu.evaluate_ext(&packed, &point).unwrap(),
+                evaluate(&tables, &point)
+            );
+            assert_eq!(gpu.read(&packed).unwrap(), tables);
+            point.reverse();
+        }
+        gpu.release(packed).unwrap();
+        let retained = gpu.retained_bytes();
+        if n == 16 && b <= 4 {
+            assert_eq!(retained, (8 * b << n) + 8192 + 2048 * b);
+        }
+        assert_eq!(
+            gpu.evaluate_tables(&tables, &point).unwrap(),
+            evaluate(&tables, &point)
+        );
+        assert_eq!(gpu.retained_bytes(), retained);
+    }
+}

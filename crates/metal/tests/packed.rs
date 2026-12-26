@@ -2,7 +2,7 @@
 #![cfg(all(target_os = "macos", target_arch = "aarch64"))]
 
 use kyet_field::{Binary64, Field, Quadratic128};
-use kyet_metal::{Error, MetalContext};
+use kyet_metal::{Error, MetalContext, evaluate_packed_cpu};
 use kyet_polynomial::{MultilinearEvaluationPolynomial as Table, MultilinearPoly};
 
 fn dense(words: &[u32], point: &[Quadratic128]) -> Vec<Quadratic128> {
@@ -51,6 +51,7 @@ fn packed_paths_match_dense_cpu_for_full_and_partial_rows_of_tables() {
         gpu.clear();
         let factor = gpu.prepare_factor(&point, 10).unwrap();
         assert_eq!(factor.evaluate_packed_cpu(&words).unwrap(), expected);
+        assert_eq!(factor.evaluate_panels_cpu(&words).unwrap(), expected);
         assert_eq!(gpu.evaluate_packed(&words, &point).unwrap(), expected);
         let prepared = gpu.evaluate_packed_prepared(&words, &factor).unwrap();
         assert_eq!(prepared, expected);
@@ -117,6 +118,7 @@ fn packed_shapes_and_identity_are_checked_before_launch() {
             Err(Error::Shape)
         );
         assert_eq!(prepared.evaluate_packed_cpu(&words), Err(Error::Shape));
+        assert_eq!(prepared.evaluate_panels_cpu(&words), Err(Error::Shape));
     }
     for n in [0, 9, 27] {
         assert_eq!(
@@ -136,4 +138,27 @@ fn packed_shapes_and_identity_are_checked_before_launch() {
     );
     assert_eq!(gpu.gpu_seconds(), None);
     assert_eq!(other.gpu_seconds(), None);
+}
+#[test]
+fn fresh_packed_cpu_matches_independent_dense_evaluation() {
+    for n in [10usize, 11, 12, 16] {
+        let words: Vec<u32> = (0..3 << (n - 5))
+            .map(|i| (i as u32).wrapping_mul(0x9e3779b9))
+            .collect();
+        let point: Vec<_> = (0..n)
+            .map(|i| Quadratic128::new(Binary64::from_bits(13 + i as u64).unwrap(), Binary64::ONE))
+            .collect();
+        let expected = dense(&words, &point);
+        for panels in [false, true] {
+            assert_eq!(
+                evaluate_packed_cpu(&words, &point, panels).unwrap(),
+                expected
+            );
+            assert_eq!(
+                evaluate_packed_cpu(&words[1..], &point, panels),
+                Err(Error::Shape)
+            );
+            assert_eq!(evaluate_packed_cpu(&words, &[], panels), Err(Error::Shape));
+        }
+    }
 }

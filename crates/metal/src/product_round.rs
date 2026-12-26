@@ -70,18 +70,46 @@ impl crate::MetalContext {
         &mut self,
         batch: &crate::MetalBatch<Binary64>,
     ) -> Result<Vec<[Binary64; 3]>, Error> {
+        self.product_messages_grouped(batch, 1)
+    }
+
+    /// Returns [`Self::product_messages`] with a selectable partial reduction.
+    ///
+    /// Choose 1 SIMD group for the original kernel, or 4 or 8 for a second
+    /// XOR reduction in threadgroup memory. With `g` SIMD groups of width
+    /// `w`, each pair uses 24 shared scratch bytes per `8 * w * g` suffixes
+    /// rounded up. The latter variants additionally use `24 * g` bytes of
+    /// threadgroup memory and one barrier per threadgroup. The CPU still
+    /// combines the remaining partials before returning the message.
+    ///
+    /// Batch order, ownership, host output and errors match
+    /// [`Self::product_messages`]. Returns [`Error::Shape`] for an unsupported
+    /// group count or [`Error::Limit`] for incompatible pipeline geometry.
+    pub fn product_messages_grouped(
+        &mut self,
+        batch: &crate::MetalBatch<Binary64>,
+        simd_groups: usize,
+    ) -> Result<Vec<[Binary64; 3]>, Error> {
         use crate::{batch::collect_host, dispatch::Job};
 
         self.validate(batch)?;
         let pairs = pair_count(batch.count, batch.len)?;
-        let (width, limit) = self.geometry("product_round")?;
-        if width == 0 || width > limit {
+        let name = match simd_groups {
+            1 => "product_round",
+            4 => "product_round4",
+            8 => "product_round8",
+            _ => return Err(Error::Shape),
+        };
+        let (width, limit) = self.geometry(name)?;
+        let group = width.checked_mul(simd_groups).ok_or(Error::Limit)?;
+        // The last SIMD reduction needs a distinct lane for each partial.
+        if width < simd_groups || group > limit {
             return Err(Error::Limit);
         }
         let suffixes = batch.len / 2;
-        let tiles = suffixes.div_ceil(width.checked_mul(8).ok_or(Error::Limit)?);
+        let tiles = suffixes.div_ceil(group.checked_mul(8).ok_or(Error::Limit)?);
         let groups = pairs.checked_mul(tiles).ok_or(Error::Limit)?;
-        let threads = groups.checked_mul(width).ok_or(Error::Limit)?;
+        let threads = groups.checked_mul(group).ok_or(Error::Limit)?;
         // The shader uses uint indices for both the strided loop and output.
         // Batch construction already bounds the input word count by u32::MAX.
         if threads > u32::MAX as usize - suffixes || groups > u32::MAX as usize / 3 {
@@ -89,11 +117,11 @@ impl crate::MetalContext {
         }
         let partials = self.take(groups * 24, false)?;
         self.submit(&[Job {
-            name: "product_round",
+            name,
             buffers: [Some(&batch.buffer), Some(&partials), None],
             params: &[suffixes as u64 | (tiles as u64) << 32],
             threads,
-            group: width,
+            group,
         }])?;
         let messages = collect_host(partials.words().chunks_exact(tiles * 3).map(|row| {
             let mut sum = [0u64; 3];
