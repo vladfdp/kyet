@@ -151,3 +151,12 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC10.B09 | degree zero dispatch control | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [tests and sc10b-default](011-sc10b.md) |
 | SC10.B10 | degree 8/9 dispatch boundary | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [selection unit tests](011-sc10b.md) |
 | SC10.B11 | unreachable nonlinear square fallback | Coordinator | SC10A | Circuit + Tables + Oracle | verified | 1f38729 | [selection unit tests](011-sc10b.md) |
+| SC09B.01 | reference adjacent | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-ref](012-sc09b.md) |
+| SC09B.02 | reference pressure | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-ref](012-sc09b.md) |
+| SC09B.03 | reference total | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-ref](012-sc09b.md) |
+| SC09B.04 | fused adjacent | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-fused](012-sc09b.md) |
+| SC09B.05 | fused pressure | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-fused](012-sc09b.md) |
+| SC09B.06 | fused total | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-fused](012-sc09b.md) |
+| SC09B.07 | default adjacent | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-default](012-sc09b.md) |
+| SC09B.08 | default pressure | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-default](012-sc09b.md) |
+| SC09B.09 | default total | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-default](012-sc09b.md) |

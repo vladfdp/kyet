@@ -46,3 +46,7 @@ Prefer direct products when a correct sum is available. The seven-product cubic 
 ## 2026-12-26 · SC10B
 
 Select direct roots, native arithmetic on eligible first messages and equal-operand squares. Both public constructors improved 53 of 55 whole proofs in both orders. At 16 variables the product fell from 2.585 to 1.371 ms without a hint and 1.296 ms with one. Degree-zero totals sometimes regressed. [Evidence and alternatives](011-sc10b.md).
+
+## 2026-12-26 · SC09B
+
+Keep the separate fold. Fusion slowed every bind-plus-delivery trial on mixed10 in both memory conditions, and seven of eight whole proofs. An allocation difference between conditions prompted a second controlled experiment. [Evidence and alternatives](012-sc09b.md).
