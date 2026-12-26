@@ -1,0 +1,11 @@
+# Sumcheck review history
+
+**Branch only. Exclude all of `reports/sumcheck/` before landing.** Preserve this evidence at its last report-bearing commit. A squash alone would include it.
+
+[Experiment tracker](experiments.md) · [Decision log](decisions.md)
+
+| Step | Implementation | Evidence | State |
+| --- | --- | --- | --- |
+| SC01 | `364db7046e6f07c8d440697b06c6da3c72c54956` | [Interactive reference](001-reference.md) | Workspace checks passed |
+
+Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. SC02–10 remain open.

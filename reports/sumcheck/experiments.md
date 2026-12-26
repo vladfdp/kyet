@@ -1,0 +1,117 @@
+# Experiment tracker
+
+Each row names a separate check or comparison. The run tables linked by each report expand workload, stage, variant and size into individual observations. Representative sizes are 8, 12 and 16 variables, with 18 added for mixed10. Tail, validation and algebra tests use the stated smaller cases. A dash means no timing is applicable or the prerequisite is pending.
+
+| Case | Work | Owner | Needs | Reviewer | Status | Implementation | Checks, run and evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SC01.01 | IDs and topology | Circuit | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.02 | checked degree and live resource limits | Circuit | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.03 | indexed weights, repetition and empty cases | Circuit | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.04 | F2 embeddings and 00/01/10/11 | Tables | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.05 | Binary64 fold | Tables | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.06 | Quadratic128 fold | Tables | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.07 | single switch even at zero or one | Tables | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.08 | in-place capacity | Tables | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.09 | interactive transitions | Coordinator | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.10 | zero variables | Coordinator | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.11 | constant-only rounds | Coordinator | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.12 | two-table product | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.13 | shared heterogeneous graph | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.14 | direct equality enumeration at d+1 points | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.15 | remaining claims and terminal inputs | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.16 | Tower2 square cancellation | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.17 | genuine cubic | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.18 | shared reduction vector | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.19 | bad shapes and IDs | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.20 | incorrect endpoints | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.21 | excess degree with correct endpoints | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.22 | constant shift | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.23 | false terminal values | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.24 | deterministic example | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC02.01 | linear | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.02 | product | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.03 | square | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.04 | shared_square | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.05 | cubic | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.06 | factored | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.07 | shared | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.08 | expanded | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.09 | unused | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.10 | degree8 | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.11 | flat | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.12 | mixed | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.13 | mixed10 | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.14 | permuted | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.15 | constant | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.16 | legacy product round | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.17 | initial claim | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.18 | first message | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.19 | first bind | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.20 | later rounds | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.21 | terminal check | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.22 | supplied claim proof | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.23 | end-to-end proof | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.24 | conversion | Coordinator | SC01 | Oracle | pending | — | — |
+| SC02.25 | fixed alpha scaling | Coordinator | SC01 | Oracle | pending | — | — |
+| SC03.01 | reachable gate order | Circuit | SC02 | Tables | pending | — | — |
+| SC03.02 | unreachable gates | Circuit | SC02 | Tables | pending | — | — |
+| SC03.03 | shared consumers | Circuit | SC02 | Tables | pending | — | — |
+| SC03.04 | last-use slot reuse | Circuit | SC02 | Tables | pending | — | — |
+| SC03.05 | allocation and peak bytes | Circuit | SC02 | Tables | pending | — | — |
+| SC03.06 | backwards coefficient pruning | Circuit | SC02 | Tables | pending | — | — |
+| SC03.07 | pruning union at shared nodes | Circuit | SC02 | Tables | pending | — | — |
+| SC04.01 | quadratic full | Oracle | SC02 | Coordinator | pending | — | — |
+| SC04.02 | three products supplied | Oracle | SC02 | Coordinator | pending | — | — |
+| SC04.03 | three products end-to-end | Oracle | SC02 | Coordinator | pending | — | — |
+| SC04.04 | two plus supplied claim | Oracle | SC02 | Coordinator | pending | — | — |
+| SC04.05 | two plus computed claim | Oracle | SC02 | Coordinator | pending | — | — |
+| SC04.06 | internal product fallback | Oracle | SC02 | Coordinator | pending | — | — |
+| SC05.01 | cubic full | Oracle | SC04 | Coordinator | pending | — | — |
+| SC05.02 | seven products supplied | Oracle | SC04 | Coordinator | pending | — | — |
+| SC05.03 | seven products end-to-end | Oracle | SC04 | Coordinator | pending | — | — |
+| SC05.04 | fixed alpha supplied | Oracle | SC04 | Coordinator | pending | — | — |
+| SC05.05 | fixed alpha end-to-end | Oracle | SC04 | Coordinator | pending | — | — |
+| SC05.06 | fixed scaling | Oracle | SC04 | Coordinator | pending | — | — |
+| SC05.07 | higher degree convolution | Oracle | SC04 | Coordinator | pending | — | — |
+| SC05.08 | higher degree interpolation | Oracle | SC04 | Coordinator | pending | — | — |
+| SC05.09 | out-of-range fallback | Oracle | SC04 | Coordinator | pending | — | — |
+| SC06.01 | root square | Circuit | SC03 | Tables | pending | — | — |
+| SC06.02 | shared internal square | Circuit | SC03 | Tables | pending | — | — |
+| SC06.03 | repeated factors | Circuit | SC03 | Tables | pending | — | — |
+| SC06.04 | cancellation | Circuit | SC03 | Tables | pending | — | — |
+| SC06.05 | off-cube coefficients | Circuit | SC03 | Tables | pending | — | — |
+| SC07.01 | normalized full | Coordinator | SC02 | Oracle | pending | — | — |
+| SC07.02 | fixed full element count | Coordinator | SC02 | Oracle | pending | — | — |
+| SC07.03 | compressed | Coordinator | SC02 | Oracle | pending | — | — |
+| SC07.04 | degree zero | Coordinator | SC02 | Oracle | pending | — | — |
+| SC07.05 | degree one | Coordinator | SC02 | Oracle | pending | — | — |
+| SC07.06 | zero padding | Coordinator | SC02 | Oracle | pending | — | — |
+| SC07.07 | cancellation | Coordinator | SC02 | Oracle | pending | — | — |
+| SC07.08 | bad widths | Coordinator | SC02 | Oracle | pending | — | — |
+| SC07.09 | wrong claim | Coordinator | SC02 | Oracle | pending | — | — |
+| SC07.10 | terminal tampering | Coordinator | SC02 | Oracle | pending | — | — |
+| SC08.01 | widened pairs | Tables | SC02 | Circuit | pending | — | — |
+| SC08.02 | bit selection | Tables | SC02 | Circuit | pending | — | — |
+| SC08.03 | base product | Tables | SC02 | Circuit | pending | — | — |
+| SC08.04 | mixed multiplication | Tables | SC02 | Circuit | pending | — | — |
+| SC08.05 | extension constant | Tables | SC02 | Circuit | pending | — | — |
+| SC08.06 | permutation | Tables | SC02 | Circuit | pending | — | — |
+| SC08.07 | conversion | Tables | SC02 | Circuit | pending | — | — |
+| SC08.08 | one switch | Tables | SC02 | Circuit | pending | — | — |
+| SC08.09 | ten-column scale | Tables | SC02 | Circuit | pending | — | — |
+| SC09.01 | separate scans | Tables | SC02 | Circuit | pending | — | — |
+| SC09.02 | fused first | Tables | SC02 | Circuit | pending | — | — |
+| SC09.03 | fused later | Tables | SC02 | Circuit | pending | — | — |
+| SC09.04 | length four | Tables | SC02 | Circuit | pending | — | — |
+| SC09.05 | terminal only | Tables | SC02 | Circuit | pending | — | — |
+| SC09.06 | pending cache | Tables | SC02 | Circuit | pending | — | — |
+| SC09.07 | memory traffic | Tables | SC02 | Circuit | pending | — | — |
+| SC10.01 | native plus fusion | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.02 | reuse plus shared squares | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.03 | quadratic plus compression | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.04 | cubic plus compression | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.05 | fallbacks | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.06 | automatic selection | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.07 | default versus full reference | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.08 | regressions | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.09 | independent audit | Coordinator | SC03–09 | Peers | pending | — | — |
