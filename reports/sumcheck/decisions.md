@@ -80,3 +80,7 @@ Use the weighted API for reducing four round sequences to one. Keep serial proof
 ## 2026-12-26 · SC15
 
 Keep threading opt-in. Larger mixed proofs benefited from parallel preparation. Whole-proof speed depends on circuit and input size. The ordinary no_std build stays serial. [Evidence and alternatives](018-sc15.md).
+
+## 2026-12-26 · SC14
+
+Prefer direct typed slices for the supported quadratic and cubic workloads on this M1. Paired lanes with first-message preparation are the main candidate for interleaved confirmation. Retain the scalar and deferred variants and the portable general prover. [Evidence and alternatives](019-sc14.md).

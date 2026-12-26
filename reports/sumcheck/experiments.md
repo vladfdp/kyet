@@ -193,3 +193,16 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC15.09 | prepared2 | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-prepared2](018-sc15.md) |
 | SC15.10 | prepared4 | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-prepared4](018-sc15.md) |
 | SC15.11 | prepared8 | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-prepared8](018-sc15.md) |
+| SC14.01 | reference | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-ref](019-sc14.md) |
+| SC14.02 | default | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-default](019-sc14.md) |
+| SC14.03 | with_claim | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-with_claim](019-sc14.md) |
+| SC14.04 | prepared | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-prepared](019-sc14.md) |
+| SC14.05 | scalar | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-scalar](019-sc14.md) |
+| SC14.06 | deferred | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-deferred](019-sc14.md) |
+| SC14.07 | simd | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-simd](019-sc14.md) |
+| SC14.08 | scalar_hint | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-scalar_hint](019-sc14.md) |
+| SC14.09 | deferred_hint | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-deferred_hint](019-sc14.md) |
+| SC14.10 | simd_hint | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-simd_hint](019-sc14.md) |
+| SC14.11 | scalar_prepare | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-scalar_prepare](019-sc14.md) |
+| SC14.12 | deferred_prepare | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-deferred_prepare](019-sc14.md) |
+| SC14.13 | simd_prepare | Products | SC10B | Storage + Coordinator | verified | 4f7e45e | [checks and sc14-simd_prepare](019-sc14.md) |
