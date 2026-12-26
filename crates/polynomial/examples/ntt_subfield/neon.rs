@@ -154,7 +154,9 @@ impl Maps {
             table.map(|r| unsafe { Map(vld1q_u8(r[0].as_ptr()), vld1q_u8(r[1].as_ptr())) }),
         );
         let trio = low
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .enumerate()
             .map(|(i, x)| [low[i], x[0], x[1]].map(|v| row[v as usize]))
             .collect();
