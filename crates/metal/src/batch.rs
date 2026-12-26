@@ -47,6 +47,27 @@ impl Coordinate for Quadratic128 {
     }
 }
 
+/// Reserves host storage for a shape-dependent result before filling it.
+pub(crate) fn host_vector<T>(count: usize) -> Result<Vec<T>, Error> {
+    let mut result = Vec::new();
+    result
+        .try_reserve_exact(count)
+        .map_err(|_| Error::Allocation)?;
+    Ok(result)
+}
+
+/// Collects a known number of decoded elements without infallible growth.
+pub(crate) fn collect_host<T>(values: impl ExactSizeIterator<Item = T>) -> Result<Vec<T>, Error> {
+    let mut result = host_vector(values.len())?;
+    result.extend(values);
+    Ok(result)
+}
+
+#[test]
+fn rejects_unrepresentable_host_payload() {
+    assert_eq!(host_vector::<u64>(usize::MAX), Err(Error::Allocation));
+}
+
 impl MetalContext {
     pub(crate) fn batch<F>(&self, buffer: Buffer, count: usize, len: usize) -> MetalBatch<F> {
         MetalBatch {
@@ -104,17 +125,16 @@ impl MetalContext {
     }
 
     /// Copies the completed batch into newly allocated Rust tables in input order.
+    /// Returns [`Error::Allocation`] if a host table or the result list cannot be reserved.
     pub fn read<F: Coordinate>(&self, batch: &MetalBatch<F>) -> Result<Vec<Table<F>>, Error> {
         self.validate(batch)?;
-        Ok(batch
-            .buffer
-            .words()
-            .chunks_exact(batch.len * F::WORDS)
-            .take(batch.count)
-            .map(|w| {
-                Table::from_evaluations(w.chunks_exact(F::WORDS).map(F::decode).collect()).unwrap()
-            })
-            .collect())
+        let mut result = host_vector(batch.count)?;
+        let words = batch.buffer.words();
+        for row in words.chunks_exact(batch.len * F::WORDS).take(batch.count) {
+            let entries = collect_host(row.chunks_exact(F::WORDS).map(F::decode))?;
+            result.push(Table::from_evaluations(entries).ok_or(Error::Shape)?);
+        }
+        Ok(result)
     }
 
     /// Returns an owned allocation to the context for reuse.

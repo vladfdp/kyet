@@ -129,7 +129,14 @@ def record(args):
         "revision": command_output("git", "rev-parse", "HEAD"),
         "status": command_output("git", "status", "--short"),
     }
-    cargo = ["cargo", "bench", "--locked", "--workspace", "--bench", "field", "--bench", "polynomial"]
+    targets = list(dict.fromkeys(args.bench or ["field", "polynomial"]))
+    if "metal" in targets and (
+        platform.system() != "Darwin" or platform.machine() not in ("arm64", "aarch64")
+    ):
+        raise ValueError("the metal benchmark requires native Apple Silicon macOS")
+    cargo = ["cargo", "bench", "--locked", "--workspace"]
+    for target in targets:
+        cargo.extend(["--bench", target])
     if features:
         cargo.extend(["--features", ",".join(features)])
     bench_filter = [] if args.filter is None else [args.filter]
@@ -172,6 +179,7 @@ def record(args):
             "name": args.run,
             "source": source,
             "filter": args.filter,
+            "targets": targets,
             "settings": settings,
             "samples": samples,
         }
@@ -186,6 +194,12 @@ def main():
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="directory for recorded runs")
     parser.add_argument("--run", required=True, help="new run name")
     parser.add_argument("--filter", help="Criterion regular expression on benchmark IDs")
+    parser.add_argument(
+        "--bench",
+        choices=["field", "polynomial", "metal"],
+        action="append",
+        help="select a benchmark target (repeatable, defaults to field and polynomial)",
+    )
     parser.add_argument("--features", default="", help="Cargo features for the benchmark build")
     parser.add_argument("--sample-size", type=int)
     parser.add_argument("--warm-up-time", type=float)

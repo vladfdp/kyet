@@ -2,6 +2,7 @@
 
 use crate::{
     Coordinate, Error, MetalBatch, MetalContext,
+    batch::{collect_host, host_vector},
     dispatch::{Buffer, Job},
     fold::coordinates,
     schedule::{self, Layout, Op, Pass},
@@ -49,7 +50,8 @@ impl MetalContext {
     ///
     /// The point must match the variable count. An empty point embeds
     /// singletons. For input payload S, dense scratch uses at most 1.5S
-    /// in addition to the batch and the returned scalar vector.
+    /// in addition to the batch and the returned scalar vector. Failure to
+    /// reserve the result returns [`Error::Allocation`].
     pub fn evaluate_ext(
         &mut self,
         batch: &MetalBatch<Binary64>,
@@ -127,7 +129,7 @@ impl MetalContext {
         config: Evaluation,
     ) -> Result<Vec<Vec<Quadratic128>>, Error> {
         self.validate(&batch)?;
-        let mut stages = Vec::new();
+        let mut stages = host_vector(batch.len.ilog2() as usize)?;
         let result = self.evaluate_batch(&batch, point, config, Some(&mut stages));
         self.recycle(batch.buffer);
         result.map(|_| stages)
@@ -160,10 +162,11 @@ impl MetalContext {
             if snapshots.is_some() {
                 return Ok(Vec::new());
             }
-            return Ok(batch.buffer.words()[..batch.count]
-                .iter()
-                .map(|&word| Quadratic128::embed(Binary64::from_bits(word).unwrap()))
-                .collect());
+            return collect_host(
+                batch.buffer.words()[..batch.count]
+                    .iter()
+                    .map(|&word| Quadratic128::embed(Binary64::from_bits(word).unwrap())),
+            );
         };
         // Buffers 1 and 2 alternate. Binding 3 here is an allocation index,
         // never a shader argument index. Both storage trials use this result.
@@ -226,7 +229,7 @@ impl MetalContext {
             if let Some(stages) = snapshots {
                 for (job, &pass) in jobs.iter().zip(&passes) {
                     self.submit(std::slice::from_ref(job))?;
-                    stages.push(live(buffer(pass.dst), pass).collect());
+                    stages.push(collect_host(live(buffer(pass.dst), pass))?);
                 }
                 return Ok(Vec::new());
             }
@@ -235,12 +238,12 @@ impl MetalContext {
             let last = *passes.last().unwrap();
             let mut values = live(buffer(last.dst), last);
             if config.remaining == 0 {
-                return Ok(values.collect());
+                return collect_host(values);
             }
-            let mut results = Vec::with_capacity(batch.count);
+            let mut results = host_vector(batch.count)?;
             let residual = &point[point.len() - config.remaining..];
             for _ in 0..batch.count {
-                let dense = values.by_ref().take(1 << config.remaining).collect();
+                let dense = collect_host(values.by_ref().take(1 << config.remaining))?;
                 let mut table = Table::from_evaluations(dense).ok_or(Error::Shape)?;
                 for &r in residual {
                     table.fold_in_place(r).ok_or(Error::Shape)?;
@@ -271,7 +274,7 @@ fn parameters(pass: Pass, point: &[Quadratic128]) -> [u64; 4] {
 
 // A strided pass retains every second live input. The table pitch stays
 // fixed, so the doubled stride also lands on the start of the next table.
-fn live(buffer: &Buffer, pass: Pass) -> impl Iterator<Item = Quadratic128> + '_ {
+fn live(buffer: &Buffer, pass: Pass) -> impl ExactSizeIterator<Item = Quadratic128> + '_ {
     let stride = if pass.op == Op::Strided {
         2 * pass.stride
     } else {

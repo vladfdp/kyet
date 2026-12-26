@@ -1,0 +1,42 @@
+# Metal Criterion benchmarks
+
+Use native Apple Silicon macOS with a working Metal device. Run from the workspace root with stable Rust and Python 3.10 or later. Run the listing and dry run before collecting measurements. Both check every output against the CPU implementation and fail on device errors.
+
+```sh
+cargo bench --locked --workspace --bench metal -- --list
+cargo bench --locked --workspace --bench metal -- --test
+python3 benches/record.py --run metal-warm --bench metal
+python3 benches/report.py --run metal-warm
+```
+
+Omit `--bench` to record the CPU targets alone without opening a Metal device. Repeat `--bench` to select multiple targets. Follow the [comparison guide](README.md#stable-comparisons-across-revisions) when changing revisions. In particular, keep the benchmark sources, manifests, flags, target selection and sampling settings fixed.
+
+Two consecutive tables of 65,536 `Binary64` elements each come from SplitMix64 seeded with 42. The next 32 words give 16 `Quadratic128` coordinates, constant word first. The fold uses the first coordinate and the evaluation uses the full shared point. With default Apple AArch64 `aes` and `neon` features the CPU uses PMULL. Check `rustc --print cfg` and any build flag overrides before labeling a result.
+
+| Case suffix | Inputs and timed work | Output |
+| --- | --- | --- |
+| `cpu` | Borrowed Rust tables, including output and scratch allocations | Rust tables or scalars |
+| `end_to_end` | Pack both Rust tables on each call, dispatch, wait and materialize results | Rust tables or scalars |
+| `resident` | Reuse a packed input, dispatch and wait | Resident folded batch or Rust scalars |
+
+Criterion includes result destruction. The context stays warm throughout. These are elapsed times, including synchronous host work. Device initialization, initial shader compilation, fixture generation and correctness checks occur before timing. Use the end-to-end case to compare against the CPU when callers need ordinary Rust tables.
+
+`metal/fold/b2-n16` reports throughput per output element (65,536 per pair of tables), and `metal/evaluate/b2-n16` per input element (131,072). The fixture alone occupies 1 MiB. A packed input and a folded batch occupy 1 MiB each, as does a separately materialized fold. Evaluation returns two 16-byte values. Account for retained context scratch separately when estimating peak storage.
+
+## Device interval and schedule matrix
+
+The release example runs all variants on the same fixtures, including kernel tuning, short chains, CPU completion, memory layouts and the two fusion regions. Run on an idle Apple Silicon Mac. Start each recording in a fresh process. To compare revisions, also hold the example sources fixed. Use a separate output directory for each revision.
+
+```sh
+cargo build --locked --release -p kyet-metal --example matrix
+target/release/examples/matrix --test
+target/release/examples/matrix > forward.tsv
+target/release/examples/matrix --reverse > reverse.tsv
+python3 benches/metal_summary.py forward.tsv reverse.tsv > summary.tsv
+```
+
+The test mode checks a representative subset without reporting times. Regular mode records process setup once, then one warm-up (sample 0) and five single calls per case. The reverse pass swaps CPU and GPU order and reverses the shape and candidate sweeps. The summary pools both directions, excludes warm-up and filters wall times outside the outer Tukey fences. A zero GPU interval means unavailable or CPU-only. Device intervals cover the submitted command, including all its GPU passes. They exclude host setup and completion work. The initial compilation may benefit from system caches. Result checks and destruction of returned Rust vectors occur outside each timed interval.
+
+Each shape starts a fresh SplitMix64 sequence at seed 42. The first point coordinate is the fold challenge. Products and maps have their own seed-42 streams. Fresh folds retire cached buffers and build their challenge maps. Rebuild holds buffers warm and prepares a fresh map. Reuse retains buffers and the prepared map. All three include ordinary Rust inputs and output. Resident trials omit those conversions. The owned fold uses the in-place Karatsuba shader. A dependency-chain sample feeds both coordinates into the next pair. The CPU finish gathers residual tables in order. Separate controls isolate packing and readback.
+
+The peak column models live table and map payloads inside the operation, including the Rust input fixture. Equality includes its input point. Add 16 bytes per coordinate for a shared evaluation point. Also budget for test oracles, allocator overhead, pipeline and command storage, and OS activity. The example caps S at 128 MiB so even five simultaneous payloads stay within 640 MiB before these extras. Larger shapes are reported as exclusions on standard error. The cap is a benchmark budget, independent of the library's per-buffer device check.

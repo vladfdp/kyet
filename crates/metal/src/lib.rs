@@ -14,7 +14,7 @@ pub enum Error {
     Context,
     /// A size overflowed or exceeded a device limit.
     Limit,
-    /// Metal could not allocate a buffer.
+    /// A device buffer or host result allocation failed.
     Allocation,
     /// The runtime compiler or pipeline builder rejected a shader.
     Compile(String),
@@ -56,3 +56,7 @@ pub use conversions::Direction;
 pub use equality::one_product;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod maps;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod micro;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+pub use micro::ProductKernel;

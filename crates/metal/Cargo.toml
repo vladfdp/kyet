@@ -17,3 +17,10 @@ objc2-metal = { version = "0.3", default-features = false, features = [
     "MTLResource", "MTLBuffer", "MTLCommandEncoder", "MTLComputePipeline", "MTLLibrary",
     "MTLTypes", "MTLAllocation", "MTLGPUAddress", "MTLArgument",
 ] }
+
+[target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "metal"
+harness = false

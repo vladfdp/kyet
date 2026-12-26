@@ -567,6 +567,7 @@ dependencies = [
 name = "kyet-metal"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "kyet-field",
  "kyet-polynomial",
  "objc2",

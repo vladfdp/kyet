@@ -1,0 +1,82 @@
+# kyet-metal
+
+`kyet-metal` runs batched multilinear folds and evaluations on an Apple Silicon Mac. It also exposes experiments for equality weights and field basis changes. The [field](../field/src/lib.rs) and [polynomial](../polynomial/src/lib.rs) crates remain independent CPU implementations with `no_std` support.
+
+The native API requires an `aarch64-apple-darwin` build, an Apple7 or newer GPU and runtime support for Metal Shading Language 3.0. `MetalContext::new()` compiles the embedded [shaders](shaders/). The context builds pipelines on demand and runs one synchronous operation at a time. Reuse it across calls.
+
+## Bind a variable and evaluate a batch
+
+Each input is a dense Boolean table over `Binary64`. A batch must contain at least one table, all of the same power-of-two length. Coordinate zero is the low index bit. A fold binds it by combining adjacent values `a, b` at a shared `Quadratic128` challenge `r`, giving `a + r · (b − a)`. The remaining variables shift down by one.
+
+```rust
+use kyet_field::{Binary64, Field, Quadratic128};
+use kyet_metal::{Error, MetalContext};
+use kyet_polynomial::{MultilinearEvaluationPolynomial as Table, MultilinearPoly};
+
+fn main() -> Result<(), Error> {
+    let (zero, one) = (Binary64::ZERO, Binary64::ONE);
+    let tables = [
+        Table::from_evaluations(vec![zero, one, one, zero]).unwrap(),
+        Table::from_evaluations(vec![one, one, zero, zero]).unwrap(),
+    ];
+    let r = Quadratic128::new(zero, one);
+    let point = [r, Quadratic128::ONE];
+    let mut gpu = MetalContext::new()?;
+    let batch = gpu.pack(&tables)?;
+
+    let folded = gpu.fold_ext(&batch, r)?.unwrap();
+    assert_eq!(folded.shape(), (2, 2));
+    assert_eq!(gpu.read(&folded)?[0], tables[0].fold_ext(r).unwrap());
+    gpu.release(folded)?;
+
+    let expected = tables.map(|t| t.evaluate_ext(&point).unwrap());
+    assert_eq!(expected, [r + Quadratic128::ONE, Quadratic128::ZERO]);
+    assert_eq!(gpu.evaluate_ext(&batch, &point)?, expected);
+    assert_eq!(gpu.evaluate_ext_owned(batch, &point)?, expected);
+    Ok(())
+}
+```
+
+A fold on singletons returns `Ok(None)`. An empty evaluation point embeds each singleton as a constant. Otherwise the point must have exactly one coordinate per variable. Full evaluation binds the coordinates in order, keeps intermediate tables in Metal buffers and returns one scalar per table in input order.
+
+## Storage and ownership
+
+`pack` copies into contiguous table-major storage. A producer can instead use `populate(count, len, fill)` to write the zeroed coefficient words of each table directly. Bit `i` represents the coefficient of `X^i`. Each quadratic result stores the constant coordinate first, then the linear coordinate. Each 64-bit coordinate uses its low 32-bit limb first. These native words have no wire-format contract.
+
+`MetalBatch<F>` owns an allocation tied to its creating context. `read` makes a separate Rust copy. Pass a batch by reference to preserve it or by value to permit overwriting. A consuming call takes ownership even on error.
+
+For `B` tables of length `N`, let `S = 8BN` bytes. Each mixed fold replaces two 8-byte values with one 16-byte result. The following bounds count active Metal table storage, including the packed input, for nonconstant tables.
+
+| Call | Input use | Metal table bytes |
+| --- | --- | ---: |
+| `fold_ext` | Preserve input, separate output | 2S |
+| `fold_ext_owned` | Replace each pair in its own slot | S |
+| `evaluate_ext` | Preserve input, alternate two dense outputs | ≤ 2.5S |
+| `evaluate_ext_owned` | Replace first pairs, then alternate with half-size scratch | ≤ 1.5S |
+| `trial_owned` with `Layout::Separate` | Write a separate first output, then alternate with input | ≤ 2S |
+| `trial_owned` with `Layout::Strided` | Keep only the left slot of each pair, doubling the stride | S |
+
+Add any retained Rust source (`S`), materialized fold (`S`), returned scalars (`16B`), points, prepared maps and unused cached allocations. A borrowed fold can therefore reach `4S` before metadata and allocator overhead. The strided layout saves storage but leaves gaps between useful reads.
+
+Use `release` to return a batch to the pool. The context retains up to four buffers, matched by exact byte size and storage mode. `retained_bytes()` counts those buffers and the cached conversion map. `clear()` drops them while preserving live batches, separately owned prepared challenges and compiled pipelines.
+
+## Experiments and input visibility
+
+**Use input-indexed tables only for public values.** A public challenge does not make the pair differences public. The ordinary fold and evaluation paths use fixed-access arithmetic. No path promises constant-time execution.
+
+- `prepare` and `fold_prepared_public` compare masked shifts using 32-bit or 64-bit limbs, spaced-bit Karatsuba, a fixed scan, SIMD shuffles and four-bit windows. A window has 1, 2, 4, 8 or 16 positional rows of 256 bytes each. A prepared map belongs to its context and can be reused for the same challenge. Query `limits` before choosing SIMD widths per group. Use 1, 2 or 4 outputs per thread and one repetition for an ordinary fold. Higher repetitions form a dependency chain for measurement. Keep window lookups and the SIMD shuffle experiment restricted to public data.
+- `trial` and `trial_owned` take an [`Evaluation`](src/evaluate.rs) configuration. A CPU finish gathers one residual table at a time, adding `16 · 2^remaining` bytes. Borrowed GPU-only trials can compare shared and private scratch with a separate shared result. Fusion requires known coordinates and borrowed storage. Early fusion binds the first two variables together. A tail of up to nine variables reduces one table per threadgroup, subject to pipeline limits. The regions must be disjoint. `stages` consumes a shared batch and reads each intermediate back separately for testing.
+- `equality` returns the Boolean weights in table order. Each parent `w` produces `w + wr` and `wr` using one product, as in the CPU control `one_product`. For a nonempty point of length `n`, both the shared table and returned vector occupy `16 · 2^n` bytes.
+- `convert` maps `Binary64 ↔ Tower64` or `Quadratic128 ↔ Binary128` using [`Direction`](src/conversions.rs). Pass `false` for fixed scans. Pass `true` only for public input words. `prepare_conversion` caches one direction and access mode. Fixed maps occupy 512 bytes or 2 KiB, and public byte tables occupy 16 KiB or 64 KiB. Conversion uses separate shared input and output buffers plus a returned vector.
+
+## Limits and checks
+
+Use `device_info()` to inspect the maximum single allocation and recommended working set. Shared and private allocations draw from the same physical memory. Leave room for host vectors and other workloads. Large batches require caller-side partitioning. Device, compilation, context, shape, size, Metal allocation and execution errors are explicit. Some Rust vector allocations still use the standard infallible allocator. There is no automatic CPU retry.
+
+Run the portable checks from the workspace root with `cargo test -p kyet-metal`. On a supported Mac, run the ignored hardware tests separately.
+
+```sh
+MTL_DEBUG_LAYER=1 cargo test -p kyet-metal -- --ignored --test-threads=1
+```
+
+Compare CPU and GPU calls on identical inputs. Separate cold context and pipeline creation from warm calls. `gpu_seconds()` reports the latest submitted command's interval when available. Calls without a dispatch can leave the prior interval in place. Measure elapsed time around packing, preparation, submission, completion and readback to compare complete workloads.
