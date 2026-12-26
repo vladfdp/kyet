@@ -12,6 +12,14 @@ mod boolean;
     target_feature = "neon"
 ))]
 #[allow(dead_code)]
+#[path = "../../../../../crates/polynomial/examples/ntt_bands/leaf.rs"]
+mod leaf;
+#[cfg(all(
+    target_arch = "aarch64",
+    target_endian = "little",
+    target_feature = "neon"
+))]
+#[allow(dead_code)]
 #[path = "../../../../../crates/polynomial/examples/ntt_subfield/kernel.rs"]
 mod subfield;
 
@@ -68,6 +76,7 @@ macro_rules! add {
             _runners: &mut Vec<Runner<'_, $native>>,
             _shape: Shape,
             _shift: $field,
+            _include_leaf: bool,
         ) {
             #[cfg(all(
                 target_arch = "aarch64",
@@ -79,6 +88,14 @@ macro_rules! add {
                 _runners.push(Runner::local("subfield", move |values| {
                     plan.forward_tower(values)
                 }));
+                if _include_leaf {
+                    use kyet_field::Field as _;
+                    assert!((2..=8).contains(&_shape.log_rows) && _shift.is_zero());
+                    let short = leaf::$plan::new(_shape.log_rows, _shift);
+                    _runners.push(Runner::local("leaf", move |values| {
+                        short.forward_tower(values)
+                    }));
+                }
             }
         }
     };

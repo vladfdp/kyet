@@ -5,6 +5,7 @@
 //! `--reverse` for the mirrored ordering. `--check` only checks one application.
 //! On little-endian NEON, `--bytes` challenges 16–256 tower points with Binius64's
 //! Rijndael field, counting both changes of byte coordinates on every call.
+//! Use `--tiny` for the same comparison on four and eight points.
 
 #[cfg(all(
     target_arch = "aarch64",
@@ -35,6 +36,7 @@ struct Options {
     shifted: bool,
     tower: bool,
     bytes: bool,
+    tiny: bool,
     wide: bool,
     bits: Option<usize>,
     log_rows: Option<usize>,
@@ -53,6 +55,7 @@ impl Options {
             shifted: false,
             tower: false,
             bytes: false,
+            tiny: false,
             wide: false,
             bits: None,
             log_rows: None,
@@ -71,6 +74,7 @@ impl Options {
                 "--shifted" => options.shifted = true,
                 "--tower" => options.tower = true,
                 "--bytes" => options.bytes = true,
+                "--tiny" => options.tiny = true,
                 "--wide" => options.wide = true,
                 "--bits" => options.bits = Some(value().parse().unwrap()),
                 "--log-rows" => options.log_rows = Some(value().parse().unwrap()),
@@ -80,6 +84,7 @@ impl Options {
                 _ => panic!("unknown option {arg}"),
             }
         }
+        options.bytes |= options.tiny;
         if options.bytes {
             assert!(!options.shifted, "the byte comparison requires zero shift");
             if !cfg!(all(
@@ -97,7 +102,7 @@ impl Options {
         assert!(
             options
                 .log_rows
-                .is_none_or(|m| (4..=12).contains(&m) || [16, 20].contains(&m))
+                .is_none_or(|m| (2..=12).contains(&m) || [16, 20].contains(&m))
         );
         assert!(
             options.cuts.contains(&10),
@@ -288,7 +293,9 @@ fn main() {
         panic!("build challenge without the parallel feature");
     }
     let options = Options::parse();
-    let mut shapes = if options.bytes {
+    let mut shapes = if options.tiny {
+        vec![(2, 1), (3, 1)]
+    } else if options.bytes {
         (4..=8).map(|m| (m, 1)).collect()
     } else if options.tower {
         (4..=12).chain([16, 20]).map(|m| (m, 1)).collect::<Vec<_>>()

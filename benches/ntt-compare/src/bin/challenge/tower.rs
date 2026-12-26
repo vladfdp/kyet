@@ -107,7 +107,7 @@ macro_rules! tower_case {
                 narrow!(runners, shape, basis, $native, BinaryField64, 64);
             }
             if !options.peers_only {
-                candidates::$name(&mut runners, shape, shift.to_binary());
+                candidates::$name(&mut runners, shape, shift.to_binary(), options.bytes);
             }
             measure(
                 options,

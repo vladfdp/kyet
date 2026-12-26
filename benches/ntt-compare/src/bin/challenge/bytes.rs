@@ -41,6 +41,19 @@ impl ByteMap {
     }
 
     #[inline]
+    fn apply<P: PackedField<Scalar = Rijndael8b> + Pod>(&self, data: &mut FieldBuffer<P>) {
+        let len = 1 << data.log_len();
+        let bytes = bytemuck::cast_slice_mut(data.as_mut());
+        // The smallest input is 4 Tower64 words. Only the 64-byte packing
+        // can have unused lanes in this suite.
+        self.convert(if P::WIDTH > 32 {
+            &mut bytes[..len]
+        } else {
+            bytes
+        });
+    }
+
+    #[inline]
     fn convert(&self, bytes: &mut [u8]) {
         let (blocks, tail) = bytes.as_chunks_mut::<16>();
         assert!(tail.is_empty());
@@ -105,7 +118,7 @@ impl Maps {
     }
 }
 
-/// Adds Binius64's byte packings on one tower polynomial of 16 to 256 rows.
+/// Adds Binius64's byte packings on one tower polynomial of 4 to 256 rows.
 pub(super) fn add<'a, F: BinaryField + 'a, const N: usize>(
     runners: &mut Vec<Runner<'a, F>>,
     basis: &[F],
@@ -113,7 +126,7 @@ pub(super) fn add<'a, F: BinaryField + 'a, const N: usize>(
 ) {
     static MAPS: OnceLock<Maps> = OnceLock::new();
     let maps = MAPS.get_or_init(Maps::new);
-    assert!((4..=8).contains(&basis.len()) && matches!(N, 8 | 16));
+    assert!((2..=8).contains(&basis.len()) && matches!(N, 8 | 16));
     let directions = basis
         .iter()
         .map(|&x| {
@@ -141,6 +154,7 @@ pub(super) fn add<'a, F: BinaryField + 'a, const N: usize>(
     }
     breadth!(PackedRijndael1x8b);
     breadth!(PackedRijndael16x8b);
+    // At one packed word or less Binius64 takes its own reference fallback.
     breadth!(PackedRijndael32x8b);
     breadth!(PackedRijndael64x8b);
     // M1 has native 16-byte multiplication. Include the default recursion
@@ -164,8 +178,8 @@ fn register<'a, P: PackedField<Scalar = Rijndael8b> + Pod, F: BinaryField + 'a, 
         format!("binius-byte-{}x-{mode}", P::WIDTH),
         "peer",
         move |input: &[F]| {
-            // Same raw tower bytes in Binius-aligned storage. No basis
-            // conversion, padding, transposition or row permutation here.
+            // Same raw tower bytes in Binius-aligned storage. Binius64 can
+            // reserve surplus lanes in the last word for very short inputs.
             let raw = input
                 .iter()
                 .copied()
@@ -174,17 +188,15 @@ fn register<'a, P: PackedField<Scalar = Rijndael8b> + Pod, F: BinaryField + 'a, 
                 .collect::<Vec<_>>();
             let data = FieldBuffer::<P>::from_values(&raw);
             assert_eq!(
-                bytemuck::cast_slice::<P, u8>(data.as_ref()),
+                &bytemuck::cast_slice::<P, u8>(data.as_ref())[..raw.len()],
                 bytemuck::cast_slice::<Rijndael8b, u8>(&raw)
             );
             data
         },
         move |mut data| {
-            maps.into_rijndael
-                .convert(bytemuck::cast_slice_mut(data.as_mut()));
+            maps.into_rijndael.apply(&mut data);
             plan.forward_transform(data.as_mut_view(), 0, skip);
-            maps.into_tower
-                .convert(bytemuck::cast_slice_mut(data.as_mut()));
+            maps.into_tower.apply(&mut data);
             data
         },
         move |data, expected| {
