@@ -173,3 +173,9 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC11.03 | with_claim | Equality | SC10B | Benchmarks + Coordinator | verified | 57142f6 | [checks and sc11-with_claim](015-sc11.md) |
 | SC11.04 | eq_split | Equality | SC10B | Benchmarks + Coordinator | verified | 57142f6 | [checks and sc11-eq_split](015-sc11.md) |
 | SC11.05 | eq_stream | Equality | SC10B | Benchmarks + Coordinator | verified | 57142f6 | [checks and sc11-eq_stream](015-sc11.md) |
+| SC12.01 | reference | Storage | SC10B | Equality + Coordinator | verified | 509626b | [checks and sc12-ref](016-sc12.md) |
+| SC12.02 | default | Storage | SC10B | Equality + Coordinator | verified | 509626b | [checks and sc12-default](016-sc12.md) |
+| SC12.03 | packed | Storage | SC10B | Equality + Coordinator | verified | 509626b | [checks and sc12-packed](016-sc12.md) |
+| SC12.04 | delay2 | Storage | SC10B | Equality + Coordinator | verified | 509626b | [checks and sc12-delay2](016-sc12.md) |
+| SC12.05 | delay4 | Storage | SC10B | Equality + Coordinator | verified | 509626b | [checks and sc12-delay4](016-sc12.md) |
+| SC12.06 | stream | Storage | SC10B | Equality + Coordinator | verified | 509626b | [checks and sc12-stream](016-sc12.md) |

@@ -68,3 +68,7 @@ Use `Prover::prepare` when producing a statement and proof together. The endpoin
 ## 2026-12-26 · SC11
 
 For a public equality point and two extension tables, prefer split weights on this machine. Retain the stream for minimal auxiliary storage. [Evidence and alternatives](015-sc11.md).
+
+## 2026-12-26 · SC12
+
+For constrained memory use packed sources and choose how many dense folds to skip. Keep dense execution as the speed default. Full streaming removes all working columns at the cost of 19 source passes plus an optional initial claim scan at 18 variables. [Evidence and alternatives](016-sc12.md).
