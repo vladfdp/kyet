@@ -8,14 +8,23 @@ pub(crate) struct Round<'a, F> {
     circuit: &'a Circuit<F>,
     scratch: Vec<F>,
     sum: Vec<F>,
+    squares: bool,
 }
 
 impl<'a, F: BinaryField> Round<'a, F> {
     pub(crate) fn new(circuit: &'a Circuit<F>) -> Self {
         Self {
             circuit,
+            squares: false,
             scratch: vec![F::ZERO; circuit.offsets()[circuit.gates().len()]],
             sum: vec![F::ZERO; circuit.degree_bound() + 1],
+        }
+    }
+
+    pub(crate) fn with_squares(circuit: &'a Circuit<F>) -> Self {
+        Self {
+            squares: true,
+            ..Self::new(circuit)
         }
     }
 
@@ -24,6 +33,18 @@ impl<'a, F: BinaryField> Round<'a, F> {
         let c = self.circuit;
         let offsets = c.offsets();
         for (id, gate) in c.gates().iter().copied().enumerate() {
+            if self.squares
+                && let Gate::Mul(a, b) = gate
+                && a == b
+            {
+                crate::kernels::square::write(
+                    &mut self.scratch,
+                    offsets[a],
+                    offsets[id],
+                    c.degrees()[a],
+                );
+                continue;
+            }
             let (earlier, rest) = self.scratch.split_at_mut(offsets[id]);
             let dest = &mut rest[..=c.degrees()[id]];
             let read = |i: usize| &earlier[offsets[i]..offsets[i + 1]];

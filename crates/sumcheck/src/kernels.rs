@@ -1,6 +1,7 @@
 //! CPU round construction choices.
 mod products;
 mod scratch;
+pub(crate) mod square;
 use products::Products;
 
 use kyet_field::Quadratic128 as Q;
@@ -8,7 +9,7 @@ use kyet_field::Quadratic128 as Q;
 use crate::{Circuit, RoundPolynomial, round::Round};
 use scratch::Scheduled;
 
-/// Requested algorithm for an entire product at the output.
+/// Requested algorithm for the round output, including bounded interpolation.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ProductKernel {
     /// Use the general gate evaluator.
@@ -36,6 +37,9 @@ pub struct Options {
     pub product: ProductKernel,
     /// Visit reachable gates in postorder and reuse storage after each last read.
     pub schedule: bool,
+    /// Double coefficient indices and square each coefficient for equal gate IDs.
+    /// This applies to the full and scheduled evaluators.
+    pub squares: bool,
     /// Schedule gates and skip unneeded linear coefficients when a sum is known.
     ///
     /// Only the root's aggregate linear term is reconstructed from the sum.
@@ -67,7 +71,13 @@ impl<'a> Accumulator<'a> {
         }
         if options.schedule || options.prune {
             let sum = if options.prune { claim } else { None };
-            Self::Scheduled(Scheduled::new(circuit, sum))
+            if options.squares {
+                Self::Scheduled(Scheduled::with_squares(circuit, sum))
+            } else {
+                Self::Scheduled(Scheduled::new(circuit, sum))
+            }
+        } else if options.squares {
+            Self::Full(Round::with_squares(circuit))
         } else {
             Self::Full(Round::new(circuit))
         }

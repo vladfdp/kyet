@@ -19,6 +19,7 @@ pub(crate) struct Scheduled<'a> {
     slots: Vec<Slot>,
     scratch: Vec<Q>,
     sum: Vec<Q>,
+    squares: bool,
     claim: Option<Q>,
 }
 
@@ -125,6 +126,14 @@ impl<'a> Scheduled<'a> {
             scratch: vec![Q::ZERO; size],
             sum: vec![Q::ZERO; width],
             claim,
+            squares: false,
+        }
+    }
+
+    pub(crate) fn with_squares(circuit: &'a Circuit<Q>, claim: Option<Q>) -> Self {
+        Self {
+            squares: true,
+            ..Self::new(circuit, claim)
         }
     }
 
@@ -154,6 +163,9 @@ impl<'a> Scheduled<'a> {
                             values[left + k] + values[right + k]
                         };
                     }
+                }
+                Gate::Mul(a, b) if self.squares && a == b => {
+                    super::square::write(values, self.slots[a].start, start, degrees[a]);
                 }
                 Gate::Mul(a, b) => {
                     let left = self.slots[a].start;
