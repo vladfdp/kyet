@@ -376,7 +376,7 @@ Use `--features kyet-sumcheck/parallel` with `KYET_SUMCHECK=previous` or `select
 
 ### Selector blocks and delayed parity
 
-Use `^sumcheck/fast_selectors/total/(8|12|16|18)$` for the eight-selector cubic on the same dense inputs as `mixed10`. All modes include obtaining the initial sum, packing and conversion where applicable, prover and verifier work, terminal reconstruction, checking against ten ready independent openings and teardown. Every selected fixture compares full messages and openings to the dense circuit before sampling. Blockwise reconstruction now uses `SelectorWeights::Blocks`. The `sel_masks3` and `sel_masks4` prototypes restart on borrowed folds. The `scale_masks3` and `scale_masks4` modes exercise the public `MaskedProver` and reuse the folded buffers.
+Use `^sumcheck/fast_selectors/total/(8|12|16|18)$` for the eight-selector cubic on the same dense inputs as `mixed10`. All modes include obtaining the initial sum, packing and conversion where applicable, prover and verifier work, terminal reconstruction, checking against ten ready independent openings and teardown. Every selected fixture compares full messages and openings to the dense circuit before sampling. Blockwise reconstruction now uses `SelectorWeights::Blocks`. The `sel_masks3` and `sel_masks4` prototypes restart on borrowed folds. For the public `MaskedProver`, use the [parallel-feature scaling filter](#delaying-the-boolean-column-of-a-mixed-cubic) with `scale_masks3` or `scale_masks4`. These modes reuse the folded buffers.
 
 | Mode | Computation |
 | --- | --- |
@@ -519,3 +519,64 @@ conversion, packing, reconstruction, thread creation and joins where
 applicable, and teardown. Fixture generation, independent evaluation and
 preflight checks stay outside timing. The explicit mask modes use
 `MaskedProver` and include its internal cubic construction.
+
+### Worker limits and minimum pairs
+
+Enable `kyet-sumcheck/parallel` and filter `^sumcheck/worker_grid/`.
+Use `KYET_SUMCHECK=worker_grid` for forward order and
+`KYET_SUMCHECK=worker_grid_rev` for the exact reverse order.
+Each direction registers 954 complete-proof cases at 18 variables.
+Every shape resets SplitMix64 to `0x9372068b4fd1a5ce`, distinct from
+the scaling seed. Different shapes can share random prefixes.
+For one shape the columns, circuit and low-bit-first challenge point
+stay identical across all settings and both orders.
+
+| Method | Shapes | Work assigned to workers |
+| --- | --- | --- |
+| `simd` | `product`, `cubic`, `mixed`, `extension`, `mixed10` | Typed SIMD scans and whole-column folds |
+| `masks3`, `masks4` | `mixed`, `mixed10` | First SIMD scan, mask scans and residual SIMD scans |
+
+Each shape and method has one serial control `w01_m2048` and 105
+combinations of worker limits 2 through 16 and minima of 256, 512,
+1,024, 2,048, 4,096, 8,192 or 16,384 suffix pairs per worker.
+For example, `sumcheck/worker_grid/mixed/masks3_w04_m512/18`
+requests up to four workers including the caller. The serial control
+uses the serial constructor, so its minimum is only a label.
+Forward order visits shapes in the table's first row, methods in
+the order shown, then the serial control and increasing worker limits
+with increasing minima inside each limit.
+
+For `P` remaining suffix pairs and the even minima here, scans use
+`max(1, min(limit, floor(P / minimum)))` ranges. With 131,072 pairs
+in the first round and a minimum of 16,384, limits 8 through 16
+therefore request the same schedule. Whole-column folds also cap
+workers at the number of working columns. Both mask methods keep
+packing, materialization and folds serial. Worker creation can fail
+and leave fewer threads to process the ranges. Compare each worker
+setting with its own serial control in the same recording.
+
+Each selected shape computes one untimed full-convolution trace on
+the original circuit and evaluates every original column independently.
+Each selected combination checks every normalized polynomial against
+that trace once before timing. The reference folds are released before
+testing any candidate. The fixture and up to 18 polynomials remain
+live for the group, with at most 1,152 bytes of coefficient payload.
+
+Timed proofs include preparation and sum checking, full messages,
+verifier checks, binding, thread creation and joins where applicable,
+allocation and teardown. Every proof checks the full point, all ordered
+openings and the original terminal relation. All `mixed10` candidates
+build the row indices and parity column, prove the reduced cubic,
+recover eight selector openings with blockwise weights and compare
+their sum with the parity opening. They retain the original selectors.
+The throughput unit is one original vertex.
+
+To exercise six cases per direction without collecting samples, run
+
+```sh
+filter='^sumcheck/worker_grid/mixed10/(simd|masks3|masks4)_(w01_m2048|w03_m512)/18$'
+for mode in worker_grid worker_grid_rev; do
+    KYET_SUMCHECK="$mode" cargo bench --locked -p kyet-sumcheck \
+        --features parallel --bench sumcheck -- --test "$filter"
+done
+```

@@ -447,6 +447,10 @@ fn benchmarks(c: &mut Criterion) {
     let mode = std::env::var("KYET_SUMCHECK").unwrap_or_else(|_| "reference".into());
     #[cfg(feature = "parallel")]
     {
+        if matches!(mode.as_str(), "worker_grid" | "worker_grid_rev") {
+            scale::worker_grid(c, mode == "worker_grid_rev");
+            return;
+        }
         scale::benchmarks(c);
         if mode.starts_with("scale_") {
             return;

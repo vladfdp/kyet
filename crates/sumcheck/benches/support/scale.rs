@@ -14,6 +14,22 @@ use kyet_sumcheck::{SelectorGroup, SelectorWeights};
 
 const SEED: u64 = 0x6a09_e667_c39d_52f1;
 const MIN_PAIRS: usize = 2048;
+const GRID_SEED: u64 = 0x9372_068b_4fd1_a5ce;
+
+#[derive(Clone, Copy)]
+struct Workers {
+    count: usize,
+    min_pairs: usize,
+}
+
+impl Workers {
+    fn scale(count: usize) -> Self {
+        Self {
+            count,
+            min_pairs: MIN_PAIRS,
+        }
+    }
+}
 
 #[derive(Clone, Copy)]
 enum Method {
@@ -21,8 +37,8 @@ enum Method {
     Default,
     Prepared,
     Generic4,
-    Simd(usize),
-    Masks(MaskDelay, usize),
+    Simd(Workers),
+    Masks(MaskDelay, Workers),
 }
 
 struct Sample<'a> {
@@ -36,7 +52,7 @@ struct Sample<'a> {
 impl<'a> Sample<'a> {
     // Drop each widened table before evaluating the next one. Keep only the
     // reference messages while checking the candidate on the largest cube.
-    fn checked(f: &'a Fixture, method: Method) -> Self {
+    fn reference(f: &'a Fixture) -> (Self, Vec<RoundPolynomial<Q>>) {
         let n = f.point.len();
         let tables = f.columns();
         let sum = initial_claim(&f.circuit, n, &tables).unwrap();
@@ -61,6 +77,11 @@ impl<'a> Sample<'a> {
         let mut trace = Vec::with_capacity(n);
         sample.proof(Method::Reference, |_, g| trace.push(g.clone()));
         assert_eq!(trace.len(), n);
+        (sample, trace)
+    }
+
+    fn checked(f: &'a Fixture, method: Method) -> Self {
+        let (sample, trace) = Self::reference(f);
         sample.proof(method, |i, g| assert_eq!(g, &trace[i]));
         sample
     }
@@ -106,19 +127,21 @@ impl<'a> Sample<'a> {
             ),
             Method::Prepared => Prover::prepare(c, n, inputs).unwrap(),
             Method::Generic4 => Prover::prepare_parallel(c, n, inputs, 4).unwrap(),
-            Method::Simd(1) => Prover::prepare_direct(c, n, inputs, Direct::Simd).unwrap(),
-            Method::Simd(workers) => {
-                Prover::prepare_direct_parallel(c, n, inputs, Direct::Simd, workers, MIN_PAIRS)
+            Method::Simd(Workers { count: 1, .. }) => {
+                Prover::prepare_direct(c, n, inputs, Direct::Simd).unwrap()
+            }
+            Method::Simd(Workers { count, min_pairs }) => {
+                Prover::prepare_direct_parallel(c, n, inputs, Direct::Simd, count, min_pairs)
                     .unwrap()
             }
-            Method::Masks(delay, workers) => {
+            Method::Masks(delay, Workers { count, min_pairs }) => {
                 let [Table::Bit(bit), Table::Base(base), Table::Extension(ext)] = inputs else {
                     unreachable!("mask methods require a mixed cubic")
                 };
-                let prepared = if workers == 1 {
+                let prepared = if count == 1 {
                     MaskedProver::prepare(bit, base, ext, delay)
                 } else {
-                    MaskedProver::prepare_parallel(bit, base, ext, delay, workers, MIN_PAIRS)
+                    MaskedProver::prepare_parallel(bit, base, ext, delay, count, min_pairs)
                 };
                 return play!(prepared.unwrap());
             }
@@ -161,16 +184,16 @@ pub(crate) fn benchmarks(c: &mut Criterion) {
         "reference" => Method::Reference,
         "default" => Method::Default,
         "prepared" => Method::Prepared,
-        "scale_simd" => Method::Simd(1),
-        "scale_threads4" => Method::Simd(4),
-        "scale_threads8" => Method::Simd(8),
+        "scale_simd" => Method::Simd(Workers::scale(1)),
+        "scale_threads4" => Method::Simd(Workers::scale(4)),
+        "scale_threads8" => Method::Simd(Workers::scale(8)),
         "scale_generic4" => Method::Generic4,
-        "scale_masks3" => Method::Masks(MaskDelay::Three, 1),
-        "scale_masks4" => Method::Masks(MaskDelay::Four, 1),
-        "scale_masks3_threads4" => Method::Masks(MaskDelay::Three, 4),
-        "scale_masks3_threads8" => Method::Masks(MaskDelay::Three, 8),
-        "scale_masks4_threads4" => Method::Masks(MaskDelay::Four, 4),
-        "scale_masks4_threads8" => Method::Masks(MaskDelay::Four, 8),
+        "scale_masks3" => Method::Masks(MaskDelay::Three, Workers::scale(1)),
+        "scale_masks4" => Method::Masks(MaskDelay::Four, Workers::scale(1)),
+        "scale_masks3_threads4" => Method::Masks(MaskDelay::Three, Workers::scale(4)),
+        "scale_masks3_threads8" => Method::Masks(MaskDelay::Three, Workers::scale(8)),
+        "scale_masks4_threads4" => Method::Masks(MaskDelay::Four, Workers::scale(4)),
+        "scale_masks4_threads8" => Method::Masks(MaskDelay::Four, Workers::scale(8)),
         _ => return,
     };
     for name in ["product", "cubic", "mixed", "extension", "mixed10"] {
@@ -189,6 +212,58 @@ pub(crate) fn benchmarks(c: &mut Criterion) {
             group.bench_function(BenchmarkId::new("total", n), |b| {
                 let f = fixture.get_or_init(|| Fixture::seeded(name, n, SEED));
                 let sample = checked.get_or_init(|| Sample::checked(f, method));
+                b.iter(|| black_box(sample).proof(method, |_, _| {}));
+            });
+        }
+        group.finish();
+    }
+}
+
+/// Sweeps full proofs in either order with one reference trace per selected shape.
+pub fn worker_grid(c: &mut Criterion, reverse: bool) {
+    let n = 18;
+    let mut shapes = ["product", "cubic", "mixed", "extension", "mixed10"];
+    let mut cases = Vec::new();
+    for (name, delay) in [
+        ("simd", None),
+        ("masks3", Some(MaskDelay::Three)),
+        ("masks4", Some(MaskDelay::Four)),
+    ] {
+        let mut add = |count, min_pairs| {
+            let workers = Workers { count, min_pairs };
+            let method = match delay {
+                Some(delay) => Method::Masks(delay, workers),
+                None => Method::Simd(workers),
+            };
+            cases.push((format!("{name}_w{count:02}_m{min_pairs}"), method));
+        };
+        add(1, MIN_PAIRS);
+        for count in 2..=16 {
+            for min_pairs in [256, 512, 1024, 2048, 4096, 8192, 16384] {
+                add(count, min_pairs);
+            }
+        }
+    }
+    if reverse {
+        shapes.reverse();
+        cases.reverse();
+    }
+
+    for shape in shapes {
+        let fixture = OnceCell::new();
+        let reference = OnceCell::new();
+        let mut group = flat_group(c, format!("sumcheck/worker_grid/{shape}"));
+        group.throughput(Throughput::Elements(1 << n));
+        for (id, method) in &cases {
+            let method = *method;
+            if matches!(method, Method::Masks(..)) && !matches!(shape, "mixed" | "mixed10") {
+                continue;
+            }
+            let checked = OnceCell::new();
+            group.bench_function(BenchmarkId::new(id, n), |b| {
+                let f = fixture.get_or_init(|| Fixture::seeded(shape, n, GRID_SEED));
+                let (sample, trace) = reference.get_or_init(|| Sample::reference(f));
+                checked.get_or_init(|| sample.proof(method, |i, g| assert_eq!(g, &trace[i])));
                 b.iter(|| black_box(sample).proof(method, |_, _| {}));
             });
         }

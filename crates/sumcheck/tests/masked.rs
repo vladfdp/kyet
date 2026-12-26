@@ -239,3 +239,31 @@ fn zero_running_sum_can_reveal_a_nonzero_round_at_the_handoff() {
         v.finish().unwrap().check(&circuit, &openings).unwrap();
     }
 }
+
+#[cfg(feature = "parallel")]
+#[test]
+fn maximum_worker_limit_and_cutoff_preserve_every_message() {
+    let (a, b, c) = columns(8, |i| i.count_ones() % 3 == 1);
+    let inputs = [Table::Bit(&a), Table::Base(&b), Table::Extension(&c)];
+    let circuit = Circuit::from_products(3, &[(O, &[0, 1, 2])]).unwrap();
+    let point: Vec<_> = (0..8).map(|i| q(word(i), word(13 + i))).collect();
+    let expected = values(&inputs, &point);
+    let claim = kyet_sumcheck::initial_claim(&circuit, 8, &inputs).unwrap();
+    for delay in DELAYS {
+        for min_pairs in [1, usize::MAX] {
+            let (sum, mut prover) =
+                MaskedProver::prepare_parallel(&a, &b, &c, delay, 16, min_pairs).unwrap();
+            assert_eq!(sum, claim);
+            let mut reference = Prover::reference(&circuit, 8, &inputs).unwrap();
+            for &r in &point {
+                assert_eq!(
+                    prover.round_polynomial().unwrap(),
+                    reference.round_polynomial().unwrap()
+                );
+                prover.bind(r).unwrap();
+                reference.bind(r).unwrap();
+            }
+            assert_eq!(prover.finish().unwrap(), expected);
+        }
+    }
+}
