@@ -72,12 +72,12 @@ pub(crate) fn fold_bit(a: F2, b: F2, r: Q) -> Q {
     }
 }
 
-/// Checks the public dimensions and the combined first-fold payload before allocation.
-pub(crate) fn validate(
+/// Checks the public dimensions for consumers that scan without folding.
+pub(crate) fn validate_shape(
     circuit: &Circuit<Q>,
     num_vars: usize,
     tables: &[Table<'_>],
-) -> Result<(), Error> {
+) -> Result<usize, Error> {
     let len = cube_size(num_vars)?;
     if tables.len() != circuit.input_count() {
         return Err(Error::InputCount);
@@ -85,6 +85,16 @@ pub(crate) fn validate(
     if tables.iter().any(|t| t.num_vars() != num_vars) {
         return Err(Error::Dimension);
     }
+    Ok(len)
+}
+
+/// Checks the combined first-fold payload before allocating dense columns.
+pub(crate) fn validate(
+    circuit: &Circuit<Q>,
+    num_vars: usize,
+    tables: &[Table<'_>],
+) -> Result<(), Error> {
+    let len = validate_shape(circuit, num_vars, tables)?;
     let entries = (len / 2)
         .checked_mul(tables.len())
         .ok_or(Error::ResourceLimit)?;

@@ -70,6 +70,20 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(result.stdout.endswith("\t+20.00\n"))
 
+    def test_distinguishes_mode_changes_from_revision_changes(self):
+        for name, mode, revision in [("before", "reference", "a"), ("after", "default", "b")]:
+            self.save(name, ["sumcheck/product/total/8", "field/mul"])
+            path = self.root / name / "run.json"
+            data = json.loads(path.read_text())
+            data["source"] = {"sumcheck": mode, "revision": revision}
+            path.write_text(json.dumps(data))
+        args = ["--run", "after", "--against", "before"]
+        comparison = self.report(*args)
+        self.assertEqual(comparison.returncode, 0)
+        self.assertIn("reference -> default", comparison.stderr)
+        self.assertIn("both revision and sumcheck mode changed", comparison.stderr)
+        self.assertEqual(self.report(*args, "--filter", "^field/").stderr, "")
+
     def test_rejects_different_builds(self):
         self.save("before", ["mul"], settings={"Cargo features": []})
         self.save("after", ["mul"], settings={"Cargo features": ["gf256/no-xmul"]})

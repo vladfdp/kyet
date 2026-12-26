@@ -44,7 +44,7 @@ For compressed delivery, pass `CompressedRound::encode(&g, c.degree_bound())?` t
 
 ## Execution and memory
 
-`Prover::new` selects CPU kernels without a hint. `Prover::with_claim` can use a correct sum immediately. Both return full polynomials and use separate binds. Direct products of two input gates use three multiplications until a sum is known and two thereafter. Direct three-input products use seven once a sum is known. These rules include repeated inputs and both associations of a triple. Only the designated root can use the global claim.
+`Prover::new` selects CPU kernels without a hint. If the producer needs to compute the sum, `Prover::prepare` returns it together with a prover that caches the first round, saving the separate claim scan. The verifier still checks the independently agreed sum. `Prover::with_claim` can use a correct sum immediately. Both return full polynomials and use separate binds. Direct products of two input gates use three multiplications until a sum is known and two thereafter. Direct three-input products use seven once a sum is known. These rules include repeated inputs and both associations of a triple. Only the designated root can use the global claim.
 
 For other graphs, equal-operand multiplication gates use squaring. A first message with a bit or base input gate may instead use native arithmetic on positive-degree graphs, including a direct cubic without a sum. This requires every gate to have degree at most eight and every equal-operand product to have degree at most two. This conservative check includes unused gates. All later messages have uniform extension inputs.
 

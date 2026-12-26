@@ -98,6 +98,38 @@ impl<'a> Prover<'a> {
         Self::selected(circuit, num_vars, tables, None)
     }
 
+    /// Computes the Boolean sum and prepares the first message in one scan.
+    ///
+    /// Checks the same inputs as [`Self::new`]. On a nonempty point, the
+    /// prover retains the computed polynomial until [`Self::round_polynomial`].
+    /// Its endpoint sum is the sum over the cube. Zero variables return the
+    /// scalar circuit value directly, with no pending message. Uses first-round
+    /// scratch or one input row and one scalar per gate for zero variables.
+    ///
+    /// This helps a producer compute its statement. The verifier still starts
+    /// with the independently agreed claim and checks the final openings.
+    pub fn prepare(
+        circuit: &'a Circuit<Q>,
+        num_vars: usize,
+        tables: &'a [Table<'a>],
+    ) -> Result<(Q, Self), Error> {
+        let mut prover = Self::new(circuit, num_vars, tables)?;
+        let sum = if num_vars == 0 {
+            crate::initial_claim(circuit, num_vars, tables)?
+        } else {
+            let message = prover.compute_message();
+            // The constant cancels between g(0) and g(1) in characteristic two.
+            let sum = message
+                .coefficients()
+                .iter()
+                .skip(1)
+                .fold(Q::ZERO, |s, &x| s + x);
+            prover.cached = Some(message);
+            sum
+        };
+        Ok((sum, prover))
+    }
+
     /// Starts with the selected kernels and a known, correct Boolean sum.
     ///
     /// Uses the same checks as [`Self::new`]. Direct product kernels may
@@ -176,8 +208,18 @@ impl<'a> Prover<'a> {
         if !matches!(self.pending, Pending::Ready) {
             return Err(Error::PendingRound);
         }
+        let message = self.cached.take().unwrap_or_else(|| self.compute_message());
+        self.pending = if self.options.needs_claim() && self.remaining > 1 {
+            Pending::Track(message.clone())
+        } else {
+            Pending::Sent
+        };
+        Ok(message)
+    }
+
+    fn compute_message(&self) -> RoundPolynomial<Q> {
         let entries = 1 << self.remaining;
-        let message = self.cached.take().unwrap_or_else(|| match &self.tables {
+        match &self.tables {
             Tables::Initial(columns) if self.options.native => {
                 crate::kernels::mixed::compute(self.circuit, columns, entries)
             }
@@ -186,13 +228,7 @@ impl<'a> Prover<'a> {
                 tables.scan(entries, |pairs| round.push(pairs));
                 round.finish()
             }
-        });
-        self.pending = if self.options.needs_claim() && self.remaining > 1 {
-            Pending::Track(message.clone())
-        } else {
-            Pending::Sent
-        };
-        Ok(message)
+        }
     }
 
     /// Binds the next low coordinate after sending the corresponding message.

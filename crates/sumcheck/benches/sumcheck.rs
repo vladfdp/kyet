@@ -193,6 +193,7 @@ enum Engine {
     Reference,
     Default,
     WithClaim,
+    Prepared,
     Explicit(Options),
 }
 
@@ -247,6 +248,11 @@ impl<'a> Instance<'a> {
         let n = self.point.len();
         (
             match self.engine {
+                Engine::Prepared => {
+                    let (computed, p) = Prover::prepare(self.circuit, n, &self.tables).unwrap();
+                    assert_eq!(computed, sum);
+                    Ok(p)
+                }
                 Engine::Reference => Prover::reference(self.circuit, n, &self.tables),
                 Engine::Default => Prover::new(self.circuit, n, &self.tables),
                 Engine::WithClaim => Prover::with_claim(self.circuit, n, &self.tables, sum),
@@ -337,7 +343,7 @@ fn benchmarks(c: &mut Criterion) {
             product_set = true;
         }
         match choice {
-            "reference" | "default" | "with_claim" if mode == choice => {}
+            "reference" | "default" | "prepared" | "with_claim" if mode == choice => {}
             "compressed" => compressed = true,
             "q3" => options.product = ProductKernel::QuadraticThree,
             "q2" => options.product = ProductKernel::QuadraticClaim,
@@ -355,6 +361,7 @@ fn benchmarks(c: &mut Criterion) {
     let engine = match mode.as_str() {
         "reference" => Engine::Reference,
         "default" => Engine::Default,
+        "prepared" => Engine::Prepared,
         "with_claim" => Engine::WithClaim,
         _ => Engine::Explicit(options),
     };
@@ -380,7 +387,7 @@ fn benchmarks(c: &mut Criterion) {
                 print_widths(name, get());
             }
             group.throughput(Throughput::Elements(1 << n));
-            if name == "mixed10" {
+            if name == "mixed10" && !matches!(engine, Engine::Prepared) {
                 // Keep the same allocation live for both conditions. A lazy
                 // buffer also avoids the sweep allocation for unrelated cases.
                 let storage = OnceCell::new();
@@ -399,6 +406,9 @@ fn benchmarks(c: &mut Criterion) {
                 "claim", "first", "bind", "later", "supplied", "total", "convert", "delivery",
                 "terminal",
             ] {
+                if matches!(engine, Engine::Prepared) && stage != "total" {
+                    continue;
+                }
                 if matches!(stage, "delivery" | "terminal") {
                     group.throughput(Throughput::Elements(1));
                 }
@@ -432,6 +442,9 @@ fn benchmarks(c: &mut Criterion) {
                             BatchSize::PerIteration,
                         ),
                         "supplied" => b.iter(|| x.proof(black_box(x.sum))),
+                        "total" if matches!(engine, Engine::Prepared) => {
+                            b.iter(|| x.proof(black_box(x.sum)))
+                        }
                         "total" => b.iter(|| x.proof(claim())),
                         "convert" => b.iter(|| {
                             for table in black_box(&x.tables) {

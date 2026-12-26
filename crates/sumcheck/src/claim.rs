@@ -3,6 +3,7 @@ use alloc::{vec, vec::Vec};
 use kyet_field::{BinaryField, Field, Quadratic128};
 
 /// The circuit must evaluate to `value` at `point`.
+#[must_use = "check the terminal circuit value against independent or authenticated openings"]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EvaluationClaim<F> {
     /// Challenges in binding order, least significant variable first.
@@ -27,7 +28,7 @@ impl<F: BinaryField> EvaluationClaim<F> {
 
 /// Computes the Boolean sum with a single scan of the original tables.
 ///
-/// Checks the same dimensions and input count as [`crate::Prover::new`].
+/// Checks the input dimensions and count independently of dense folding capacity.
 /// Embeds one row at a time and allocates one scalar per input and gate.
 /// A zero-input circuit has the same value at every vertex.
 pub fn initial_claim(
@@ -35,7 +36,7 @@ pub fn initial_claim(
     num_vars: usize,
     tables: &[Table<'_>],
 ) -> Result<Quadratic128, Error> {
-    inputs::validate(circuit, num_vars, tables)?;
+    let entries = inputs::validate_shape(circuit, num_vars, tables)?;
     if tables.is_empty() {
         return if num_vars == 0 {
             circuit.evaluate(&[])
@@ -46,7 +47,7 @@ pub fn initial_claim(
     let mut row = vec![Quadratic128::ZERO; tables.len()];
     let mut scratch = vec![Quadratic128::ZERO; circuit.gates().len()];
     let mut sum = Quadratic128::ZERO;
-    for index in 0..crate::cube_size(num_vars)? {
+    for index in 0..entries {
         for (x, table) in row.iter_mut().zip(tables) {
             *x = table.value(index);
         }

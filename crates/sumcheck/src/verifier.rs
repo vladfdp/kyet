@@ -20,6 +20,9 @@ impl<F: BinaryField> Verifier<F> {
     /// Starts from the public sum, reserving one scalar per variable.
     ///
     /// Rejects dimensions whose cube size does not fit in `usize`.
+    /// The caller must choose a sufficiently large challenge field and
+    /// sample each challenge independently and uniformly after receipt.
+    /// Small fields can exercise algebra without providing useful soundness.
     pub fn new(circuit: &Circuit<F>, num_vars: usize, claim: F) -> Result<Self, Error> {
         cube_size(num_vars)?;
         Ok(Self {
