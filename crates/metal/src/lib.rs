@@ -70,8 +70,16 @@ mod tiles;
 pub use product_round::product_messages;
 pub mod additive;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod bitdot;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod dot;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod packed;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod scales;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod scan;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod sliced;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+pub use dot::DotKernel;

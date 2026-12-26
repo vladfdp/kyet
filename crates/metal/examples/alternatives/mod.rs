@@ -6,6 +6,7 @@ use std::{fmt::Debug, hint::black_box, time::Instant};
 
 mod boolean;
 mod transforms;
+mod tune;
 
 fn smoke() -> bool {
     std::env::args().any(|a| a == "--test")
@@ -179,6 +180,9 @@ pub(super) fn run() {
     let mut gpu = MetalContext::new().unwrap();
     eprintln!("MSL 3.0 {:?}", gpu.device_info());
     println!("case\twall_ns\tgpu_ns\tpeak_bytes\tsample");
+    if std::env::args().any(|a| a == "--tune") {
+        return tune::run(&mut gpu);
+    }
     for (n, b) in ordered([(16, 2), (16, 32), (20, 4)]) {
         if smoke() && b != 2 {
             continue;
