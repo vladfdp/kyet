@@ -53,13 +53,13 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC02.23 | end-to-end proof | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
 | SC02.24 | conversion | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
 | SC02.25 | fixed alpha scaling | Coordinator | SC01 | Oracle | verified | df84b15 | [checks + sc02-base series](002-sc02.md) |
-| SC03.01 | reachable gate order | Circuit | SC02 | Tables | pending | — | — |
-| SC03.02 | unreachable gates | Circuit | SC02 | Tables | pending | — | — |
-| SC03.03 | shared consumers | Circuit | SC02 | Tables | pending | — | — |
-| SC03.04 | last-use slot reuse | Circuit | SC02 | Tables | pending | — | — |
-| SC03.05 | allocation and peak bytes | Circuit | SC02 | Tables | pending | — | — |
-| SC03.06 | backwards coefficient pruning | Circuit | SC02 | Tables | pending | — | — |
-| SC03.07 | pruning union at shared nodes | Circuit | SC02 | Tables | pending | — | — |
+| SC03.01 | reachable gate order | Circuit | SC02 | Tables | verified | acd6e84 | [checks + sc03-ref series](003-sc03.md) |
+| SC03.02 | unreachable gates | Circuit | SC02 | Tables | verified | acd6e84 | [checks + sc03-ref series](003-sc03.md) |
+| SC03.03 | shared consumers | Circuit | SC02 | Tables | verified | acd6e84 | [checks + sc03-ref series](003-sc03.md) |
+| SC03.04 | last-use slot reuse | Circuit | SC02 | Tables | verified | acd6e84 | [checks + sc03-ref series](003-sc03.md) |
+| SC03.05 | allocation and peak bytes | Circuit | SC02 | Tables | verified | acd6e84 | [checks + sc03-ref series](003-sc03.md) |
+| SC03.06 | backwards coefficient pruning | Circuit | SC02 | Tables | verified | acd6e84 | [checks + sc03-ref series](003-sc03.md) |
+| SC03.07 | pruning union at shared nodes | Circuit | SC02 | Tables | verified | acd6e84 | [checks + sc03-ref series](003-sc03.md) |
 | SC04.01 | quadratic full | Oracle | SC02 | Coordinator | pending | — | — |
 | SC04.02 | three products supplied | Oracle | SC02 | Coordinator | pending | — | — |
 | SC04.03 | three products end-to-end | Oracle | SC02 | Coordinator | pending | — | — |

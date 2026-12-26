@@ -10,3 +10,7 @@
 ## 2026-12-26 · SC02
 
 Keep factored inputs when possible. At 16 variables identical factored, shared and expanded expressions took 9.081, 11.430 and 40.377 ms including the initial sum. The ten-column proof at 18 variables took 56.580 ms, versus 41.348 ms with a supplied sum. The older one-round workload has different boundaries, so a whole-proof speedup is unavailable. [Evidence and alternatives](002-sc02.md).
+
+## 2026-12-26 · SC03
+
+Keep scheduling and pruning explicit for now. Skipping three unused squares at 16 variables improves total time 3.42× and 5.50× in opposite orders. Scheduling raised the cost of the expanded circuit in both trials, despite a smaller arena. Across 46 first-pass proofs the median ratios were 1.019× scheduled and 1.018× pruned. [Evidence and alternatives](003-sc03.md).
