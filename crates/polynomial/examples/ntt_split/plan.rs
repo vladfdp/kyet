@@ -13,6 +13,10 @@ pub const SHARED: usize = 0;
 pub const EXPANDED: usize = 1;
 pub const STAGED: usize = 2;
 pub const DIFFERENCE: usize = 3;
+pub const UNDO: usize = 4;
+pub const UNDO_EXPANDED: usize = 5;
+pub const UNDO_STAGED: usize = 6;
+pub const UNDO_DIFFERENCE: usize = 7;
 
 pub trait Coefficients<F>: Copy {
     fn new(t: F, l: F, r: F, mode: usize) -> Self;
@@ -68,7 +72,10 @@ impl<F: BinaryField, T: Coefficients<F>> Maps<F, T> {
         assert!(UNROLL >= 2 && UNROLL.is_multiple_of(2));
         assert!(width == 1 || width.is_multiple_of(4) && width > 0);
         assert_eq!(Some(data.len()), (1usize << self.dim).checked_mul(width));
-        if self.dim % 2 == 1 {
+        let top = |data: &mut [F]| {
+            if self.dim.is_multiple_of(2) {
+                return;
+            }
             let (lo, hi) = data.split_at_mut(data.len() / 2);
             if self.shift.is_zero() {
                 for (x, y) in lo.iter().zip(hi) {
@@ -76,39 +83,53 @@ impl<F: BinaryField, T: Coefficients<F>> Maps<F, T> {
                 }
             } else {
                 for (x, y) in lo.iter_mut().zip(hi) {
+                    if MODE >= UNDO {
+                        *y += *x;
+                    }
                     *x += y.mul_by_constant(self.shift);
-                    *y += *x;
+                    if MODE < UNDO {
+                        *y += *x;
+                    }
                 }
             }
-        }
+        };
         if self.rows.is_empty() {
-            return;
+            return top(data);
         }
         let tile = self.rows.len().min(self.tile.max(1));
-        for i in (tile..self.rows.len()).rev() {
-            let h = (4 * width) << (2 * i);
-            for (block, map) in data.chunks_exact_mut(h).zip(&self.rows[i]) {
-                map.apply::<MODE, UNROLL>(block);
-            }
-        }
         let stride = width << (2 * tile);
-        for (index, chunk) in data.chunks_exact_mut(stride).enumerate() {
-            for i in (1..tile).rev() {
-                let h = (4 * width) << (2 * i);
-                let start = (stride * index) / h;
-                for (block, map) in chunk.chunks_exact_mut(h).zip(&self.rows[i][start..]) {
-                    map.apply::<MODE, UNROLL>(block);
-                }
-            }
-            let groups = stride / (4 * width);
-            let maps = &self.rows[0][index * groups..][..groups];
-            if width == 1 {
+        let stage = |chunk: &mut [F], index: usize, i: usize| {
+            let h = (4 * width) << (2 * i);
+            let start = (stride * index) / h;
+            let maps = &self.rows[i][start..][..chunk.len() / h];
+            if i == 0 && width == 1 {
                 T::leaves::<MODE>(chunk, maps);
             } else {
-                for (block, map) in chunk.chunks_exact_mut(4 * width).zip(maps) {
+                for (block, map) in chunk.chunks_exact_mut(h).zip(maps) {
                     map.apply::<MODE, UNROLL>(block);
                 }
             }
+        };
+        if MODE < UNDO {
+            top(data);
+            for i in (tile..self.rows.len()).rev() {
+                stage(data, 0, i);
+            }
+            for (index, chunk) in data.chunks_exact_mut(stride).enumerate() {
+                for i in (0..tile).rev() {
+                    stage(chunk, index, i);
+                }
+            }
+        } else {
+            for (index, chunk) in data.chunks_exact_mut(stride).enumerate() {
+                for i in 0..tile {
+                    stage(chunk, index, i);
+                }
+            }
+            for i in tile..self.rows.len() {
+                stage(data, 0, i);
+            }
+            top(data);
         }
     }
 
@@ -132,6 +153,9 @@ macro_rules! planner {
             }
             pub fn forward_batch(&mut self, data: &mut [$f], width: usize) {
                 self.0.run::<$mode, $unroll>(data, width)
+            }
+            pub fn inverse_batch(&self, data: &mut [$f], width: usize) {
+                self.0.run::<UNDO, $unroll>(data, width)
             }
             pub fn bytes(&self) -> usize {
                 self.0.bytes()

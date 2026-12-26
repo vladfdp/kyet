@@ -9,6 +9,7 @@ pub enum Method {
     Direct,
     Rader,
     Cyclic,
+    Translated,
 }
 
 // Karatsuba multiplication with an explicit full-length destination,
@@ -82,6 +83,47 @@ fn cyclic<F: Field>(a: &[F], b: &[F], out: &mut [F], scratch: &mut [F], cut: usi
     }
 }
 
+// The substitution X = 1 + Y turns X^m + 1 into Y^m for a power of
+// two m. This subset sum is its own inverse in characteristic two.
+fn translate_one<F: Field>(words: &mut [F]) {
+    let mut h = 1;
+    while h < words.len() {
+        for block in words.chunks_exact_mut(2 * h) {
+            let (lo, hi) = block.split_at_mut(h);
+            for (x, y) in lo.iter_mut().zip(hi) {
+                *x += *y;
+            }
+        }
+        h *= 2;
+    }
+}
+
+// Compute only coefficients below degree n. The bottom product has
+// length n, the cross terms need h coefficients and the top drops out.
+fn truncated<F: Field>(a: &[F], b: &[F], out: &mut [F], scratch: &mut [F], cut: usize) {
+    let n = out.len();
+    if n <= cut {
+        out.fill(F::ZERO);
+        for (i, &x) in a.iter().enumerate() {
+            for (dst, &y) in out[i..].iter_mut().zip(b) {
+                *dst += x * y;
+            }
+        }
+        return;
+    }
+    let h = n / 2;
+    let (a0, a1) = a.split_at(h);
+    let (b0, b1) = b.split_at(h);
+    product(a0, b0, out, scratch, cut);
+    let (mid, work) = scratch.split_at_mut(h);
+    for (x, y) in [(a0, b1), (a1, b0)] {
+        truncated(x, y, mid, work, cut);
+        for (dst, &add) in out[h..].iter_mut().zip(mid.iter()) {
+            *dst += add;
+        }
+    }
+}
+
 /// A prime factor of 2^d−1. For the supported dimensions, p−1 is a power of two.
 struct Axis<F> {
     p: usize,
@@ -124,7 +166,10 @@ impl<F: BinaryField> Axis<F> {
         for i in 1..m {
             order[i] = order[i - 1] * g % p;
         }
-        let table = order.iter().map(|&j| powers[j]).collect();
+        let mut table: Vec<_> = order.iter().map(|&j| powers[j]).collect();
+        if method == Method::Translated {
+            translate_one(&mut table);
+        }
         Self {
             p,
             method,
@@ -153,8 +198,14 @@ impl<F: BinaryField> Axis<F> {
                 *word = line[self.order[(m - i) % m]];
             }
             let (conv, work) = scratch.split_at_mut(2 * m);
-            if self.method == Method::Cyclic {
-                cyclic(input, &self.table, &mut conv[..m], work, self.cut);
+            if matches!(self.method, Method::Cyclic | Method::Translated) {
+                if self.method == Method::Cyclic {
+                    cyclic(input, &self.table, &mut conv[..m], work, self.cut);
+                } else {
+                    translate_one(input);
+                    truncated(input, &self.table, &mut conv[..m], work, self.cut);
+                    translate_one(&mut conv[..m]);
+                }
                 for (i, &idx) in self.order.iter().enumerate() {
                     line[idx] = at_zero + conv[i];
                 }
@@ -271,12 +322,18 @@ impl<F: BinaryField> Hybrid<F> {
         fields * size_of::<F>() + indices * size_of::<usize>()
     }
 
-    fn inner_dft(&mut self, data: &mut [F]) {
+    fn inner_dft(&mut self, data: &mut [F], inverse: bool) {
         let n = self.work.len();
         let a = data[0];
-        data[0] += data[n];
-        for (dst, &i) in self.work.iter_mut().zip(&self.gather) {
-            *dst = data[i];
+        if inverse {
+            for (dst, &i) in self.work.iter_mut().zip(&self.scatter) {
+                *dst = data[i];
+            }
+        } else {
+            data[0] += data[n];
+            for (dst, &i) in self.work.iter_mut().zip(&self.gather) {
+                *dst = data[i];
+            }
         }
         let mut stride = 1;
         for axis in &self.axes {
@@ -295,16 +352,31 @@ impl<F: BinaryField> Hybrid<F> {
             stride *= axis.p;
         }
         data[0] = a;
-        for (&idx, &v) in self.scatter.iter().zip(&self.work) {
-            data[idx] = v;
+        if inverse {
+            // DFT squared is exponent negation times n. Every axis has odd
+            // length, so n is one in F. Undo folding with the isolated value.
+            data[n] = self.work[0] + a;
+            for (&k, &v) in self.gather[1..].iter().zip(&self.work[1..]) {
+                data[n - k] = v;
+            }
+        } else {
+            for (&idx, &v) in self.scatter.iter().zip(&self.work) {
+                data[idx] = v;
+            }
         }
     }
 
-    /// Evaluate full-field coefficients on the original affine domain.
-    pub fn forward(&mut self, data: &mut [F]) {
+    /// Evaluate or interpolate full-field words on the original affine domain.
+    pub fn run(&mut self, data: &mut [F], inverse: bool) {
         let size = self.inner.size();
-        self.outer.forward_batch(data, size).unwrap();
+        if !inverse {
+            self.outer.forward_batch(data, size).unwrap();
+        }
         for (index, block) in data.chunks_exact_mut(size).enumerate() {
+            if inverse {
+                self.inner_dft(block, true);
+                self.inner.monomial_to_novel(block).unwrap();
+            }
             // Translation acts by a shear on each bit, since w_i is additive.
             let mut t = self.offsets[index];
             for i in 0..self.inner.basis().len() {
@@ -320,8 +392,13 @@ impl<F: BinaryField> Hybrid<F> {
                 }
                 t = t.square() + t;
             }
-            self.inner.novel_to_monomial(block).unwrap();
-            self.inner_dft(block);
+            if !inverse {
+                self.inner.novel_to_monomial(block).unwrap();
+                self.inner_dft(block, false);
+            }
+        }
+        if inverse {
+            self.outer.inverse_batch(data, size).unwrap();
         }
     }
 }
@@ -348,6 +425,13 @@ mod tests {
             for cut in [1, 2, 4, 8, 16] {
                 let mut actual = vec![Binary64::ZERO; m];
                 cyclic(&x, &y, &mut actual, &mut vec![Binary64::ZERO; 4 * m], cut);
+                assert_eq!(actual, expected);
+                let mut a = x.clone();
+                let mut b = y.clone();
+                translate_one(&mut a);
+                translate_one(&mut b);
+                truncated(&a, &b, &mut actual, &mut vec![Binary64::ZERO; 4 * m], cut);
+                translate_one(&mut actual);
                 assert_eq!(actual, expected);
             }
         }

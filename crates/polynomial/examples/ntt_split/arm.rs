@@ -1,6 +1,9 @@
 //! M1-only polynomial products for the experimental block matrices.
 
-use super::{Coefficients, DIFFERENCE, EXPANDED, SHARED, STAGED};
+use super::{
+    Coefficients, DIFFERENCE, EXPANDED, SHARED, STAGED, UNDO, UNDO_DIFFERENCE, UNDO_EXPANDED,
+    UNDO_STAGED,
+};
 use core::arch::aarch64::*;
 use kyet_field::{Binary64 as F, Binary128 as G, Field};
 
@@ -119,7 +122,28 @@ fn quad<R: Ring, const MODE: usize>(
     [t, l, r, z, w, v]: [R::Multiplier; 6],
 ) -> [V; 4] {
     let (mul, red) = (R::mul, R::reduce);
-    if MODE == EXPANDED || MODE == DIFFERENCE {
+    if MODE >= UNDO {
+        let q = xor(a, b);
+        let s = xor(c, d);
+        let bottom = xor(q, s);
+        let middle = xor(q, red(mul(bottom, t)));
+        let p = mul(q, l);
+        if MODE == UNDO_STAGED {
+            let h = xor(a, red(p));
+            let k = xor3(h, c, red(mul(s, r)));
+            return [xor(h, red(mul(k, t))), middle, k, bottom];
+        }
+        let k = xor3(a, c, red(p + mul(s, r)));
+        // Expand l*q+t*k directly in q,s or in q,q+s. Either removes
+        // the dependency on reducing k at the cost of extra products.
+        let left = match MODE {
+            UNDO => xor(a, red(p + mul(k, t))),
+            UNDO_EXPANDED => xor(a, red(mul(xor(a, c), t) + mul(q, z) + mul(s, w))),
+            UNDO_DIFFERENCE => xor(a, red(mul(xor(a, c), t) + mul(q, z) + mul(bottom, w))),
+            _ => unreachable!(),
+        };
+        [left, middle, k, bottom]
+    } else if MODE == EXPANDED || MODE == DIFFERENCE {
         let p = mul(c, t);
         let delta = xor(c, red(mul(b, z) + mul(d, v)));
         let q = xor(b, red(mul(d, t)));
@@ -153,6 +177,10 @@ fn factors<B: Field>(t: B, l: B, r: B, mode: usize) -> [B; 6] {
         if mode == EXPANDED {
             w = l * t;
         }
+    }
+    if mode == UNDO_EXPANDED || mode == UNDO_DIFFERENCE {
+        z = l + t * (if mode == UNDO_EXPANDED { l } else { l + r });
+        w = t * r;
     }
     [t, l, r, z, w, v]
 }
@@ -199,6 +227,13 @@ impl<const N: usize> Coefficients<F> for Map64<N> {
         if N == 2 && (self.0[0] | self.0[1]) == 0 {
             let r = F::CANTOR_BASIS[1];
             for (((w, x), y), z) in a.iter().zip(b).zip(c).zip(d) {
+                if MODE >= UNDO {
+                    *x += *w;
+                    *z += *y;
+                    *y += *w + *z * r;
+                    *z += *x;
+                    continue;
+                }
                 *z += *x;
                 *x += *w;
                 *y += *w + *z * r;
@@ -240,6 +275,17 @@ impl<const N: usize> Coefficients<F> for Map64<N> {
         if let [a, b, c, d] = last {
             let [t, l, r] =
                 core::array::from_fn(|i| F::from_bits(maps.last().unwrap().factor(i)).unwrap());
+            if MODE >= UNDO {
+                *b += *a;
+                *d += *c;
+                *a += *b * l;
+                *c += *d * r;
+                *c += *a;
+                *d += *b;
+                *a += *c * t;
+                *b += *d * t;
+                return;
+            }
             *a += *c * t;
             *b += *d * t;
             *c += *a;
@@ -310,6 +356,13 @@ impl<const N: usize> Coefficients<G> for Map128<N> {
         if N == 2 && self.0.iter().flatten().all(|&x| element(x).is_zero()) {
             let r = G::CANTOR_BASIS[1];
             for (((w, x), y), z) in a.iter().zip(b).zip(c).zip(d) {
+                if MODE >= UNDO {
+                    *x += *w;
+                    *z += *y;
+                    *y += *w + *z * r;
+                    *z += *x;
+                    continue;
+                }
                 *z += *x;
                 *x += *w;
                 *y += *w + *z * r;

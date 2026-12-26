@@ -32,19 +32,31 @@ struct Case<F> {
     expected: Vec<F>,
     rounds: usize,
     reverse: bool,
+    inverse: bool,
 }
 
 impl<F: BinaryField> Case<F> {
-    fn new(plan: AdditiveNtt<F>, sample: impl Fn(u128) -> F, rounds: usize, reverse: bool) -> Self {
+    fn new(
+        plan: AdditiveNtt<F>,
+        sample: impl Fn(u128) -> F,
+        rounds: usize,
+        reverse: bool,
+        inverse: bool,
+    ) -> Self {
         let input: Vec<_> = words().take(plan.size()).map(sample).collect();
         let mut expected = input.clone();
-        plan.forward(&mut expected).unwrap();
+        if inverse {
+            plan.inverse(&mut expected).unwrap();
+        } else {
+            plan.forward(&mut expected).unwrap();
+        }
         Self {
             plan,
             input,
             expected,
             rounds,
             reverse,
+            inverse,
         }
     }
 
@@ -66,6 +78,8 @@ impl<F: BinaryField> Case<F> {
                     let begin = Instant::now();
                     if k == 1 {
                         candidate(black_box(&mut data));
+                    } else if self.inverse {
+                        self.plan.inverse(black_box(&mut data)).unwrap();
                     } else {
                         self.plan.forward(black_box(&mut data)).unwrap();
                     }
@@ -92,8 +106,11 @@ impl<F: BinaryField> Case<F> {
     target_feature = "aes",
     target_feature = "neon",
 ))]
-fn matrix(m: usize, rounds: usize, reverse: bool, sweep: bool) {
-    use plan::{DIFFERENCE, EXPANDED, Full64, Full128, Plan64, Plan128, SHARED, STAGED};
+fn matrix(m: usize, rounds: usize, reverse: bool, sweep: bool, inverse: bool) {
+    use plan::{
+        DIFFERENCE, EXPANDED, Full64, Full128, Plan64, Plan128, SHARED, STAGED, UNDO,
+        UNDO_DIFFERENCE, UNDO_EXPANDED, UNDO_STAGED,
+    };
     macro_rules! field {
         ($f:ty,$plan:ty,$short:ty) => {{
             for s in [0, 0x3f69_9b6b_5095_0041_6ab0_d75a_9079_a44d_u128] {
@@ -104,25 +121,53 @@ fn matrix(m: usize, rounds: usize, reverse: bool, sweep: bool) {
                     f,
                     rounds,
                     reverse,
+                    inverse,
                 );
                 let mut baseline = <$plan>::new(m, shift);
                 let mut copy = case.input.clone();
-                baseline.forward(&mut copy);
+                if inverse {
+                    baseline.inverse_batch(&mut copy, 1);
+                } else {
+                    baseline.forward(&mut copy);
+                }
                 assert_eq!(copy, case.expected);
                 for width in [1, 8] {
                     if rounds == 0 && m <= 11 {
-                        let mut reference = case.input.repeat(width);
+                        let mut reference = words()
+                            .take(case.plan.size() * width)
+                            .map(f)
+                            .collect::<Vec<_>>();
                         let mut actual = reference.clone();
-                        case.plan.forward_batch(&mut reference, width).unwrap();
+                        if inverse {
+                            case.plan.inverse_batch(&mut reference, width).unwrap();
+                        } else {
+                            case.plan.forward_batch(&mut reference, width).unwrap();
+                        }
                         let mut compact = <$short>::new(m, shift);
-                        compact.forward_batch(&mut actual, width);
+                        if inverse {
+                            compact.inverse_batch(&mut actual, width);
+                        } else {
+                            compact.forward_batch(&mut actual, width);
+                        }
                         assert_eq!(actual, reference);
-                        baseline.forward_batch(&mut actual, width);
-                        case.plan.forward_batch(&mut reference, width).unwrap();
+                        if inverse {
+                            baseline.inverse_batch(&mut actual, width);
+                        } else {
+                            baseline.forward_batch(&mut actual, width);
+                        }
+                        if inverse {
+                            case.plan.inverse_batch(&mut reference, width).unwrap();
+                        } else {
+                            case.plan.forward_batch(&mut reference, width).unwrap();
+                        }
                         assert_eq!(actual, reference);
                     }
                 }
-                let mut modes = [SHARED, EXPANDED, STAGED, DIFFERENCE];
+                let mut modes = if inverse {
+                    [UNDO, UNDO_EXPANDED, UNDO_STAGED, UNDO_DIFFERENCE]
+                } else {
+                    [SHARED, EXPANDED, STAGED, DIFFERENCE]
+                };
                 let mut tiles = vec![12];
                 if sweep {
                     tiles.extend([4, 8, 10, 14, 24]);
@@ -136,7 +181,13 @@ fn matrix(m: usize, rounds: usize, reverse: bool, sweep: bool) {
                     let mut p = <$short>::configured(m, shift, SHARED, tile);
                     let ns = time.elapsed().as_nanos();
                     if tile == 12 {
-                        case.measure("compact", p.bytes(), ns, |v| p.forward(v));
+                        case.measure("compact", p.bytes(), ns, |v| {
+                            if inverse {
+                                p.inverse_batch(v, 1)
+                            } else {
+                                p.forward(v)
+                            }
+                        });
                     }
                     if sweep {
                         macro_rules! compact {
@@ -145,7 +196,13 @@ fn matrix(m: usize, rounds: usize, reverse: bool, sweep: bool) {
                                     &format!("compact-{tile}-{}", $u),
                                     p.bytes(),
                                     ns,
-                                    |v| p.run::<SHARED, $u>(v),
+                                    |v| {
+                                        if inverse {
+                                            p.run::<UNDO, $u>(v)
+                                        } else {
+                                            p.run::<SHARED, $u>(v)
+                                        }
+                                    },
                                 )
                             };
                         }
@@ -159,7 +216,7 @@ fn matrix(m: usize, rounds: usize, reverse: bool, sweep: bool) {
                         let time = Instant::now();
                         let p = <$plan>::configured(m, shift, mode, tile);
                         let ns = time.elapsed().as_nanos();
-                        let name = ["shared", "expanded", "staged", "difference"][mode];
+                        let name = ["shared", "expanded", "staged", "difference"][mode % 4];
                         macro_rules! measure {
                             ($id:ident,$u:literal) => {
                                 case.measure(&format!("{name}-{tile}-{}", $u), p.bytes(), ns, |v| {
@@ -174,6 +231,10 @@ fn matrix(m: usize, rounds: usize, reverse: bool, sweep: bool) {
                                     EXPANDED => measure!(EXPANDED, $u),
                                     STAGED => measure!(STAGED, $u),
                                     DIFFERENCE => measure!(DIFFERENCE, $u),
+                                    UNDO => measure!(UNDO, $u),
+                                    UNDO_STAGED => measure!(UNDO_STAGED, $u),
+                                    UNDO_EXPANDED => measure!(UNDO_EXPANDED, $u),
+                                    UNDO_DIFFERENCE => measure!(UNDO_DIFFERENCE, $u),
                                     _ => unreachable!(),
                                 }
                             };
@@ -195,7 +256,7 @@ fn matrix(m: usize, rounds: usize, reverse: bool, sweep: bool) {
 #[path = "ntt_split/cyclic.rs"]
 mod cyclic;
 
-fn multipoint(m: usize, rounds: usize, reverse: bool) {
+fn multipoint(m: usize, rounds: usize, reverse: bool, inverse: bool) {
     use cyclic::{Hybrid, Method};
     macro_rules! evaluate {
         ($f:ty,$to_word:expr) => {{
@@ -207,6 +268,7 @@ fn multipoint(m: usize, rounds: usize, reverse: bool) {
                     f,
                     rounds,
                     reverse,
+                    inverse,
                 );
                 let mut plans = vec![
                     ("direct", Method::Direct, 1),
@@ -215,6 +277,9 @@ fn multipoint(m: usize, rounds: usize, reverse: bool) {
                     ("circular", Method::Cyclic, 4),
                     ("circular", Method::Cyclic, 8),
                     ("circular", Method::Cyclic, 16),
+                    ("translated", Method::Translated, 4),
+                    ("translated", Method::Translated, 8),
+                    ("translated", Method::Translated, 16),
                 ];
                 let mut sizes = vec![2, 4, 8, 16];
                 if reverse {
@@ -230,7 +295,7 @@ fn multipoint(m: usize, rounds: usize, reverse: bool) {
                         let mut p = Hybrid::new(case.plan.basis(), shift, d, method, cut, $to_word);
                         let ns = time.elapsed().as_nanos();
                         case.measure(&format!("{kind}-{d}-{cut}"), p.bytes(), ns, |v| {
-                            p.forward(v)
+                            p.run(v, inverse)
                         });
                     }
                 }
@@ -244,9 +309,11 @@ fn multipoint(m: usize, rounds: usize, reverse: bool) {
 #[test]
 fn additive_order_after_cyclic_transforms() {
     for m in 2..=10 {
-        multipoint(m, 0, false);
+        multipoint(m, 0, false, false);
+        multipoint(m, 0, false, true);
     }
-    multipoint(16, 0, false);
+    multipoint(16, 0, false, false);
+    multipoint(16, 0, false, true);
 }
 
 fn main() {
@@ -266,16 +333,18 @@ fn main() {
     println!(
         "bits\tpoints\tshifted\tmethod\tbytes\tsetup_ns\tround\tcandidate_first\tkyet_ns\tcandidate_ns"
     );
+    let inverse = kind.starts_with("inverse-");
+    let mode = kind.strip_prefix("inverse-").unwrap_or(&kind);
     for m in sizes {
-        match kind.as_str() {
+        match mode {
             #[cfg(all(
                 target_arch = "aarch64",
                 target_vendor = "apple",
                 target_feature = "aes",
                 target_feature = "neon"
             ))]
-            "matrix" | "sweep" => matrix(m, rounds, reverse, kind == "sweep"),
-            "cyclic" => multipoint(m, rounds, reverse),
+            "matrix" | "sweep" => matrix(m, rounds, reverse, mode == "sweep", inverse),
+            "cyclic" => multipoint(m, rounds, reverse, inverse),
             _ => panic!("unsupported experiment on this host"),
         }
     }
@@ -291,6 +360,7 @@ fn main() {
 #[test]
 fn block_matrices_agree() {
     for m in 0..=13 {
-        matrix(m, 0, false, true);
+        matrix(m, 0, false, true, false);
+        matrix(m, 0, false, true, true);
     }
 }
