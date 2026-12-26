@@ -30,3 +30,7 @@ Use index doubling for internal equal-ID products. Keep the two-product kernel a
 ## 2026-12-26 · SC07
 
 Keep full normalized coefficients as the default. Compression saves one element per positive-degree round against fixed widths. The 18-variable mixed proof sends 54 instead of 72 elements, a 288-byte payload reduction assuming 16 bytes per element. Median total ratios were 0.999× and 0.998×. There is no wire format. [Evidence and alternatives](007-sc07.md).
+
+## 2026-12-26 · SC08
+
+Consider native first messages for mixed graphs. At 18 variables this reduced first-message time from 16.20 to 12.97 ms and from 17.00 to 13.23 ms. Whole-proof speedups were 1.063× and 1.040×. Direct products still warrant a separate choice. [Evidence and alternatives](008-sc08.md).

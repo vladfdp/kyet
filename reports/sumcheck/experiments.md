@@ -90,15 +90,15 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC07.08 | bad widths | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
 | SC07.09 | wrong claim | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
 | SC07.10 | terminal tampering | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
-| SC08.01 | widened pairs | Tables | SC02 | Circuit | pending | — | — |
-| SC08.02 | bit selection | Tables | SC02 | Circuit | pending | — | — |
-| SC08.03 | base product | Tables | SC02 | Circuit | pending | — | — |
-| SC08.04 | mixed multiplication | Tables | SC02 | Circuit | pending | — | — |
-| SC08.05 | extension constant | Tables | SC02 | Circuit | pending | — | — |
-| SC08.06 | permutation | Tables | SC02 | Circuit | pending | — | — |
-| SC08.07 | conversion | Tables | SC02 | Circuit | pending | — | — |
-| SC08.08 | one switch | Tables | SC02 | Circuit | pending | — | — |
-| SC08.09 | ten-column scale | Tables | SC02 | Circuit | pending | — | — |
+| SC08.01 | widened pairs | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
+| SC08.02 | bit selection | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
+| SC08.03 | base product | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
+| SC08.04 | mixed multiplication | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
+| SC08.05 | extension constant | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
+| SC08.06 | permutation | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
+| SC08.07 | conversion | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
+| SC08.08 | one switch | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
+| SC08.09 | ten-column scale | Tables | SC02 | Circuit | verified | 221e5c6 | [checks + sc08-ref series](008-sc08.md) |
 | SC09.01 | separate scans | Tables | SC02 | Circuit | pending | — | — |
 | SC09.02 | fused first | Tables | SC02 | Circuit | pending | — | — |
 | SC09.03 | fused later | Tables | SC02 | Circuit | pending | — | — |
