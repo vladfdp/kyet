@@ -27,6 +27,7 @@ mod inputs;
 mod kernels;
 mod prover;
 mod round;
+mod stream;
 mod verifier;
 
 pub use claim::{EvaluationClaim, initial_claim};
@@ -37,6 +38,7 @@ pub use expression::{Circuit, Gate};
 pub use inputs::Table;
 pub use kernels::{Options, ProductKernel};
 pub use prover::Prover;
+pub use stream::{PackedBits, Source, StreamingProver};
 pub use verifier::Verifier;
 
 /// Full round message in ascending monomial order, with trailing zeros removed.

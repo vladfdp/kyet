@@ -4,6 +4,8 @@
 mod common;
 #[path = "support/eq.rs"]
 mod eq;
+#[path = "support/stream.rs"]
+mod stream;
 
 use std::{cell::OnceCell, hint::black_box};
 
@@ -345,6 +347,15 @@ fn benchmarks(c: &mut Criterion) {
         eq::benchmarks(c);
     }
     if matches!(mode.as_str(), "eq_split" | "eq_stream") {
+        return;
+    }
+    if matches!(
+        mode.as_str(),
+        "reference" | "default" | "packed" | "delay2" | "delay4" | "stream"
+    ) {
+        stream::benchmarks(c);
+    }
+    if matches!(mode.as_str(), "packed" | "delay2" | "delay4" | "stream") {
         return;
     }
     let mut product_set = false;
