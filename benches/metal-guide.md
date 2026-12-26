@@ -44,3 +44,9 @@ The peak column models live table and map payloads inside the operation, includi
 ## Crossover checks
 
 Pass `--follow-up` to the release example to focus on single-pair latency, conversion size, resident evaluation and packing. Combine it with `--reverse` to alternate order or `--test` for correctness. Summarize only files with the same case set and revision. The latency CPU control repeats a chain 256 times per sample for timer resolution. Divide that wall time by 256 to compare with a single GPU chain. The shuffle requires 32 active lanes on the M1 even with one useful pair. The two packing controls use warm buffers and include one extra clearing pass only in the callback path. Both verify the packed data outside the timer.
+
+## Evaluation cost diagnostic
+
+Run `cargo run --locked --release -p kyet-metal --example evaluation_cost` on an idle Apple Silicon Mac. Add `-- --test` for correctness or `-- --reverse` for the opposite order. The example uses the two-table Criterion fixture. It checks every answer and the pool's post-call size. It also checks a tiny one-pair dispatch with its own CPU result.
+
+The diagnostic rotates eight cases across sixteen blocks. Each case starts with an empty buffer pool and runs twenty calls. Separate the first five calls in each block from the fifteen steady-state observations. The wall clock includes packing and dropping or recycling the input, but excludes correctness checks and scalar output destruction. The GPU clock covers the submitted command. Evaluation includes encoding, waiting and scratch management. Never add device time to the elapsed time. The zeroed callback also differs from typed packing in validation and code generation. Use it as a control for the workflow, not an isolated store measurement.
