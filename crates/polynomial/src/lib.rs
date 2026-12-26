@@ -15,6 +15,9 @@
 //! supports systematic Reed–Solomon extension and interleaved transforms.
 //! Multilinear conversions use subset sums and Möbius inversion in place.
 //!
+//! For interleaved transforms on public Tower8 or Tower16 domains,
+//! [`TowerBatchNtt`] reuses a byte-field table across calls.
+//!
 //! # Arithmetic
 //!
 //! Borrow univariate coefficient polynomials to add, subtract or multiply them.
@@ -77,7 +80,7 @@ mod equality;
 mod multilinear;
 mod univariate;
 
-pub use additive::{AdditiveNtt, AdditiveNttError};
+pub use additive::{AdditiveNtt, AdditiveNttError, TowerBatchNtt};
 pub use equality::{equality_hypercube, evaluate_equality};
 pub use multilinear::{
     MultilinearArithmeticError, MultilinearCoefficientPolynomial, MultilinearEvaluationPolynomial,

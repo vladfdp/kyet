@@ -1,5 +1,8 @@
 //! Representation-level binary polynomial arithmetic.
 
+mod tower;
+pub use tower::TowerButterflies;
+
 /// Polynomial multiplication for compile-time basis construction. The low
 /// terms of the monic degree-N modulus are supplied in `reduction`.
 pub(crate) const fn mul_for_basis<const N: usize>(

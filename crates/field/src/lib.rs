@@ -18,6 +18,9 @@
 //!   degree two, starting from [`F2`]. The low half holds the constant
 //!   coordinate and the high half holds the linear coordinate.
 //!
+//! For batches with a shared public factor, [`TowerButterflies`] prepares
+//! byte-field maps for both [`Tower8`] and [`Tower16`].
+//!
 //! Import [`Field`] for identities and inversion. Addition in characteristic
 //! two cancels matching terms, and multiplication reduces modulo the field's
 //! defining polynomial.
@@ -77,6 +80,7 @@ mod quadratic;
 mod tower;
 mod traits;
 
+pub use arithmetic::TowerButterflies;
 pub use binary::{Binary64, Binary128, F2};
 pub use quadratic::Quadratic128;
 pub use tower::{Tower2, Tower4, Tower8, Tower16, Tower32, Tower64, Tower128};
