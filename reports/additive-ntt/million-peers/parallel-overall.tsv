@@ -1,0 +1,5 @@
+bits	direction	local_profile	local_workers	local	local_ns	peer_profile	peer_workers	peer	peer_ns	unpaired_ratio
+64	forward	fat1	8	kyet-radix4-parallel	1239187.5	thin	8	p3-lch-coset	1675625.5	1.352197
+64	inverse	thin1	8	kyet-radix4-parallel	1241250.5	thin1	8	p3-lch	1729458.5	1.393319
+128	forward	thin1	8	kyet-radix4-parallel	2796958.5	thin1	8	binius-generic-4x-c14-s6	3699000.0	1.322508
+128	inverse	thin1	8	kyet-radix4-parallel	2275375.0	fat	8	p3-lch	3988354.0	1.752834

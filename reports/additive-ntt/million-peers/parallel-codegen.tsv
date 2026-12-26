@@ -1,0 +1,17 @@
+profile	quarter	direction	start	instructions	pmull	calls	packed64_call_sites
+thin1	4	forward	0x10000f674	114	28	0	-
+thin1	4	inverse	0x10000f83c	114	28	0	-
+thin1	16	forward	0x10000f2ac	81	14	0	-
+thin1	16	inverse	0x10000f3f0	81	14	0	-
+fat1	4	forward	0x10006b540	114	28	0	-
+fat1	4	inverse	0x10006b708	114	28	0	-
+fat1	16	forward	0x10006ac68	81	14	0	-
+fat1	16	inverse	0x10006adac	81	14	0	-
+thin	4	forward	0x1000217ac	114	28	0	-
+thin	4	inverse	0x100021974	114	28	0	-
+thin	16	forward	0x1000213e4	81	14	0	-
+thin	16	inverse	0x100021528	81	14	0	-
+fat	4	forward	0x10003209c	37	0	1	0x100032108
+fat	4	inverse	0x100032130	37	0	1	0x10003219c
+fat	16	forward	0x1000313f4	37	0	1	0x100031460
+fat	16	inverse	0x100031720	37	0	1	0x10003178c

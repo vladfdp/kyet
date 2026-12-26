@@ -3,15 +3,16 @@
 set -eu
 dest=${1:-target/million-schedule}
 report=reports/additive-ntt/million-schedule
-mkdir -p "$dest"
+mkdir -p "$dest/source"
+git archive b788e5a crates/field/src crates/polynomial/src | tar -xf - -C "$dest/source"
 cargo build --locked --release --features parallel --package kyet-polynomial --message-format=json > "$dest/build.jsonl"
 path_for_crate() {
     jq -r --arg name "$1" 'select(.reason=="compiler-artifact" and .target.name==$name) | .filenames[] | select(endswith(".rlib"))' "$dest/build.jsonl" | tail -1
 }
 rayon=$(path_for_crate rayon)
 deps=$(dirname "$rayon")
-rustc --edition 2024 -O --crate-type=rlib --crate-name kyet_field crates/field/src/lib.rs --out-dir "$dest"
-rustc --edition 2024 -O --crate-type=rlib --crate-name kyet_polynomial crates/polynomial/src/lib.rs \
+rustc --edition 2024 -O --crate-type=rlib --crate-name kyet_field "$dest/source/crates/field/src/lib.rs" --out-dir "$dest"
+rustc --edition 2024 -O --crate-type=rlib --crate-name kyet_polynomial "$dest/source/crates/polynomial/src/lib.rs" \
     --extern kyet_field="$dest/libkyet_field.rlib" --extern rayon="$rayon" -L dependency="$deps" \
     --cfg 'feature="parallel"' --out-dir "$dest"
 rustc --edition 2024 -O --cfg 'feature="parallel"' --extern kyet_field="$dest/libkyet_field.rlib" \
