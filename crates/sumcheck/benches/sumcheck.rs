@@ -286,6 +286,7 @@ fn benchmarks(c: &mut Criterion) {
         "interpolate" => options.product = ProductKernel::Interpolate,
         "squares" => options.squares = true,
         "native" => options.native = true,
+        "fused" => options.fuse = true,
         "schedule" => options.schedule = true,
         "prune" => options.prune = true,
         other => panic!("unknown sumcheck configuration {other}"),

@@ -1,4 +1,5 @@
 //! CPU round construction choices.
+pub(crate) mod fused;
 pub(crate) mod mixed;
 mod products;
 mod scratch;
@@ -33,6 +34,9 @@ pub enum ProductKernel {
 /// Explicit CPU choices. The default computes all coefficients by convolution.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
+    /// Build and cache the next message during each nonterminal binding.
+    /// The caller must still deliver it before choosing the next challenge.
+    pub fuse: bool,
     /// Use native heterogeneous arithmetic for the entire first message.
     /// This overrides other message kernels until the first binding.
     pub native: bool,

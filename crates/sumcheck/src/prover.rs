@@ -21,6 +21,7 @@ pub struct Prover<'a> {
     options: Options,
     claim: Option<Q>,
     pending: Pending,
+    cached: Option<RoundPolynomial<Q>>,
 }
 
 enum Pending {
@@ -32,6 +33,7 @@ enum Pending {
 enum Tables<'a> {
     Initial(&'a [Table<'a>]),
     Uniform(Vec<Mle<Q>>),
+    Fused(Vec<Vec<Q>>),
 }
 
 impl Tables<'_> {
@@ -58,6 +60,7 @@ impl Tables<'_> {
         }
 
         match self {
+            Self::Fused(_) => unreachable!("a fused binding always caches the next message"),
             Self::Initial(tables) => visit(
                 tables,
                 entries,
@@ -112,14 +115,17 @@ impl<'a> Prover<'a> {
             options,
             claim,
             pending: Pending::Ready,
+            cached: None,
         })
     }
 
     /// Returns the full round polynomial in ascending coefficient order.
     ///
-    /// Allocates gate scratch, a pair per input and an accumulator for the
-    /// output coefficients. The suffix loop allocates nothing. Returns an
-    /// error if a message awaits binding or all variables have been bound.
+    /// The reference allocates gate scratch, a pair per input and a root
+    /// accumulator. Native gates use separate typed buffers. Direct products
+    /// use fixed-size accumulators and fusion delivers its cached message.
+    /// No suffix loop allocates. Returns an error if a message awaits binding
+    /// or all variables have been bound.
     pub fn round_polynomial(&mut self) -> Result<RoundPolynomial<Q>, Error> {
         if self.remaining == 0 {
             return Err(Error::Finished);
@@ -128,7 +134,7 @@ impl<'a> Prover<'a> {
             return Err(Error::PendingRound);
         }
         let entries = 1 << self.remaining;
-        let message = match &self.tables {
+        let message = self.cached.take().unwrap_or_else(|| match &self.tables {
             Tables::Initial(columns) if self.options.native => {
                 crate::kernels::mixed::compute(self.circuit, columns, entries)
             }
@@ -137,7 +143,7 @@ impl<'a> Prover<'a> {
                 tables.scan(entries, |pairs| round.push(pairs));
                 round.finish()
             }
-        };
+        });
         self.pending = if self.options.needs_claim() && self.remaining > 1 {
             Pending::Track(message.clone())
         } else {
@@ -151,6 +157,8 @@ impl<'a> Prover<'a> {
     /// Returns an error before a message or after the final challenge. For
     /// length `N` inputs the first call allocates `N/2` extension elements
     /// per column. Later calls fold in place and retain those capacities.
+    /// Fusion also runs the next accumulator and retains its polynomial
+    /// until delivery, except on the terminal fold.
     pub fn bind(&mut self, r: Q) -> Result<(), Error> {
         if self.remaining == 0 {
             return Err(Error::Finished);
@@ -160,19 +168,45 @@ impl<'a> Prover<'a> {
             Pending::Sent => None,
             Pending::Track(g) => Some(g.evaluate(r)),
         };
-        match &mut self.tables {
-            Tables::Initial(tables) => {
-                self.tables = Tables::Uniform(tables.iter().map(|t| t.first_fold(r)).collect());
-            }
-            Tables::Uniform(tables) => {
-                for t in tables {
-                    t.fold_in_place(r)
-                        .expect("a remaining variable implies at least two entries");
+        if self.options.fuse {
+            self.bind_fused(r);
+        } else {
+            match &mut self.tables {
+                Tables::Fused(_) => unreachable!("options are fixed at construction"),
+                Tables::Initial(tables) => {
+                    self.tables = Tables::Uniform(tables.iter().map(|t| t.first_fold(r)).collect());
+                }
+                Tables::Uniform(tables) => {
+                    for t in tables {
+                        t.fold_in_place(r)
+                            .expect("a remaining variable implies at least two entries");
+                    }
                 }
             }
         }
         self.remaining -= 1;
         Ok(())
+    }
+
+    // A cached polynomial stays private until the caller requests the message.
+    fn bind_fused(&mut self, r: Q) {
+        use crate::kernels::fused;
+        let entries = 1 << self.remaining;
+        let mut next =
+            (entries > 2).then(|| Accumulator::new(self.circuit, self.options, self.claim));
+        let consume = |pairs: &[(Q, Q)]| {
+            next.as_mut()
+                .expect("terminal fold has no suffix")
+                .push(pairs);
+        };
+        match &mut self.tables {
+            Tables::Initial(columns) => {
+                self.tables = Tables::Fused(fused::first(columns, entries, r, consume));
+            }
+            Tables::Fused(columns) => fused::later(columns, entries, r, consume),
+            Tables::Uniform(_) => unreachable!("options are fixed at construction"),
+        }
+        self.cached = next.map(Accumulator::finish);
     }
 
     /// Returns the input evaluations in input ID order after all bindings.
@@ -186,6 +220,7 @@ impl<'a> Prover<'a> {
         }
         Ok(match self.tables {
             Tables::Initial(tables) => tables.iter().map(|t| t.value(0)).collect(),
+            Tables::Fused(tables) => tables.iter().map(|t| t[0]).collect(),
             Tables::Uniform(tables) => tables.iter().map(|t| t.evaluations()[0]).collect(),
         })
     }
@@ -247,5 +282,62 @@ mod tests {
         assert_eq!(prover.round_polynomial().unwrap().coefficients(), &[Q::ONE]);
         prover.bind(Q::ONE).unwrap();
         assert!(prover.finish().unwrap().is_empty());
+    }
+
+    #[test]
+    fn fused_storage_switches_at_first_binding_and_retains_capacity() {
+        let bits = Mle::from_evaluations(vec![F2::ONE; 8]).unwrap();
+        let columns = [Table::Bit(&bits)];
+        let circuit = Circuit::new(1, vec![Gate::Input(0)], 0).unwrap();
+        let options = crate::Options {
+            fuse: true,
+            ..Default::default()
+        };
+        let mut p = Prover::with_options(&circuit, 3, &columns, options, None).unwrap();
+        let mut first_buffer = None;
+        for (i, r) in [Q::ZERO, Q::ONE, Q::new(Binary64::ONE, Binary64::ONE)]
+            .into_iter()
+            .enumerate()
+        {
+            p.round_polynomial().unwrap();
+            assert_eq!(matches!(&p.tables, Tables::Initial(_)), i == 0);
+            p.bind(r).unwrap();
+            let Tables::Fused(working) = &p.tables else {
+                panic!()
+            };
+            assert_eq!(working.len(), 1);
+            let v = &working[0];
+            assert_eq!(v.len(), 4 >> i);
+            assert_eq!(
+                *first_buffer.get_or_insert((v.as_ptr(), v.capacity())),
+                (v.as_ptr(), v.capacity())
+            );
+        }
+        assert_eq!(p.finish().unwrap(), [Q::ONE]);
+    }
+
+    #[test]
+    fn fused_constant_at_maximum_dimension_never_needs_a_claim_copy() {
+        let n = usize::BITS as usize - 1;
+        let y = Q::new(Binary64::ZERO, Binary64::ONE);
+        let c = Circuit::new(0, vec![Gate::Constant(y)], 0).unwrap();
+        let options = crate::Options {
+            fuse: true,
+            ..Default::default()
+        };
+        let mut p = Prover::with_options(&c, n, &[], options, None).unwrap();
+        // Empty columns cancel in constant time at every nonterminal suffix count.
+        for remaining in (1..=n).rev() {
+            assert_eq!(p.bind(Q::ZERO), Err(Error::MissingRound));
+            let g = p.round_polynomial().unwrap();
+            if remaining == 1 {
+                assert_eq!(g.coefficients(), &[y]);
+            } else {
+                assert!(g.coefficients().is_empty());
+            }
+            assert!(matches!(p.pending, Pending::Sent));
+            p.bind(y).unwrap();
+        }
+        assert!(p.finish().unwrap().is_empty());
     }
 }
