@@ -1,0 +1,61 @@
+# kyet-sumcheck
+
+Prove an agreed sum of a circuit over multilinear tables on the Boolean cube. The interactive protocol uses `no_std` with `alloc`. Its arithmetic is variable-time and its messages can reveal witness information. The caller supplies challenges and, where needed, a transcript, commitments and authenticated openings.
+
+Run the [two-round example](examples/interactive.rs) from the workspace root. It reuses the gate `S W` in `S W E + S W`, with three different input fields.
+
+```sh
+cargo run -p kyet-sumcheck --example interactive
+```
+
+## From a sum to a point evaluation
+
+Fix the circuit, ordered inputs, variable count `n` and claimed sum before starting. Each column has `2^n` evaluations, with variable zero at the low index bit. `Table::Bit` embeds `F2` as zero and one, `Table::Base` embeds `Binary64` as `(a,0)`, and `Table::Extension` borrows `Quadratic128` directly. The prover uses `Quadratic128` for claims, constants, messages and challenges.
+
+`Circuit::new` accepts topologically ordered gates and an output ID. `Circuit::from_products` takes weighted lists of input IDs. An empty product is one and an empty sum is zero. Repeated factors keep their powers. For example, `A² + A` for `A(x) = x` vanishes on the cube but its round polynomial is `X² + X`.
+
+```rust
+use kyet_field::{Binary64 as B, F2, Field, Quadratic128 as Q};
+use kyet_polynomial::MultilinearEvaluationPolynomial as Mle;
+use kyet_sumcheck::{Circuit, Error, Prover, Table, Verifier};
+
+fn main() -> Result<(), Error> {
+    let a = Mle::from_evaluations(vec![F2::ZERO, F2::ONE]).unwrap();
+    let tables = [Table::Bit(&a)];
+    let c = Circuit::from_products(1, &[(Q::ONE, &[0, 0]), (Q::ONE, &[0])])?;
+    let mut p = Prover::new(&c, 1, &tables)?;
+    let mut v = Verifier::new(&c, 1, Q::ZERO)?;
+    v.receive_round(p.round_polynomial()?)?;
+    let r = Q::new(B::ZERO, B::ONE); // Deterministic for this example.
+    v.bind(r)?;
+    p.bind(r)?;
+    let claim = v.finish()?;
+    claim.check(&c, &[r])?; // The public input A evaluates to r.
+    assert_eq!(p.finish()?, [r]);
+    Ok(())
+}
+```
+
+For each variable, send one polynomial in ascending coefficient order. The verifier checks the circuit's individual degree bound and `g(0) + g(1) = claim`. **Choose a fresh unpredictable challenge only after accepting the message.** Both sides bind it, updating the claim to `g(r)`. Early, repeated and extra steps return errors. Zero variables need no rounds and give the empty point.
+
+`Verifier::finish` returns an obligation. Call `EvaluationClaim::check` with independently evaluated or authenticated values at that point, in the agreed order. The values from `Prover::finish` alone cannot establish correctness.
+
+For compressed delivery, pass `CompressedRound::encode(&g, c.degree_bound())?` to `receive_compressed`. At bound `d ≥ 1` send `c₀, c₂, …, c_d`, padding high zeros. The verifier recovers `c₁` from the claim, so the endpoint equation holds automatically. At degree zero send the constant and require a zero claim. These are field elements with no specified wire encoding. Compression can exceed the length of a normalized polynomial after cancellation.
+
+## Execution and memory
+
+`Prover::new` selects CPU kernels without a hint. `Prover::with_claim` can use a correct sum immediately. Both return full polynomials and use separate binds. Direct products of two input gates use three multiplications until a sum is known and two thereafter. Direct three-input products use seven once a sum is known. These rules include repeated inputs and both associations of a triple. Only the designated root can use the global claim.
+
+For other graphs, equal-operand multiplication gates use squaring. A first message with a bit or base input gate may instead use native arithmetic on positive-degree graphs, including a direct cubic without a sum. This requires every gate to have degree at most eight and every equal-operand product to have degree at most two. This conservative check includes unused gates. All later messages have uniform extension inputs.
+
+`Prover::reference` and `Options::default()` use full convolution. `Prover::with_options` accepts explicit choices and an optional correct initial sum. The prover trusts that hint. `initial_claim` computes it in a separate pass. Without it, the first message computes all coefficients and claim-dependent options can use the running sum in later rounds.
+
+| Choice | Work and storage |
+| --- | --- |
+| Reference | Stream adjacent pairs. Keep two elements per input, one per gate coefficient and a `d+1` accumulator. |
+| `native` | On the first message, use one buffer per gate in its native field. This takes precedence over other message kernels. |
+| `product` | Per suffix, a direct unweighted quadratic uses three products, or two with a sum. A direct cubic with a sum uses seven products, or six plus three fixed scalings with one interpolation per round. `Interpolate` evaluates the graph at `d+1` distinct points for degrees 4 through 16. |
+| `schedule`, `prune`, `squares` | If no requested product kernel applies, scheduling reuses slots after last use. Pruning enables scheduling and skips unneeded linear terms when the sum is known. Squaring writes doubled indices and clears odd ones in either general evaluator. |
+| `fuse` | Bind and cache the next message in one pass. Call `round_polynomial` before binding again. |
+
+For `N = 2^n ≥ 2` and `k` borrowed columns, the first bind allocates `8Nk` bytes of extension-table payload, even at zero or one. Later binds retain this capacity. Fusion saves `16k(N−2)` logical read bytes over a proof. Even when multiple IDs borrow the same column, each gets its own output. Size checks guard representability. Callers must budget physical memory, including any spare vector capacity. Count original tables, gate metadata, scratch, verifier point, pending and cached messages separately. Claim-dependent choices can retain a copy of the pending polynomial. See the [benchmark guide](../../benches/README.md#interactive-sumcheck) for timing boundaries.

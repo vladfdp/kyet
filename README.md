@@ -2,7 +2,7 @@
 
 kyet is a Rust library for binary-field arithmetic and polynomial operations used in zero-knowledge proof systems. `kyet-field` provides portable CPU arithmetic for binary fields through degree 128. `kyet-polynomial` provides dense univariate and multilinear polynomials in coefficient and evaluation form, with operations such as multilinear folding and evaluation over extension fields.
 
-`kyet-sumcheck` provides interactive sumcheck for arithmetic circuits over borrowed Boolean, Binary64 and Quadratic128 tables. Run `cargo run -p kyet-sumcheck --example interactive` for a deterministic public-witness example.
+[`kyet-sumcheck`](crates/sumcheck/README.md) provides interactive sumcheck for arithmetic circuits over borrowed Boolean, Binary64 and Quadratic128 tables. Run `cargo run -p kyet-sumcheck --example interactive` for a deterministic public-witness example.
 
 All three crates support `no_std`. Dense polynomials and sumcheck require `alloc`. Field arithmetic is variable-time.
 
@@ -15,7 +15,7 @@ cargo doc --workspace --no-deps
 cargo test --workspace --doc
 ```
 
-Open `target/doc/kyet_field/index.html` or `target/doc/kyet_polynomial/index.html`. The crate introductions show how to [choose a field representation](crates/field/src/lib.rs) and [fold a multilinear polynomial at an extension-field point](crates/polynomial/src/lib.rs).
+Open `target/doc/kyet_field/index.html`, `target/doc/kyet_polynomial/index.html` or `target/doc/kyet_sumcheck/index.html`. The crate introductions show how to [choose a field representation](crates/field/src/lib.rs) and [fold a multilinear polynomial at an extension-field point](crates/polynomial/src/lib.rs).
 
 | To work with | Start with |
 | --- | --- |

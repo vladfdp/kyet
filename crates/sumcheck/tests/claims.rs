@@ -48,7 +48,7 @@ fn false_sum(c: &Circuit<Q>, options: Options, reconstructs: bool) {
         assert_eq!(p.finish().unwrap(), [Y]);
         assert_eq!(v.finish().unwrap().check(c, &[Y]), Err(Error::Terminal));
     } else {
-        let full = Prover::new(c, 1, &tables)
+        let full = Prover::reference(c, 1, &tables)
             .unwrap()
             .round_polynomial()
             .unwrap();

@@ -43,7 +43,7 @@ fn selector_products_and_extension_constants_in_every_column_order() {
                 for r in [Q::ZERO, Q::ONE, y, t] {
                     let point = [r, y + Q::ONE];
                     let mut prover = Prover::with_options(&c, 2, &tables, options, None).unwrap();
-                    let mut full = Prover::new(&c, 2, &tables).unwrap();
+                    let mut full = Prover::reference(&c, 2, &tables).unwrap();
                     let mut verifier = Verifier::new(&c, 2, sum(&[])).unwrap();
                     for (i, &challenge) in point.iter().enumerate() {
                         let g = prover.round_polynomial().unwrap();

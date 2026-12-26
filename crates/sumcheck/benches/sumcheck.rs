@@ -16,6 +16,8 @@ use kyet_sumcheck::{
 
 const WORKLOADS: &[&str] = &[
     "linear",
+    "holdout",
+    "extension",
     "degree0",
     "product",
     "square",
@@ -42,6 +44,8 @@ fn graph(name: &str) -> Circuit<Q> {
     };
     match name {
         "degree0" => build(1, vec![Constant(Q::new(B::ZERO, B::ONE))]),
+        "holdout" => build(4, vec![Add(0, 1), Add(2, 3), Mul(4, 4), Mul(6, 5)]),
+        "extension" => build(3, vec![Mul(0, 1), Mul(3, 2)]),
         "linear" => build(2, vec![Add(0, 1)]),
         "product" => build(2, vec![Mul(0, 1)]),
         "square" => build(1, vec![Mul(0, 0)]),
@@ -125,20 +129,27 @@ impl Fixture {
             "mixed" | "permuted" | "constant" => 1,
             _ => 0,
         };
-        let mut rng = Inputs::new(SEED);
+        let held_out = matches!(name, "holdout" | "extension");
+        let mut rng = Inputs::new(if held_out { !SEED } else { SEED });
         let bits = (0..bit_count)
             .map(|_| {
                 Mle::from_evaluations(rng.table(1 << n, |r| F2::from(r.word() & 1 == 1))).unwrap()
             })
             .collect();
-        let base = (0..if bit_count > 0 {
+        let base = (0..if name == "extension" {
+            0
+        } else if bit_count > 0 {
             1
         } else {
             circuit.input_count()
         })
             .map(|_| Mle::from_evaluations(rng.table(1 << n, binary64)).unwrap())
             .collect();
-        let extension = (0..usize::from(bit_count > 0))
+        let extension = (0..if name == "extension" {
+            3
+        } else {
+            usize::from(bit_count > 0)
+        })
             .map(|_| Mle::from_evaluations(rng.table(1 << n, quadratic128)).unwrap())
             .collect();
         let point = rng.table(n, quadratic128);
@@ -173,14 +184,22 @@ struct Instance<'a> {
     point: &'a [Q],
     sum: Q,
     openings: Vec<Q>,
-    options: Options,
+    engine: Engine,
     compressed: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Engine {
+    Reference,
+    Default,
+    WithClaim,
+    Explicit(Options),
 }
 
 type State<'a> = (Prover<'a>, Verifier<Q>);
 
 impl<'a> Instance<'a> {
-    fn checked(f: &'a Fixture, options: Options, compressed: bool) -> Self {
+    fn checked(f: &'a Fixture, engine: Engine, compressed: bool) -> Self {
         let tables = f.columns();
         let point = &f.point;
         let sum = initial_claim(&f.circuit, point.len(), &tables).unwrap();
@@ -201,11 +220,12 @@ impl<'a> Instance<'a> {
             point,
             sum,
             openings,
-            options,
+            engine,
             compressed,
         };
         let (mut p, mut v) = instance.start(sum);
-        let mut reference = Prover::new(instance.circuit, point.len(), &instance.tables).unwrap();
+        let mut reference =
+            Prover::reference(instance.circuit, point.len(), &instance.tables).unwrap();
         for &r in point {
             let g = p.round_polynomial().unwrap();
             assert_eq!(g, reference.round_polynomial().unwrap());
@@ -226,7 +246,15 @@ impl<'a> Instance<'a> {
     fn start(&self, sum: Q) -> State<'_> {
         let n = self.point.len();
         (
-            Prover::with_options(self.circuit, n, &self.tables, self.options, Some(sum)).unwrap(),
+            match self.engine {
+                Engine::Reference => Prover::reference(self.circuit, n, &self.tables),
+                Engine::Default => Prover::new(self.circuit, n, &self.tables),
+                Engine::WithClaim => Prover::with_claim(self.circuit, n, &self.tables, sum),
+                Engine::Explicit(options) => {
+                    Prover::with_options(self.circuit, n, &self.tables, options, Some(sum))
+                }
+            }
+            .unwrap(),
             Verifier::new(self.circuit, n, sum).unwrap(),
         )
     }
@@ -281,7 +309,7 @@ fn benchmarks(c: &mut Criterion) {
             product_set = true;
         }
         match choice {
-            "reference" if mode == "reference" => {}
+            "reference" | "default" | "with_claim" if mode == choice => {}
             "compressed" => compressed = true,
             "q3" => options.product = ProductKernel::QuadraticThree,
             "q2" => options.product = ProductKernel::QuadraticClaim,
@@ -296,6 +324,12 @@ fn benchmarks(c: &mut Criterion) {
             other => panic!("unknown sumcheck configuration {other}"),
         }
     }
+    let engine = match mode.as_str() {
+        "reference" => Engine::Reference,
+        "default" => Engine::Default,
+        "with_claim" => Engine::WithClaim,
+        _ => Engine::Explicit(options),
+    };
     for &name in WORKLOADS {
         let mut group = common::flat_group(c, format!("sumcheck/{name}"));
         for n in [8, 12, 16, 18] {
@@ -309,7 +343,7 @@ fn benchmarks(c: &mut Criterion) {
                 checked.get_or_init(|| {
                     Instance::checked(
                         fixture.get_or_init(|| Fixture::new(name, n)),
-                        options,
+                        engine,
                         compressed,
                     )
                 })

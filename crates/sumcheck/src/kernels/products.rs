@@ -21,6 +21,28 @@ fn product(circuit: &Circuit<Q>, id: usize) -> Option<[usize; 2]> {
     Some([input(circuit, a)?, input(circuit, b)?])
 }
 
+fn triple(circuit: &Circuit<Q>) -> Option<[usize; 3]> {
+    let Gate::Mul(a, b) = circuit.gates()[circuit.output()] else {
+        return None;
+    };
+    let factors = |ab, c| {
+        let [i, j] = product(circuit, ab)?;
+        Some([i, j, input(circuit, c)?])
+    };
+    factors(a, b).or_else(|| factors(b, a))
+}
+
+/// Identify direct products before enabling pending-claim tracking.
+pub(super) fn direct(circuit: &Circuit<Q>) -> ProductKernel {
+    if product(circuit, circuit.output()).is_some() {
+        ProductKernel::QuadraticClaim
+    } else if triple(circuit).is_some() {
+        ProductKernel::CubicClaim
+    } else {
+        ProductKernel::Schoolbook
+    }
+}
+
 pub(crate) struct Products<'a>(Kernel<'a>);
 
 enum Kernel<'a> {
@@ -119,15 +141,8 @@ struct Cubic {
 
 impl Cubic {
     fn new(circuit: &Circuit<Q>, claim: Q, at_alpha: bool) -> Option<Self> {
-        let Gate::Mul(a, b) = circuit.gates()[circuit.output()] else {
-            return None;
-        };
-        let triple = |ab, c| {
-            let [i, j] = product(circuit, ab)?;
-            Some([i, j, input(circuit, c)?])
-        };
         Some(Self {
-            factors: triple(a, b).or_else(|| triple(b, a))?,
+            factors: triple(circuit)?,
             claim,
             at_alpha,
             at_zero: Q::ZERO,

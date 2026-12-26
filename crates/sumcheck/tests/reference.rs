@@ -20,7 +20,7 @@ fn check(
     let n = point.len();
     let sum = remaining(tables, n, &[], &expression);
     assert_eq!(initial_claim(circuit, n, tables).unwrap(), sum);
-    let mut prover = Prover::new(circuit, n, tables).unwrap();
+    let mut prover = Prover::reference(circuit, n, tables).unwrap();
     let mut verifier = Verifier::new(circuit, n, sum).unwrap();
     let mut messages = Vec::new();
     for (i, &challenge) in point.iter().enumerate() {
@@ -180,7 +180,9 @@ fn reject_bad_shapes_ids_and_resource_bounds() {
         (0, vec![Table::Bit(&x)]),
         (2, vec![Table::Bit(&x)]),
     ] {
+        assert!(Prover::reference(&circuit, n, &tables).is_err());
         assert!(Prover::new(&circuit, n, &tables).is_err());
+        assert!(Prover::with_claim(&circuit, n, &tables, Q::ZERO).is_err());
         assert!(initial_claim(&circuit, n, &tables).is_err());
     }
     assert!(Circuit::<Q>::new(1, vec![Input(1)], 0).is_err());
@@ -209,9 +211,14 @@ fn malformed_rounds_and_terminal_values() {
     assert!(v.receive_round(excessive).is_err());
     assert!(v.bind(t).is_err());
 
-    let mut p = Prover::new(&circuit, 1, &tables).unwrap();
+    let mut p = Prover::reference(&circuit, 1, &tables).unwrap();
     assert!(p.bind(t).is_err());
-    assert!(Prover::new(&circuit, 1, &tables).unwrap().finish().is_err());
+    assert!(
+        Prover::reference(&circuit, 1, &tables)
+            .unwrap()
+            .finish()
+            .is_err()
+    );
     let g = p.round_polynomial().unwrap();
     assert!(p.round_polynomial().is_err());
     v.receive_round(g.clone()).unwrap();

@@ -17,7 +17,7 @@ fn compare(c: &Circuit<Q>, tables: &[Table<'_>], point: &[Q], terms: &[(Q, &[usi
     let inputs = values(tables, point);
 
     // Check d+1 point values first, then compare coefficients including normalization.
-    let mut reference = Prover::new(c, n, tables).unwrap();
+    let mut reference = Prover::reference(c, n, tables).unwrap();
     let mut messages = Vec::new();
     for (i, &r) in point.iter().enumerate() {
         let g = reference.round_polynomial().unwrap();

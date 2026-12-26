@@ -31,12 +31,12 @@ fn schedule(c: &Circuit<Q>, slots: &mut [Slot], stack: &mut [usize]) -> Vec<usiz
     let mut depth = 1;
     while depth != 0 {
         let id = stack[depth - 1];
-        if let Gate::Add(a, b) | Gate::Mul(a, b) = c.gates()[id] {
-            if let Some(next) = [a, b].into_iter().find(|&i| slots[i].start == NONE) {
-                stack[depth] = next;
-                depth += 1;
-                continue;
-            }
+        if let Gate::Add(a, b) | Gate::Mul(a, b) = c.gates()[id]
+            && let Some(next) = [a, b].into_iter().find(|&i| slots[i].start == NONE)
+        {
+            stack[depth] = next;
+            depth += 1;
+            continue;
         }
         slots[id].start = 0;
         order.push(id);
@@ -190,10 +190,10 @@ impl<'a> Scheduled<'a> {
 
     pub(crate) fn finish(mut self) -> RoundPolynomial<Q> {
         // Only the aggregate root is constrained by the running claim.
-        if self.sum.len() > 1 {
-            if let Some(claim) = self.claim {
-                self.sum[1] = self.sum[2..].iter().fold(claim, |s, &x| s + x);
-            }
+        if self.sum.len() > 1
+            && let Some(claim) = self.claim
+        {
+            self.sum[1] = self.sum[2..].iter().fold(claim, |s, &x| s + x);
         }
         RoundPolynomial::from_coefficients(self.sum)
     }

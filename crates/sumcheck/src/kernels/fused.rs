@@ -120,7 +120,7 @@ mod tests {
                 Table::Base(&base),
                 Table::Extension(&ext),
             ];
-            let mut reference = Prover::new(&circuit, n, &inputs).unwrap();
+            let mut reference = Prover::reference(&circuit, n, &inputs).unwrap();
             reference.round_polynomial().unwrap();
             let mut columns = Vec::new();
             let mut separate: Vec<Mle<Q>> = Vec::new();

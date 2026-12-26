@@ -81,11 +81,54 @@ impl Tables<'_> {
 }
 
 impl<'a> Prover<'a> {
-    /// Borrows a circuit and its columns without allocating.
+    /// Borrows the inputs and selects CPU kernels without an initial sum.
+    ///
+    /// Direct quadratics start with three products per suffix. After binding,
+    /// direct quadratic and cubic roots use the previous message to recover
+    /// the running sum. General graphs can use native first-message arithmetic
+    /// and equal-operand squares. Construction allocates nothing.
     ///
     /// Rejects inconsistent input counts or dimensions and unrepresentable
     /// working sizes. The explicit variable count also covers input-free circuits.
     pub fn new(
+        circuit: &'a Circuit<Q>,
+        num_vars: usize,
+        tables: &'a [Table<'a>],
+    ) -> Result<Self, Error> {
+        Self::selected(circuit, num_vars, tables, None)
+    }
+
+    /// Starts with the selected kernels and a known, correct Boolean sum.
+    ///
+    /// Uses the same checks as [`Self::new`]. Direct product kernels may
+    /// use this sum for reconstruction even in the first round. The caller
+    /// is responsible for its correctness. The prover does not scan input
+    /// values to obtain the sum.
+    pub fn with_claim(
+        circuit: &'a Circuit<Q>,
+        num_vars: usize,
+        tables: &'a [Table<'a>],
+        claim: Q,
+    ) -> Result<Self, Error> {
+        Self::selected(circuit, num_vars, tables, Some(claim))
+    }
+
+    fn selected(
+        circuit: &'a Circuit<Q>,
+        num_vars: usize,
+        tables: &'a [Table<'a>],
+        claim: Option<Q>,
+    ) -> Result<Self, Error> {
+        let mut prover = Self::with_options(circuit, num_vars, tables, Options::default(), claim)?;
+        prover.options = Options::selected(circuit, tables, claim.is_some());
+        Ok(prover)
+    }
+
+    /// Uses full convolution and separate folds for every round.
+    ///
+    /// Checks the same inputs as [`Self::new`]. This portable reference
+    /// never reads a hint or infers coefficients from the running sum.
+    pub fn reference(
         circuit: &'a Circuit<Q>,
         num_vars: usize,
         tables: &'a [Table<'a>],
