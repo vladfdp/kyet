@@ -127,10 +127,17 @@ impl<'a> Prover<'a> {
         if !matches!(self.pending, Pending::Ready) {
             return Err(Error::PendingRound);
         }
-        let mut round = Accumulator::new(self.circuit, self.options, self.claim);
-        self.tables
-            .scan(1 << self.remaining, |pairs| round.push(pairs));
-        let message = round.finish();
+        let entries = 1 << self.remaining;
+        let message = match &self.tables {
+            Tables::Initial(columns) if self.options.native => {
+                crate::kernels::mixed::compute(self.circuit, columns, entries)
+            }
+            tables => {
+                let mut round = Accumulator::new(self.circuit, self.options, self.claim);
+                tables.scan(entries, |pairs| round.push(pairs));
+                round.finish()
+            }
+        };
         self.pending = if self.options.needs_claim() && self.remaining > 1 {
             Pending::Track(message.clone())
         } else {

@@ -1,4 +1,5 @@
 //! CPU round construction choices.
+pub(crate) mod mixed;
 mod products;
 mod scratch;
 pub(crate) mod square;
@@ -32,6 +33,9 @@ pub enum ProductKernel {
 /// Explicit CPU choices. The default computes all coefficients by convolution.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
+    /// Use native heterogeneous arithmetic for the entire first message.
+    /// This overrides other message kernels until the first binding.
+    pub native: bool,
     /// Try a direct kernel first. Other shapes and missing sums fall back to
     /// the general evaluator with the remaining options.
     pub product: ProductKernel,
