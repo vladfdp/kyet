@@ -8,5 +8,13 @@
 | --- | --- | --- |
 | 8fed9c1 | [Device and compiler](001-reference.md) | Runtime MSL and shared readback on Apple M1 |
 | 2382e5a15d4701fb90e6a569e52e1cb9bc63ec7d | [Masked reference](001-reference.md) | Two limb layouts passed shared vectors and CPU comparisons |
+| ac7ba94 | [Karatsuba](002-arithmetic.md) | Intermediate products, base and extension outputs passed |
+| ce5d1b2 | [Positional maps](002-arithmetic.md) | All digits including padded SIMD groups passed |
+| 1f2e8f6 | [Ownership and schedule](003-schedules.md) | Disjoint slots and in-place first fold checked |
+| dace16e | [Full evaluation](003-schedules.md) | Shared, private, CPU finish, dense and strided paths checked |
+| 61e6fad | [Fusion](003-schedules.md) | Both regions matched unfused results |
+| dcdc147 | [Equality and conversions](007-maps.md) | CPU agreement, both access policies |
+| f388ba0 | [Measurement protocol](004-measurements.md) | [Folds](005-fold.md), [evaluation](006-evaluation.md), [maps](007-maps.md), [all 598 cases](008-cases.md), [checks](009-correctness.md) |
+
 
 The branch starts at ae42fa258b8f3d77919b238bc7ee72fe58d6cdba. Review code with `git diff origin/main...HEAD -- . ':(exclude)reports/metal-acceleration/**'`. Run the hardware checks explicitly with `MTL_DEBUG_LAYER=1 cargo test -p kyet-metal -- --ignored --test-threads=1`. Standard workspace tests include the portable checks. See the tracker for outstanding work.
