@@ -1,6 +1,6 @@
 # Experiment tracker
 
-Each row names a separate check or comparison. The run tables linked by each report expand workload, stage, variant and size into individual observations. Representative sizes are 8, 12 and 16 variables, with 18 added for mixed10. Tail, validation and algebra tests use the stated smaller cases. SC09B and SC09C followed the combined selection review to isolate memory pressure. See the [final assessment](final.md) for reproduction and scope.
+Each row names a separate check or comparison. The run tables linked by each report expand workload, stage, variant and size into individual observations. Representative sizes are 8, 12 and 16 variables, with 18 added for mixed10. Later scale tests reach 20 variables. The [CPU matrix](matrix.tsv), [product grid](grid.tsv), [18-variable worker grid](workers.tsv) and [20-variable worker grid](workers20.tsv) give individual IDs for the larger grouped rows. Tail, validation and algebra tests use the stated smaller cases. SC09B and SC09C followed the combined selection review to isolate memory pressure. See the [final assessment](final.md) for reproduction and scope.
 
 | Case | Work | Owner | Needs | Reviewer | Status | Implementation | Checks, run and evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC10.06 | automatic selection | Coordinator | SC03–09 | Peers | verified | 1f38729 | [checks + sc10b-ref series](011-sc10b.md) |
 | SC10.07 | default versus full reference | Coordinator | SC03–09 | Peers | verified | 1f38729 | [checks + sc10b-ref series](011-sc10b.md) |
 | SC10.08 | regressions | Coordinator | SC03–09 | Peers | verified | 1f38729 | [checks + sc10b-ref series](011-sc10b.md) |
-| SC10.09 | independent audit | Tables | SC01–10 and SC09B/C | Oracle + Circuit | verified | d7430b8 | [acceptance and raw audit](final.md) |
+| SC10.09 | independent audit | Tables | SC01–10 and SC09B/C | Oracle + Circuit | verified | d7430b8 | [acceptance and raw audit](phases-1-2.md) |
 | SC10.A01 | reference in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-ref](010-sc10a.md) |
 | SC10.A02 | native in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-nat](010-sc10a.md) |
 | SC10.A03 | fused in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-fuse](010-sc10a.md) |
@@ -217,67 +217,67 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC17.02 | sweep_rev | Coordinator | SC10B | Storage + Benchmarks | verified | a38e594 | [checks and sc17-reverse](021-sc17.md) |
 | SC17.03 | sweep larger sizes | Coordinator | SC10B | Storage + Benchmarks | verified | a38e594 | [checks and sc17b-forward](021-sc17.md) |
 | SC17.04 | sweep_rev larger sizes | Coordinator | SC10B | Storage + Benchmarks | verified | a38e594 | [checks and sc17b-reverse](021-sc17.md) |
-| SC18.01 | reference | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-ref](022-sc18.md) |
-| SC18.02 | default | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-default](022-sc18.md) |
-| SC18.03 | prepared | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-prepared](022-sc18.md) |
-| SC18.04 | sel | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel](022-sc18.md) |
-| SC18.05 | sel_scalar | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_scalar](022-sc18.md) |
-| SC18.06 | sel_stream | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_stream](022-sc18.md) |
-| SC18.07 | sel_split | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_split](022-sc18.md) |
-| SC18.08 | sel_simd | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_simd](022-sc18.md) |
-| SC18.09 | sel_dense | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_dense](022-sc18.md) |
-| SC18.10 | sel_compact | Coordinator | SC10B | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_compact](022-sc18.md) |
-| SC18B.01 | reference | Storage | SC10B | Products + Coordinator | verified | 3be0438 | [checks and sc18b-ref](023-sc18b.md) |
-| SC18B.02 | batch | Storage | SC10B | Products + Coordinator | verified | 3be0438 | [checks and sc18b-batch](023-sc18b.md) |
-| SC18B.03 | factored_batch | Storage | SC10B | Products + Coordinator | verified | 3be0438 | [checks and sc18b-factored_batch](023-sc18b.md) |
-| SC18B.04 | dots | Storage | SC10B | Products + Coordinator | verified | 3be0438 | [checks and sc18b-dots](023-sc18b.md) |
-| SC18C.01 | reference | Products | SC10B | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-ref](024-sc18c.md) |
-| SC18C.02 | default | Products | SC10B | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-default](024-sc18c.md) |
-| SC18C.03 | forms_materialize | Products | SC10B | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-forms_materialize](024-sc18c.md) |
-| SC18C.04 | forms_recompute | Products | SC10B | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-forms_recompute](024-sc18c.md) |
-| SC19.01 | ABBA and BAAB order reversal | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.02 | default versus default | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.03 | reference versus default | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.04 | reference versus prepared | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.05 | default versus prepared | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.06 | 2 workers | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.07 | 4 workers | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.08 | 8 workers | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.09 | typed scalar | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.10 | deferred reduction | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.11 | paired product | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.12 | grouped selector | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.13 | packed | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.14 | delay 2 | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.15 | delay 4 | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.16 | streaming | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC19.17 | raw duration and iteration audit | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
-| SC20.01 | reference | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-ref](026-sc20.md) |
-| SC20.02 | default | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-default](026-sc20.md) |
-| SC20.03 | prepared | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-prepared](026-sc20.md) |
-| SC20.04 | eq_split | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_split](026-sc20.md) |
-| SC20.05 | eq_stream | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_stream](026-sc20.md) |
-| SC20.06 | forms_materialize | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_materialize](026-sc20.md) |
-| SC20.07 | forms_recompute | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_recompute](026-sc20.md) |
-| SC20.08 | eq_split_prepare | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_split_prepare](026-sc20.md) |
-| SC20.09 | eq_stream_prepare | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_stream_prepare](026-sc20.md) |
-| SC20.10 | forms_materialize_prepare | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_materialize_prepare](026-sc20.md) |
-| SC20.11 | forms_recompute_prepare | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_recompute_prepare](026-sc20.md) |
-| SC21.01 | reference | Storage | SC10B | Products + Coordinator | verified | fc009bd | [checks and sc21-ref](027-sc21.md) |
-| SC21.02 | prepared | Storage | SC10B | Products + Coordinator | verified | fc009bd | [checks and sc21-prepared](027-sc21.md) |
-| SC21.03 | sel_split | Storage | SC10B | Products + Coordinator | verified | fc009bd | [checks and sc21-sel_split](027-sc21.md) |
-| SC21.04 | sel_packed | Storage | SC10B | Products + Coordinator | verified | fc009bd | [checks and sc21-sel_packed](027-sc21.md) |
-| SC22.01 | reference | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-ref](028-sc22.md) |
-| SC22.02 | default | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-default](028-sc22.md) |
-| SC22.03 | with_claim | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-with_claim](028-sc22.md) |
-| SC22.04 | prepared | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-prepared](028-sc22.md) |
-| SC22.05 | monomial_iter | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_iter](028-sc22.md) |
-| SC22.06 | monomial_balanced | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_balanced](028-sc22.md) |
-| SC22.07 | monomial_interp | Storage | SC10B | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_interp](028-sc22.md) |
-| SC23.01 | grid | Coordinator | SC10B | Benchmarks + Products | verified | 7c65646 | [checks and sc23-forward](029-sc23.md) |
-| SC23.02 | grid_rev | Coordinator | SC10B | Benchmarks + Products | verified | 7c65646 | [checks and sc23-reverse](029-sc23.md) |
-| SC24.01 | previous | Coordinator | SC10B | Storage + Benchmarks | verified | c6e20dd | [checks and sc24-ref](030-sc24.md) |
-| SC24.02 | selected | Coordinator | SC10B | Storage + Benchmarks | verified | c6e20dd | [checks and sc24-selected](030-sc24.md) |
+| SC18.01 | reference | Coordinator | SC10D + SC14 | Storage + Benchmarks | verified | 6862921 | [checks and sc18-ref](022-sc18.md) |
+| SC18.02 | default | Coordinator | SC10D + SC14 | Storage + Benchmarks | verified | 6862921 | [checks and sc18-default](022-sc18.md) |
+| SC18.03 | prepared | Coordinator | SC10D + SC14 | Storage + Benchmarks | verified | 6862921 | [checks and sc18-prepared](022-sc18.md) |
+| SC18.04 | sel | Coordinator | SC10D + SC14 | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel](022-sc18.md) |
+| SC18.05 | sel_scalar | Coordinator | SC10D + SC14 | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_scalar](022-sc18.md) |
+| SC18.06 | sel_stream | Coordinator | SC10D + SC14 | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_stream](022-sc18.md) |
+| SC18.07 | sel_split | Coordinator | SC10D + SC14 | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_split](022-sc18.md) |
+| SC18.08 | sel_simd | Coordinator | SC10D + SC14 | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_simd](022-sc18.md) |
+| SC18.09 | sel_dense | Coordinator | SC10D + SC14 | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_dense](022-sc18.md) |
+| SC18.10 | sel_compact | Coordinator | SC10D + SC14 | Storage + Benchmarks | verified | 6862921 | [checks and sc18-sel_compact](022-sc18.md) |
+| SC18B.01 | reference | Storage | SC13 + SC14 | Products + Coordinator | verified | 3be0438 | [checks and sc18b-ref](023-sc18b.md) |
+| SC18B.02 | batch | Storage | SC13 + SC14 | Products + Coordinator | verified | 3be0438 | [checks and sc18b-batch](023-sc18b.md) |
+| SC18B.03 | factored_batch | Storage | SC13 + SC14 | Products + Coordinator | verified | 3be0438 | [checks and sc18b-factored_batch](023-sc18b.md) |
+| SC18B.04 | dots | Storage | SC13 + SC14 | Products + Coordinator | verified | 3be0438 | [checks and sc18b-dots](023-sc18b.md) |
+| SC18C.01 | reference | Products | SC10B + SC14 | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-ref](024-sc18c.md) |
+| SC18C.02 | default | Products | SC10B + SC14 | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-default](024-sc18c.md) |
+| SC18C.03 | forms_materialize | Products | SC10B + SC14 | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-forms_materialize](024-sc18c.md) |
+| SC18C.04 | forms_recompute | Products | SC10B + SC14 | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-forms_recompute](024-sc18c.md) |
+| SC19.01 | ABBA and BAAB order reversal | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.02 | default versus default | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.03 | reference versus default | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.04 | reference versus prepared | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.05 | default versus prepared | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.06 | 2 workers | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.07 | 4 workers | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.08 | 8 workers | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.09 | typed scalar | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.10 | deferred reduction | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.11 | paired product | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.12 | grouped selector | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.13 | packed | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.14 | delay 2 | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.15 | delay 4 | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.16 | streaming | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC19.17 | raw duration and iteration audit | Storage | SC10D + SC12 + SC14 + SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC20.01 | reference | Products | SC10D + SC11 + SC18C | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-ref](026-sc20.md) |
+| SC20.02 | default | Products | SC10D + SC11 + SC18C | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-default](026-sc20.md) |
+| SC20.03 | prepared | Products | SC10D + SC11 + SC18C | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-prepared](026-sc20.md) |
+| SC20.04 | eq_split | Products | SC10D + SC11 + SC18C | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_split](026-sc20.md) |
+| SC20.05 | eq_stream | Products | SC10D + SC11 + SC18C | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_stream](026-sc20.md) |
+| SC20.06 | forms_materialize | Products | SC10D + SC11 + SC18C | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_materialize](026-sc20.md) |
+| SC20.07 | forms_recompute | Products | SC10D + SC11 + SC18C | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_recompute](026-sc20.md) |
+| SC20.08 | eq_split_prepare | Products | SC10D + SC11 + SC18C | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_split_prepare](026-sc20.md) |
+| SC20.09 | eq_stream_prepare | Products | SC10D + SC11 + SC18C | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_stream_prepare](026-sc20.md) |
+| SC20.10 | forms_materialize_prepare | Products | SC10D + SC11 + SC18C | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_materialize_prepare](026-sc20.md) |
+| SC20.11 | forms_recompute_prepare | Products | SC10D + SC11 + SC18C | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_recompute_prepare](026-sc20.md) |
+| SC21.01 | reference | Storage | SC12 + SC18 | Products + Coordinator | verified | fc009bd | [checks and sc21-ref](027-sc21.md) |
+| SC21.02 | prepared | Storage | SC12 + SC18 | Products + Coordinator | verified | fc009bd | [checks and sc21-prepared](027-sc21.md) |
+| SC21.03 | sel_split | Storage | SC12 + SC18 | Products + Coordinator | verified | fc009bd | [checks and sc21-sel_split](027-sc21.md) |
+| SC21.04 | sel_packed | Storage | SC12 + SC18 | Products + Coordinator | verified | fc009bd | [checks and sc21-sel_packed](027-sc21.md) |
+| SC22.01 | reference | Storage | SC05 + SC14 | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-ref](028-sc22.md) |
+| SC22.02 | default | Storage | SC05 + SC14 | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-default](028-sc22.md) |
+| SC22.03 | with_claim | Storage | SC05 + SC14 | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-with_claim](028-sc22.md) |
+| SC22.04 | prepared | Storage | SC05 + SC14 | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-prepared](028-sc22.md) |
+| SC22.05 | monomial_iter | Storage | SC05 + SC14 | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_iter](028-sc22.md) |
+| SC22.06 | monomial_balanced | Storage | SC05 + SC14 | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_balanced](028-sc22.md) |
+| SC22.07 | monomial_interp | Storage | SC05 + SC14 | Benchmarks + Coordinator | verified | 499953a | [checks and sc22-monomial_interp](028-sc22.md) |
+| SC23.01 | grid | Coordinator | SC07 + SC10D + SC14 + SC15 | Benchmarks + Products | verified | 7c65646 | [checks and sc23-forward](029-sc23.md) |
+| SC23.02 | grid_rev | Coordinator | SC07 + SC10D + SC14 + SC15 | Benchmarks + Products | verified | 7c65646 | [checks and sc23-reverse](029-sc23.md) |
+| SC24.01 | previous | Coordinator | SC14 + SC19 + SC23 | Storage + Benchmarks | verified | c6e20dd | [checks and sc24-ref](030-sc24.md) |
+| SC24.02 | selected | Coordinator | SC14 + SC19 + SC23 | Storage + Benchmarks | verified | c6e20dd | [checks and sc24-selected](030-sc24.md) |
 | SC25.01 | full callback order | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
 | SC25.02 | compressed callback order | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
 | SC25.03 | opening mismatch and unused inputs | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
@@ -289,38 +289,38 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC25.09 | formal expansion boundary | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
 | SC25.10 | maximum degree worker ranges | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
 | SC25.11 | selector example and memory guide | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
-| SC26.01 | reference | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-ref](032-sc26.md) |
-| SC26.02 | prepared | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-prepared](032-sc26.md) |
-| SC26.03 | sel_split | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_split](032-sc26.md) |
-| SC26.04 | sel_simd | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_simd](032-sc26.md) |
-| SC26.05 | sel_packed | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_packed](032-sc26.md) |
-| SC26.06 | sel_blocks | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_blocks](032-sc26.md) |
-| SC26.07 | sel_blocks_simd | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_blocks_simd](032-sc26.md) |
-| SC26.08 | sel_masks3 | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_masks3](032-sc26.md) |
-| SC26.09 | sel_masks4 | Products | SC10B | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_masks4](032-sc26.md) |
-| SC27.01 | partscan1 | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-ref](033-sc27.md) |
-| SC27.02 | partscan2 | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan2](033-sc27.md) |
-| SC27.03 | partscan4 | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan4](033-sc27.md) |
-| SC27.04 | partscan8 | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan8](033-sc27.md) |
-| SC27.05 | partscan4_fine | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan4_fine](033-sc27.md) |
-| SC27.06 | partscan4_coarse | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan4_coarse](033-sc27.md) |
-| SC28.01 | reference | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-ref](034-sc28.md) |
-| SC28.02 | direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-direct_sum](034-sc28.md) |
-| SC28.03 | serial | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-serial](034-sc28.md) |
-| SC28.04 | serial_direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-serial_direct_sum](034-sc28.md) |
-| SC28.05 | batch | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-batch](034-sc28.md) |
-| SC28.06 | batch_direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-batch_direct_sum](034-sc28.md) |
-| SC28.07 | factored_batch | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-factored_batch](034-sc28.md) |
-| SC28.08 | factored_batch_direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-factored_batch_direct_sum](034-sc28.md) |
-| SC28.09 | dots | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-dots](034-sc28.md) |
-| SC28.10 | dots_direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-dots_direct_sum](034-sc28.md) |
-| SC29.01 | reference | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-ref](035-sc29.md) |
-| SC29.02 | default | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-default](035-sc29.md) |
-| SC29.03 | prepared | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-prepared](035-sc29.md) |
-| SC29.04 | scale_simd | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_simd](035-sc29.md) |
-| SC29.05 | scale_threads4 | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_threads4](035-sc29.md) |
-| SC29.06 | scale_threads8 | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_threads8](035-sc29.md) |
-| SC29.07 | scale_generic4 | Storage | SC10B | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_generic4](035-sc29.md) |
+| SC26.01 | reference | Products | SC18 + SC21 | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-ref](032-sc26.md) |
+| SC26.02 | prepared | Products | SC18 + SC21 | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-prepared](032-sc26.md) |
+| SC26.03 | sel_split | Products | SC18 + SC21 | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_split](032-sc26.md) |
+| SC26.04 | sel_simd | Products | SC18 + SC21 | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_simd](032-sc26.md) |
+| SC26.05 | sel_packed | Products | SC18 + SC21 | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_packed](032-sc26.md) |
+| SC26.06 | sel_blocks | Products | SC18 + SC21 | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_blocks](032-sc26.md) |
+| SC26.07 | sel_blocks_simd | Products | SC18 + SC21 | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_blocks_simd](032-sc26.md) |
+| SC26.08 | sel_masks3 | Products | SC18 + SC21 | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_masks3](032-sc26.md) |
+| SC26.09 | sel_masks4 | Products | SC18 + SC21 | Benchmarks + Coordinator | verified | 996a88d | [checks and sc26-sel_masks4](032-sc26.md) |
+| SC27.01 | partscan1 | Storage | SC14 + SC15 + SC23 | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-ref](033-sc27.md) |
+| SC27.02 | partscan2 | Storage | SC14 + SC15 + SC23 | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan2](033-sc27.md) |
+| SC27.03 | partscan4 | Storage | SC14 + SC15 + SC23 | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan4](033-sc27.md) |
+| SC27.04 | partscan8 | Storage | SC14 + SC15 + SC23 | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan8](033-sc27.md) |
+| SC27.05 | partscan4_fine | Storage | SC14 + SC15 + SC23 | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan4_fine](033-sc27.md) |
+| SC27.06 | partscan4_coarse | Storage | SC14 + SC15 + SC23 | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan4_coarse](033-sc27.md) |
+| SC28.01 | reference | Coordinator | SC13 + SC18B + SC24 | Storage + Benchmarks | verified | c04d605 | [checks and sc28-ref](034-sc28.md) |
+| SC28.02 | direct_sum | Coordinator | SC13 + SC18B + SC24 | Storage + Benchmarks | verified | c04d605 | [checks and sc28-direct_sum](034-sc28.md) |
+| SC28.03 | serial | Coordinator | SC13 + SC18B + SC24 | Storage + Benchmarks | verified | c04d605 | [checks and sc28-serial](034-sc28.md) |
+| SC28.04 | serial_direct_sum | Coordinator | SC13 + SC18B + SC24 | Storage + Benchmarks | verified | c04d605 | [checks and sc28-serial_direct_sum](034-sc28.md) |
+| SC28.05 | batch | Coordinator | SC13 + SC18B + SC24 | Storage + Benchmarks | verified | c04d605 | [checks and sc28-batch](034-sc28.md) |
+| SC28.06 | batch_direct_sum | Coordinator | SC13 + SC18B + SC24 | Storage + Benchmarks | verified | c04d605 | [checks and sc28-batch_direct_sum](034-sc28.md) |
+| SC28.07 | factored_batch | Coordinator | SC13 + SC18B + SC24 | Storage + Benchmarks | verified | c04d605 | [checks and sc28-factored_batch](034-sc28.md) |
+| SC28.08 | factored_batch_direct_sum | Coordinator | SC13 + SC18B + SC24 | Storage + Benchmarks | verified | c04d605 | [checks and sc28-factored_batch_direct_sum](034-sc28.md) |
+| SC28.09 | dots | Coordinator | SC13 + SC18B + SC24 | Storage + Benchmarks | verified | c04d605 | [checks and sc28-dots](034-sc28.md) |
+| SC28.10 | dots_direct_sum | Coordinator | SC13 + SC18B + SC24 | Storage + Benchmarks | verified | c04d605 | [checks and sc28-dots_direct_sum](034-sc28.md) |
+| SC29.01 | reference | Storage | SC24 + SC26 + SC27 | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-ref](035-sc29.md) |
+| SC29.02 | default | Storage | SC24 + SC26 + SC27 | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-default](035-sc29.md) |
+| SC29.03 | prepared | Storage | SC24 + SC26 + SC27 | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-prepared](035-sc29.md) |
+| SC29.04 | scale_simd | Storage | SC24 + SC26 + SC27 | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_simd](035-sc29.md) |
+| SC29.05 | scale_threads4 | Storage | SC24 + SC26 + SC27 | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_threads4](035-sc29.md) |
+| SC29.06 | scale_threads8 | Storage | SC24 + SC26 + SC27 | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_threads8](035-sc29.md) |
+| SC29.07 | scale_generic4 | Storage | SC24 + SC26 + SC27 | Benchmarks + Products + Coordinator | verified | cbf6e5f | [checks and sc29-scale_generic4](035-sc29.md) |
 | SC30.01 | product 8 reference | Storage | SC29 | Benchmarks + Coordinator | passed | 440d38b | [both runs](036-sc30.md) |
 | SC30.02 | product 8 default | Storage | SC29 | Benchmarks + Coordinator | passed | 440d38b | [both runs](036-sc30.md) |
 | SC30.03 | product 8 prepared | Storage | SC29 | Benchmarks + Coordinator | passed | 440d38b | [both runs](036-sc30.md) |
@@ -419,23 +419,23 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC31.30 | product 18 metal32 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
 | SC31.31 | product 18 metal64 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
 | SC31.32 | product 18 restart | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
-| SC32.01 | reference | Coordinator | SC10B | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-ref](038-sc32.md) |
-| SC32.02 | default | Coordinator | SC10B | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-default](038-sc32.md) |
-| SC32.03 | with_claim | Coordinator | SC10B | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-with_claim](038-sc32.md) |
-| SC32.04 | prepared | Coordinator | SC10B | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-prepared](038-sc32.md) |
-| SC33.01 | reference | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-ref](039-sc33.md) |
-| SC33.02 | prepared | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-prepared](039-sc33.md) |
-| SC33.03 | scale_simd | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_simd](039-sc33.md) |
-| SC33.04 | scale_threads4 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_threads4](039-sc33.md) |
-| SC33.05 | scale_threads8 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_threads8](039-sc33.md) |
-| SC33.06 | scale_masks3 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks3](039-sc33.md) |
-| SC33.07 | scale_masks4 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks4](039-sc33.md) |
-| SC33.08 | scale_masks3_threads4 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks3_threads4](039-sc33.md) |
-| SC33.09 | scale_masks3_threads8 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks3_threads8](039-sc33.md) |
-| SC33.10 | scale_masks4_threads4 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks4_threads4](039-sc33.md) |
-| SC33.11 | scale_masks4_threads8 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks4_threads8](039-sc33.md) |
-| SC34.01 | worker_grid | Storage + Benchmarks | SC10B | Products + Coordinator | verified | e6b3978 | [checks and sc34-forward](040-sc34.md) |
-| SC34.02 | worker_grid_rev | Storage + Benchmarks | SC10B | Products + Coordinator | verified | e6b3978 | [checks and sc34-reverse](040-sc34.md) |
+| SC32.01 | reference | Coordinator | SC10D + SC24 | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-ref](038-sc32.md) |
+| SC32.02 | default | Coordinator | SC10D + SC24 | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-default](038-sc32.md) |
+| SC32.03 | with_claim | Coordinator | SC10D + SC24 | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-with_claim](038-sc32.md) |
+| SC32.04 | prepared | Coordinator | SC10D + SC24 | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-prepared](038-sc32.md) |
+| SC33.01 | reference | Storage + Benchmarks | SC26 + SC27 + SC29 | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-ref](039-sc33.md) |
+| SC33.02 | prepared | Storage + Benchmarks | SC26 + SC27 + SC29 | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-prepared](039-sc33.md) |
+| SC33.03 | scale_simd | Storage + Benchmarks | SC26 + SC27 + SC29 | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_simd](039-sc33.md) |
+| SC33.04 | scale_threads4 | Storage + Benchmarks | SC26 + SC27 + SC29 | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_threads4](039-sc33.md) |
+| SC33.05 | scale_threads8 | Storage + Benchmarks | SC26 + SC27 + SC29 | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_threads8](039-sc33.md) |
+| SC33.06 | scale_masks3 | Storage + Benchmarks | SC26 + SC27 + SC29 | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks3](039-sc33.md) |
+| SC33.07 | scale_masks4 | Storage + Benchmarks | SC26 + SC27 + SC29 | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks4](039-sc33.md) |
+| SC33.08 | scale_masks3_threads4 | Storage + Benchmarks | SC26 + SC27 + SC29 | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks3_threads4](039-sc33.md) |
+| SC33.09 | scale_masks3_threads8 | Storage + Benchmarks | SC26 + SC27 + SC29 | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks3_threads8](039-sc33.md) |
+| SC33.10 | scale_masks4_threads4 | Storage + Benchmarks | SC26 + SC27 + SC29 | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks4_threads4](039-sc33.md) |
+| SC33.11 | scale_masks4_threads8 | Storage + Benchmarks | SC26 + SC27 + SC29 | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks4_threads8](039-sc33.md) |
+| SC34.01 | worker_grid | Storage + Benchmarks | SC33 | Products + Coordinator | verified | e6b3978 | [checks and sc34-forward](040-sc34.md) |
+| SC34.02 | worker_grid_rev | Storage + Benchmarks | SC33 | Products + Coordinator | verified | e6b3978 | [checks and sc34-reverse](040-sc34.md) |
 | SC35.01 | confirm_grid | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-forward](041-sc35.md) |
 | SC35.02 | confirm_grid_rev | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-reverse](041-sc35.md) |
 | SC35.03 | confirm_grid | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-full-forward](041-sc35.md) |

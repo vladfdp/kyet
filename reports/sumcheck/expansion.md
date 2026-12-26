@@ -34,7 +34,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC33 | Delayed parity prover and cross-check at scale with threaded variants | Storage | Products + Benchmarks | [Measured](039-sc33.md) |
 | SC34 | Worker and cutoff sweep across all thread counts through 16 | Storage | Products + Benchmarks | [Measured](040-sc34.md) |
 | SC35 | Confirm the worker shortlist and repeat the entire grid at 20 variables on a new seed | Storage | Products + Benchmarks | [Measured](041-sc35.md) |
-| Final | Independent audit and recommendations | Coordinator | Peers | Pending |
+| Final | Independent audit and recommendations | Coordinator | Peers | [Complete](final.md) |
 
 The interactive core requires caller-provided randomness and independent or authenticated openings. The plan ties transcript security and hiding to a downstream commitment scheme. None has been specified in this workspace. The additional execution paths retain the interactive contract. No benchmark or compression result implies zero knowledge.
 

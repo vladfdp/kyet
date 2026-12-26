@@ -59,7 +59,7 @@ Retain separate folding after the controlled repeat. At 18 variables the fused i
 
 - Keep the measured selector and full reference side by side. Guard every automatic table lookup with validation. The first unhinted quadratic uses three products, including explicit claim requests. Disable automatic native work above degree eight or where it would displace nonlinear squaring. A missing-sum cubic can fall back to a graph with unused squares, so that fallback retains specialization. [Selection evidence](011-sc10b.md).
 - Preserve the original and corrected pressure trials separately. The second matches allocation lifetime and reverses condition as well as engine order. Both favor separate binding. No hardware counters were available. Keep the direct timings and derived traffic estimates separate. [Matched trial](013-sc09c.md).
-- Publish an independent Git-based data audit and retain the complete raw records. Review corrected the scaling attribution, Tower2 test owner, terminal read accounting, SC10A scheduling and fusion wording, and one rounded ratio. No recorded samples changed. Clarify state ownership, allocator limits and local delivery costs in the shipping guides. [Final assessment and merge boundary](final.md).
+- Publish an independent Git-based data audit and retain the complete raw records. Review corrected the scaling attribution, Tower2 test owner, terminal read accounting, SC10A scheduling and fusion wording, and one rounded ratio. No recorded samples changed. Clarify state ownership, allocator limits and local delivery costs in the shipping guides. [Final assessment and merge boundary](phases-1-2.md).
 
 ## 2026-12-26 · SC10D
 
@@ -172,3 +172,7 @@ Across 945 worker requests, 865 beat serial SIMD twice. Only the mixed10 leader 
 ## 2026-12-26 · SC35
 
 The frozen shortlist missed seven of nine family winners on the full 20-variable grid. Of 940 alternatives to four-worker SIMD, eight reached 1.05× twice at this size. None reached it in both orders at both sizes. Keep worker counts and cutoffs opt-in. [Evidence and alternatives](041-sc35.md).
+
+## 2026-12-26 · Expanded review and integration
+
+Retain the portable full reference, limit automatic dispatch to measured shapes and leave workers, specialized proofs and compact delivery explicit. The [final assessment](final.md) records the data, limitations, independent checks and review-only landing boundary. Preserve the branch evidence until a separately authorized integration excludes it.

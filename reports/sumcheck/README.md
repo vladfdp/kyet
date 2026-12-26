@@ -2,7 +2,7 @@
 
 **Branch only. Exclude all of `reports/sumcheck/` before landing.** Preserve this evidence at its last report-bearing commit. A squash alone would include it.
 
-[Phase 3 and 4 status](expansion.md) · [Phase 1 and 2 synthesis](final.md) · [Experiment tracker](experiments.md) · [Decision log](decisions.md)
+[Final synthesis](final.md) · [Expanded scope](expansion.md) · [Phase 1 and 2 synthesis](phases-1-2.md) · [Experiment tracker](experiments.md) · [Decision log](decisions.md)
 
 | Step | Implementation | Evidence | State |
 | --- | --- | --- | --- |
@@ -49,3 +49,5 @@
 | SC35 | `bc4ca11526e5d723705d28f716a496fa5a4356c0` | [Confirm worker choices and measure the full million-vertex grid](041-sc35.md) | 4 runs, checks passed |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The final [audit script](audit.py) checks the published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.
+
+The SC35 confirmation concludes the execution series. See the [complete audit and reproduction instructions](final.md#reproduction-and-integration), [18-variable worker sweep](workers.tsv), [20-variable worker sweep](workers20.tsv) and [supplemental audit](next_audit.py). Implementation hashes identify the measured trees. Adjacent evidence commits add observations and checks without changing the measured source. All tracked measurements and reviews are complete. No merge is authorized.
