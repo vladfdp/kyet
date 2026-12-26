@@ -231,3 +231,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC18B.02 | batch | Storage | SC10B | Products + Coordinator | verified | 3be0438 | [checks and sc18b-batch](023-sc18b.md) |
 | SC18B.03 | factored_batch | Storage | SC10B | Products + Coordinator | verified | 3be0438 | [checks and sc18b-factored_batch](023-sc18b.md) |
 | SC18B.04 | dots | Storage | SC10B | Products + Coordinator | verified | 3be0438 | [checks and sc18b-dots](023-sc18b.md) |
+| SC18C.01 | reference | Products | SC10B | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-ref](024-sc18c.md) |
+| SC18C.02 | default | Products | SC10B | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-default](024-sc18c.md) |
+| SC18C.03 | forms_materialize | Products | SC10B | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-forms_materialize](024-sc18c.md) |
+| SC18C.04 | forms_recompute | Products | SC10B | Storage + Coordinator | verified | 37750e8 | [checks and sc18c-forms_recompute](024-sc18c.md) |

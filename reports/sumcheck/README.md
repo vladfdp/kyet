@@ -29,5 +29,6 @@
 | SC17 | `a38e594b850d0521751f9e534a6a945659b5b31e` | [Screen all explicit CPU options and retest at scale](021-sc17.md) | 4 runs, checks passed |
 | SC18 | `6862921bb4b8955ffc855cbbad6a42592c335690` | [Fold a selector sum and recover the original openings](022-sc18.md) | 20 runs, checks passed |
 | SC18B | `3be04382600dcd7a68ddb6f4e14bfc327ec25943` | [Reduce weighted product sums over native table slices](023-sc18b.md) | 8 runs, checks passed |
+| SC18C | `37750e82d9c55f55e475bfc0c95e02e79dbc7439` | [Check and evaluate products of three input sums](024-sc18c.md) | 8 runs, checks passed |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The final [audit script](audit.py) checks the published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.

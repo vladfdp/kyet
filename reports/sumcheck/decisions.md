@@ -100,3 +100,7 @@ All seven grouped paths beat dense preparation at all four sizes in both orders.
 ## 2026-12-26 · SC18B
 
 The direct kernel beat four serial proofs in both orders on all 12 stage and workload pairs. Both graph-based batch modes lost twice in all 12. At 16 variables four shared products with ready sums took 1.12–1.34 ms versus 3.47–4.04 ms serial. [Evidence and alternatives](023-sc18b.md).
+
+## 2026-12-26 · SC18C
+
+Both structured schedules beat default at every size and stage in both orders. Materializing three sums beat recomputation twice on 20 of 24 comparisons. Four changed direction. [Evidence and alternatives](024-sc18c.md).
