@@ -359,3 +359,9 @@ sum with the first message. Other controls use a separate initial claim
 scan. For `supplied`, the verifier already has the sum. The two
 monomial methods and `with_claim` can use it for proving. The prepared
 control has only a total stage.
+
+### Combining typed products, delivery and worker counts
+
+Use `--features kyet-sumcheck/parallel` with `KYET_SUMCHECK=grid` or `grid_rev` and filter `^sumcheck/grid/`. The 300 cases cover four product shapes at 16 variables. Each shape includes three serial controls and 72 combinations of typed arithmetic, first-sum handling, delivery format and requested workers. Every proof checks its final claim against independent openings. Inputs and challenges are the same in both orders.
+
+Modes `none` and `hint` time the ordinary initial scan, with only the latter passing the sum to the prover. Mode `prepare` derives the same initial sum from the first message. Delivery is normalized full or fixed-width compressed. Typed product scans remain serial. Separate folds can use up to the number of columns or requested workers, whichever is smaller, and require at least 2,048 pairs per worker.

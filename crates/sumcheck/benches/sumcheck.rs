@@ -8,6 +8,9 @@ mod common;
 mod eq;
 #[path = "support/forms.rs"]
 mod forms;
+#[cfg(feature = "parallel")]
+#[path = "support/grid.rs"]
+mod grid;
 #[path = "support/interleaved.rs"]
 mod interleaved;
 #[path = "support/monomial.rs"]
@@ -202,6 +205,8 @@ struct Instance<'a> {
     openings: Vec<Q>,
     engine: Engine,
     compressed: bool,
+    #[cfg(feature = "parallel")]
+    grid_workers: usize,
 }
 
 #[derive(Clone, Copy)]
@@ -237,6 +242,17 @@ type State<'a> = (Prover<'a>, Verifier<Q>);
 
 impl<'a> Instance<'a> {
     fn checked(f: &'a Fixture, engine: Engine, compressed: bool) -> Self {
+        Self::checked_workers(f, engine, compressed, 1)
+    }
+
+    fn checked_workers(
+        f: &'a Fixture,
+        engine: Engine,
+        compressed: bool,
+        grid_workers: usize,
+    ) -> Self {
+        #[cfg(not(feature = "parallel"))]
+        let _ = grid_workers;
         let tables = f.columns();
         let point = &f.point;
         let sum = initial_claim(&f.circuit, point.len(), &tables).unwrap();
@@ -259,6 +275,8 @@ impl<'a> Instance<'a> {
             openings,
             engine,
             compressed,
+            #[cfg(feature = "parallel")]
+            grid_workers,
         };
         let (mut p, mut v) = instance.start(sum);
         let mut reference =
@@ -282,7 +300,7 @@ impl<'a> Instance<'a> {
 
     fn start(&self, sum: Q) -> State<'_> {
         let n = self.point.len();
-        (
+        let state = (
             match self.engine {
                 #[cfg(feature = "parallel")]
                 Engine::Workers {
@@ -327,7 +345,12 @@ impl<'a> Instance<'a> {
             }
             .unwrap(),
             Verifier::new(self.circuit, n, sum).unwrap(),
-        )
+        );
+        #[cfg(feature = "parallel")]
+        if self.grid_workers > 1 {
+            return (state.0.with_workers(self.grid_workers).unwrap(), state.1);
+        }
+        state
     }
 
     fn receive(&self, v: &mut Verifier<Q>, g: kyet_sumcheck::RoundPolynomial<Q>) {
@@ -509,6 +532,11 @@ fn benchmarks(c: &mut Criterion) {
     }
     monomial::benchmarks(c);
     if mode.starts_with("monomial_") {
+        return;
+    }
+    #[cfg(feature = "parallel")]
+    if matches!(mode.as_str(), "grid" | "grid_rev") {
+        grid::benchmarks(c, mode == "grid_rev");
         return;
     }
     let mut product_set = false;
