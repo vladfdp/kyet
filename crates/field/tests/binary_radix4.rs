@@ -61,3 +61,56 @@ fn needs_whole_blocks() {
         Binary128::ONE,
     );
 }
+
+macro_rules! check_stripes {
+    ($name:ident,$f:ty) => {
+        #[test]
+        fn $name() {
+            type F = $f;
+            let make = |i: usize| {
+                F::from_bits(
+                    (i as u128).wrapping_mul(0xd735_c42d_b4b8_39ac_0dd7_2489_914c_7edf) as _,
+                )
+                .unwrap()
+            };
+            let delta = make(29);
+            for h in [0, 1, 2, 3, 7, 8, 257, 512] {
+                let mut data = (0..4 * h).map(make).collect::<Vec<_>>();
+                let source = data.clone();
+                for factors in [[F::ZERO; 2], [make(3), make(5)]] {
+                    let mut expected = data.clone();
+                    F::radix4_forward(&mut expected, &[factors], delta);
+                    for inverse in [false, true] {
+                        let (lo, hi) = data.split_at_mut(2 * h);
+                        let (a, b) = lo.split_at_mut(h);
+                        let (c, d) = hi.split_at_mut(h);
+                        if inverse {
+                            F::radix4_inverse_columns([a, b, c, d], factors, delta);
+                            assert_eq!(data, source);
+                        } else {
+                            F::radix4_forward_columns([a, b, c, d], factors, delta);
+                            assert_eq!(data, expected);
+                        }
+                    }
+                }
+            }
+        }
+    };
+}
+check_stripes!(columns_64, Binary64);
+check_stripes!(columns_128, Binary128);
+
+#[test]
+fn columns_check_lengths_before_writing() {
+    type F = Binary64;
+    let mut a = [F::ONE; 3];
+    let mut b = [F::ONE; 3];
+    let mut c = [F::ZERO; 2];
+    let mut d = [F::ONE; 3];
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        F::radix4_forward_columns([&mut a, &mut b, &mut c, &mut d], [F::ONE; 2], F::ONE);
+    }));
+    assert!(result.is_err());
+    assert_eq!([a, b, d], [[F::ONE; 3]; 3]);
+    assert_eq!(c, [F::ZERO; 2]);
+}

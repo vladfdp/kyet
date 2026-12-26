@@ -181,21 +181,30 @@ pub(super) fn packed64<const INV: bool>(data: &mut [F], maps: &[[F; 2]], delta: 
         }
         return;
     }
-    for (block, &[t, l]) in data.chunks_exact_mut(4 * h).zip(maps) {
-        let [a, b, c, d] = quarters(block);
-        if t.is_zero() && l.is_zero() {
-            zero::<INV, _>([a, b, c, d], delta);
-            continue;
-        }
-        let t = duplicate(t.to_bits());
-        let l = duplicate(l.to_bits());
-        let mult = [t, l, xor(l, shift)];
-        let [a, b, c, d] = [a, b, c, d].map(|s| s.as_chunks_mut::<2>().0);
-        for (((w, x), y), z) in a.iter_mut().zip(b).zip(c).zip(d) {
-            let load = |s: [F; 2]| pack(s[0].to_bits(), s[1].to_bits());
-            let input = [*w, *x, *y, *z].map(load);
-            [*w, *x, *y, *z] = quad::<INV, Pair64>(input, mult).map(unpack);
-        }
+    for (block, &factors) in data.chunks_exact_mut(4 * h).zip(maps) {
+        apply64::<INV>(quarters(block), factors, delta, shift);
+    }
+}
+
+#[inline]
+pub(super) fn stripe64<const INV: bool>(lanes: [&mut [F]; 4], factors: [F; 2], delta: F) {
+    apply64::<INV>(lanes, factors, delta, duplicate(delta.to_bits()));
+}
+
+#[inline(always)]
+fn apply64<const INV: bool>([a, b, c, d]: [&mut [F]; 4], [t, l]: [F; 2], delta: F, shift: V) {
+    if t.is_zero() && l.is_zero() {
+        zero::<INV, _>([a, b, c, d], delta);
+        return;
+    }
+    let t = duplicate(t.to_bits());
+    let l = duplicate(l.to_bits());
+    let mult = [t, l, xor(l, shift)];
+    let [a, b, c, d] = [a, b, c, d].map(|s| s.as_chunks_mut::<2>().0);
+    for (((w, x), y), z) in a.iter_mut().zip(b).zip(c).zip(d) {
+        let load = |s: [F; 2]| pack(s[0].to_bits(), s[1].to_bits());
+        let input = [*w, *x, *y, *z].map(load);
+        [*w, *x, *y, *z] = quad::<INV, Pair64>(input, mult).map(unpack);
     }
 }
 
@@ -227,18 +236,27 @@ fn columns(f: G) -> [V; 2] {
 #[inline]
 pub(super) fn packed128<const INV: bool>(data: &mut [G], maps: &[[G; 2]], delta: G, h: usize) {
     let shift = columns(delta);
-    for (block, &[t, l]) in data.chunks_exact_mut(4 * h).zip(maps) {
-        let [a, b, c, d] = quarters(block);
-        if t.is_zero() && l.is_zero() {
-            zero::<INV, _>([a, b, c, d], delta);
-            continue;
-        }
-        let t = columns(t);
-        let l = columns(l);
-        let mult = [t, l, [xor(l[0], shift[0]), xor(l[1], shift[1])]];
-        for (((w, x), y), z) in a.iter_mut().zip(b).zip(c).zip(d) {
-            let input = [*w, *x, *y, *z].map(words);
-            [*w, *x, *y, *z] = quad::<INV, Single128>(input, mult).map(element);
-        }
+    for (block, &factors) in data.chunks_exact_mut(4 * h).zip(maps) {
+        apply128::<INV>(quarters(block), factors, delta, shift);
+    }
+}
+
+#[inline]
+pub(super) fn stripe128<const INV: bool>(lanes: [&mut [G]; 4], factors: [G; 2], delta: G) {
+    apply128::<INV>(lanes, factors, delta, columns(delta));
+}
+
+#[inline(always)]
+fn apply128<const INV: bool>([a, b, c, d]: [&mut [G]; 4], [t, l]: [G; 2], delta: G, shift: [V; 2]) {
+    if t.is_zero() && l.is_zero() {
+        zero::<INV, _>([a, b, c, d], delta);
+        return;
+    }
+    let t = columns(t);
+    let l = columns(l);
+    let mult = [t, l, [xor(l[0], shift[0]), xor(l[1], shift[1])]];
+    for (((w, x), y), z) in a.iter_mut().zip(b).zip(c).zip(d) {
+        let input = [*w, *x, *y, *z].map(words);
+        [*w, *x, *y, *z] = quad::<INV, Single128>(input, mult).map(element);
     }
 }

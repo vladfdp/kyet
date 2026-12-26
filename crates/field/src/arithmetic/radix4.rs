@@ -43,7 +43,7 @@ fn quarters<F>(data: &mut [F]) -> [&mut [F]; 4] {
 }
 
 macro_rules! layer {
-    ($f:ty,$operation:ident) => {
+    ($f:ty,$operation:ident,$stripe:ident) => {
         impl $f {
             /// Applies a layer of radix-four additive butterflies in place.
             ///
@@ -73,6 +73,61 @@ macro_rules! layer {
             #[inline]
             pub fn radix4_inverse(data: &mut [Self], factors: &[[Self; 2]], delta: Self) {
                 Self::radix4::<true>(data, factors, delta);
+            }
+
+            /// Applies one pair of additive layers to four disjoint columns.
+            ///
+            /// Uses the public factors and order of [`Self::radix4_forward`]
+            /// for one block, with the quarters supplied as separate slices.
+            /// Any equal length is valid, including zero. Uses constant scratch.
+            ///
+            /// # Panics
+            ///
+            /// Panics before writing if column lengths differ.
+            #[inline]
+            pub fn radix4_forward_columns(
+                columns: [&mut [Self]; 4],
+                factors: [Self; 2],
+                delta: Self,
+            ) {
+                Self::radix4_columns::<false>(columns, factors, delta)
+            }
+
+            /// Reverses [`Self::radix4_forward_columns`] for the same public factors.
+            ///
+            /// Uses constant scratch and accepts empty columns.
+            ///
+            /// # Panics
+            ///
+            /// Panics before writing if column lengths differ.
+            #[inline]
+            pub fn radix4_inverse_columns(
+                columns: [&mut [Self]; 4],
+                factors: [Self; 2],
+                delta: Self,
+            ) {
+                Self::radix4_columns::<true>(columns, factors, delta)
+            }
+
+            #[inline]
+            fn radix4_columns<const INV: bool>(
+                [a, b, c, d]: [&mut [Self]; 4],
+                [t, l]: [Self; 2],
+                delta: Self,
+            ) {
+                assert!(a.len() == b.len() && b.len() == c.len() && c.len() == d.len());
+                #[cfg(all(
+                    target_arch = "aarch64",
+                    target_vendor = "apple",
+                    target_feature = "aes",
+                    target_feature = "neon"
+                ))]
+                if size_of::<Self>() == 16 || a.len().is_multiple_of(2) {
+                    return pmull::$stripe::<INV>([a, b, c, d], [t, l], delta);
+                }
+                for (((w, x), y), z) in a.iter_mut().zip(b).zip(c).zip(d) {
+                    scalar::<INV, _>([w, x, y, z], [t, l, l + delta]);
+                }
             }
 
             #[inline]
@@ -105,5 +160,5 @@ macro_rules! layer {
     };
 }
 
-layer!(Binary64, packed64);
-layer!(Binary128, packed128);
+layer!(Binary64, packed64, stripe64);
+layer!(Binary128, packed128, stripe128);
