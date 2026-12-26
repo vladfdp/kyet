@@ -83,6 +83,10 @@ impl<F: BinaryField> AdditiveNtt<F> {
     /// Supply exactly `size()` coefficients including any trailing zeros.
     /// A length error leaves the slice intact. Recursive polynomial division
     /// by sparse subspace polynomials takes `O(n log² n)` operations in place.
+    /// On Cantor directions, the [Gao–Mateer Taylor expansion] reduces this
+    /// to `O(n log n log log n)` additions with no field multiplications.
+    ///
+    /// [Gao–Mateer Taylor expansion]: https://arxiv.org/abs/1807.07785
     pub fn monomial_to_novel(&self, values: &mut [F]) -> Result<(), AdditiveNttError> {
         self.change_basis::<false>(values)
     }
@@ -98,6 +102,10 @@ impl<F: BinaryField> AdditiveNtt<F> {
     fn change_basis<const UNDO: bool>(&self, values: &mut [F]) -> Result<(), AdditiveNttError> {
         self.check(values.len(), 1)?;
         let m = self.stages.len();
+        if self.stages.iter().all(|s| s.divisor.d.is_one()) {
+            cantor_convert::<UNDO, _>(values, m);
+            return Ok(());
+        }
         for step in 0..m {
             let i = if UNDO { step } else { m - 1 - step };
             let divisor = &self.stages[i].divisor;
@@ -138,5 +146,52 @@ impl<F: BinaryField> AdditiveNtt<F> {
         self.inverse(&mut values)?;
         self.novel_to_monomial(&mut values)?;
         Ok(UnivariateCoefficientPolynomial::from_coefficients(values))
+    }
+}
+
+/// Gao–Mateer Taylor expansion at X^(2^k)+X, across all blocks in parallel lanes.
+///
+/// For a Cantor chain, s_i is the i-fold iterate of X²+X. Therefore s_k
+/// has just two terms for k a power of two, and s_(k+j) = s_j ∘ s_k.
+/// Use the largest such k below the dimension to separate the high variables
+/// (in s_k) from the low variables (in X), then repeat for each half.
+fn cantor_convert<const UNDO: bool, F: BinaryField>(values: &mut [F], m: usize) {
+    if m < 2 {
+        return;
+    }
+    let levels = (m - 1).ilog2() as usize + 1;
+    for level in 0..levels {
+        let k = 1 << if UNDO { level } else { levels - 1 - level };
+        // At this height each 2k-bit group splits at its kth bit. All
+        // earlier groups act as interleaved columns for the current one.
+        for step in 0..m {
+            let i = if UNDO { step } else { m - 1 - step };
+            if i & k == 0 {
+                continue;
+            }
+            // Divide by a Frobenius power of the binomial. The lower term
+            // lies 'gap' places above the start of the block.
+            let half = 1 << i;
+            let gap = half >> k;
+            for block in values.chunks_exact_mut(2 * half) {
+                let (lo, hi) = block.split_at_mut(half);
+                if !UNDO {
+                    let (a, b) = hi.split_at_mut(half - gap);
+                    xor(&mut a[..gap], b);
+                }
+                xor(&mut lo[gap..], &hi[..half - gap]);
+                if UNDO {
+                    let (a, b) = hi.split_at_mut(half - gap);
+                    xor(&mut a[..gap], b);
+                }
+            }
+        }
+    }
+}
+
+#[inline]
+fn xor<F: BinaryField>(dst: &mut [F], src: &[F]) {
+    for (x, &y) in dst.iter_mut().zip(src) {
+        *x += y;
     }
 }

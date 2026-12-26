@@ -285,3 +285,167 @@ fn failures_precede_writes() {
     }
     assert_eq!(input, samples(4));
 }
+
+// A conventional stage-by-stage oracle. Build each row by enumerating all
+// subset sums of the higher direction images. Independent of compact deltas.
+fn staged(plan: &Plan<F>, values: &mut [F]) {
+    let mut images = plan.basis().to_vec();
+    let mut origin = plan.shift();
+    let mut rows = Vec::new();
+    for i in 0..images.len() {
+        let d = images[i];
+        let inv = d.try_inverse().unwrap();
+        let row: Vec<_> = span(&images[i + 1..])
+            .into_iter()
+            .map(|x| (x + origin) * inv)
+            .collect();
+        rows.push(row);
+        origin = origin.square() + origin * d;
+        for v in &mut images[i + 1..] {
+            *v = v.square() + *v * d;
+        }
+    }
+    for (i, row) in rows.iter().enumerate().rev() {
+        let h = 1 << i;
+        for (block, &t) in values.chunks_exact_mut(2 * h).zip(row) {
+            for j in 0..h {
+                let (a, b) = (block[j], block[h + j]);
+                block[j] = a + t * b;
+                block[h + j] = a + (t + F::ONE) * b;
+            }
+        }
+    }
+}
+
+#[test]
+fn fused_layers_and_conversion_match_independent_values() {
+    for m in 0..=17 {
+        let basis = (0..m)
+            .map(|i| f(1u64 << (i + 2)) + f(3))
+            .collect::<Vec<_>>();
+        let shift = f(0xf00243500092);
+        for plan in [
+            Plan::<F>::cantor(m, shift).unwrap(),
+            Plan::new(&basis, shift).unwrap(),
+        ] {
+            let input = samples(1 << m);
+            let mut expected = input.clone();
+            staged(&plan, &mut expected);
+            let mut actual = input.clone();
+            plan.forward(&mut actual).unwrap();
+            assert_eq!(actual, expected);
+            plan.inverse(&mut expected).unwrap();
+            assert_eq!(input, expected);
+
+            let poly = Poly::from_coefficients(input);
+            let output = plan.evaluate(&poly).unwrap();
+            for j in [0, plan.size() / 3, plan.size() / 2, plan.size() - 1] {
+                assert_eq!(
+                    output[j],
+                    poly.evaluate(plan.point(j).unwrap()),
+                    "m={m}, point={j}"
+                );
+            }
+            assert_eq!(plan.interpolate(output).unwrap(), poly);
+        }
+    }
+}
+
+#[test]
+fn parity_and_batch_offsets_cross_tiles() {
+    let plan = Plan::<F>::cantor(16, f(17)).unwrap();
+    let input = samples(plan.size());
+    for depth in [0, 1, 2, 3, 4, 8, 11, 12, 13, 14, 15, 16] {
+        let k = 1 << depth;
+        let mut output = vec![F::ZERO; plan.size()];
+        plan.extend(&input[..k], &mut output).unwrap();
+        assert_eq!(output[..k], input[..k]);
+        plan.inverse(&mut output).unwrap();
+        assert!(output[k..].iter().all(Field::is_zero));
+        let mut values = input.clone();
+        plan.forward_padded(&input[..k], &mut values).unwrap();
+        plan.inverse(&mut values).unwrap();
+        assert_eq!(values[..k], input[..k]);
+        assert!(values[k..].iter().all(Field::is_zero));
+    }
+    let mut batch = samples(plan.size() * 3);
+    let mut column = batch[2..].iter().step_by(3).copied().collect::<Vec<_>>();
+    staged(&plan, &mut column);
+    plan.forward_batch(&mut batch, 3).unwrap();
+    assert!(column.iter().eq(batch[2..].iter().step_by(3)));
+}
+
+#[cfg(feature = "parallel")]
+#[test]
+fn parallel_matches_serial_across_worker_counts() {
+    for threads in [1, 2, 3, 4, 8] {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap();
+        pool.install(|| {
+            for m in [0, 5, 12, 13, 14, 15, 16, 17] {
+                let plan = Plan::<F>::cantor(m, f(0xbadc0ffee)).unwrap();
+                let mut values = samples(plan.size());
+                let input = values.clone();
+                let mut oracle = input.clone();
+                plan.forward(&mut oracle).unwrap();
+                plan.forward_parallel(&mut values).unwrap();
+                assert_eq!(values, oracle);
+                plan.inverse_parallel(&mut oracle).unwrap();
+                assert_eq!(input, oracle);
+                assert!(plan.forward_parallel(&mut oracle[1..]).is_err());
+                assert_eq!(input, oracle);
+            }
+        });
+    }
+}
+
+#[test]
+fn tower_domains_commute_with_the_fixed_isomorphisms() {
+    macro_rules! verify {
+        ($binary:ty,$tower:ty) => {{
+            let b = |v| <$binary>::from_bits(v).unwrap();
+            let shift = b(0xa432).to_tower();
+            let basis = [4, 7, 9, 16].map(|v| b(v).to_tower());
+            let plan = Plan::new(&basis.map(<$tower>::to_binary), shift.to_binary()).unwrap();
+            let oracle = Plan::new(&basis, shift).unwrap();
+            let input: Vec<_> = (0..16).map(|i| b(i * 9917).to_tower()).collect();
+            let mut work = vec![<$binary>::ZERO; 16];
+            let mut actual = input.clone();
+            assert!(plan.forward_tower(&mut actual, &mut work[1..]).is_err());
+            assert!(plan.inverse_tower(&mut actual[..7], &mut work).is_err());
+            assert_eq!(input, actual);
+            assert!(work.iter().all(Field::is_zero));
+            let mut expected = input.clone();
+            oracle.forward(&mut expected).unwrap();
+            plan.forward_tower(&mut actual, &mut work).unwrap();
+            assert_eq!(expected, actual);
+            for (j, &v) in expected.iter().enumerate() {
+                assert_eq!(plan.point(j).unwrap().to_tower(), oracle.point(j).unwrap());
+                assert_eq!(work[j], v.to_binary());
+            }
+            plan.inverse_tower(&mut expected, &mut work).unwrap();
+            assert_eq!(input, expected);
+        }};
+    }
+    verify!(F, Tower64);
+    verify!(Binary128, Tower128);
+}
+
+#[test]
+fn zero_twiddle_shortcuts_and_translated_zero_blocks() {
+    for log in 2..=13 {
+        let domain = Plan::<F>::cantor(log, F::ZERO).unwrap();
+        for j in [0, 1, (1 << log) - 2, 1 << (log - 1)] {
+            let plan = Plan::new(domain.basis(), domain.point(j).unwrap()).unwrap();
+            let mut original = samples(1 << log);
+            let mut expected = original.clone();
+            staged(&plan, &mut expected);
+            plan.forward(&mut original).unwrap();
+            assert_eq!(expected, original);
+            plan.inverse(&mut expected).unwrap();
+            assert_eq!(expected, samples(1 << log));
+        }
+    }
+}

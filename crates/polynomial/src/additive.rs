@@ -4,7 +4,9 @@ use alloc::vec::Vec;
 use core::fmt;
 use kyet_field::{Binary64, Binary128, BinaryField, ExtensionField, Field};
 
+mod kernel;
 mod monomial;
+mod tower;
 use monomial::Divisor;
 
 /// An invalid additive domain or transform buffer.
@@ -64,7 +66,7 @@ impl core::error::Error for AdditiveNttError {}
 /// The plan is immutable, independent of input values and safe to share when
 /// the field is `Sync`. Field operations can be variable-time.
 ///
-/// [Lin–Chung–Han additive FFT]: https://arxiv.org/abs/1503.05761
+/// [Lin–Chung–Han additive FFT]: https://arxiv.org/abs/1404.3458
 ///
 /// ```
 /// use kyet_field::{Binary64 as F, Field};
@@ -197,7 +199,7 @@ impl<F: BinaryField> AdditiveNtt<F> {
     /// Validation errors leave the slice intact. No allocation.
     pub fn forward_batch(&self, values: &mut [F], width: usize) -> Result<(), AdditiveNttError> {
         self.check(values.len(), width)?;
-        self.run::<false, _>(values, width, self.stages.len(), |a, b| a * b);
+        self.run::<false, _>(values, 0, width, self.stages.len(), |a, b| a * b);
         Ok(())
     }
 
@@ -207,7 +209,7 @@ impl<F: BinaryField> AdditiveNtt<F> {
     /// Validation errors leave the slice intact. No allocation.
     pub fn inverse_batch(&self, values: &mut [F], width: usize) -> Result<(), AdditiveNttError> {
         self.check(values.len(), width)?;
-        self.run::<true, _>(values, width, self.stages.len(), |a, b| a * b);
+        self.run::<true, _>(values, 0, width, self.stages.len(), |a, b| a * b);
         Ok(())
     }
 
@@ -220,7 +222,7 @@ impl<F: BinaryField> AdditiveNtt<F> {
         values: &mut [E],
     ) -> Result<(), AdditiveNttError> {
         self.check(values.len(), 1)?;
-        self.run::<false, _>(values, 1, self.stages.len(), E::mul_base);
+        self.run::<false, _>(values, 0, 1, self.stages.len(), E::mul_base);
         Ok(())
     }
 
@@ -233,7 +235,7 @@ impl<F: BinaryField> AdditiveNtt<F> {
         values: &mut [E],
     ) -> Result<(), AdditiveNttError> {
         self.check(values.len(), 1)?;
-        self.run::<true, _>(values, 1, self.stages.len(), E::mul_base);
+        self.run::<true, _>(values, 0, 1, self.stages.len(), E::mul_base);
         Ok(())
     }
 
@@ -251,44 +253,6 @@ impl<F: BinaryField> AdditiveNtt<F> {
         Ok(())
     }
 
-    fn run<const INVERSE: bool, E: Field>(
-        &self,
-        values: &mut [E],
-        width: usize,
-        depth: usize,
-        mul: impl Fn(E, F) -> E,
-    ) {
-        for step in 0..depth {
-            let i = if INVERSE { step } else { depth - 1 - step };
-            let stage = &self.stages[i];
-            let mut t = stage.offset;
-            let half = width << i;
-            for (j, block) in values.chunks_exact_mut(2 * half).enumerate() {
-                if j != 0 {
-                    t += stage.deltas[j.trailing_zeros() as usize];
-                }
-                let (lo, hi) = block.split_at_mut(half);
-                if t.is_zero() {
-                    for (a, b) in lo.iter().zip(hi) {
-                        *b += *a;
-                    }
-                } else {
-                    for (a, b) in lo.iter_mut().zip(hi) {
-                        if INVERSE {
-                            *b += *a;
-                        }
-                        *a += mul(*b, t);
-                        if !INVERSE {
-                            *b += *a;
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-impl<F: BinaryField> AdditiveNtt<F> {
     /// Evaluates a shorter novel-basis input as if padded with zeros.
     ///
     /// The input length `k` must be a power of two at most `size()`.
@@ -305,7 +269,7 @@ impl<F: BinaryField> AdditiveNtt<F> {
         for block in output.chunks_exact_mut(k) {
             block.copy_from_slice(coefficients);
         }
-        self.run::<false, _>(output, 1, k.ilog2() as usize, |a, b| a * b);
+        self.run::<false, _>(output, 0, 1, k.ilog2() as usize, |a, b| a * b);
         Ok(())
     }
 
@@ -322,12 +286,15 @@ impl<F: BinaryField> AdditiveNtt<F> {
         output[..k].copy_from_slice(message);
         if k != output.len() {
             let depth = k.ilog2() as usize;
-            self.run::<true, _>(&mut output[..k], 1, depth, |a, b| a * b);
-            let (prefix, rest) = output.split_at_mut(k);
+            // Keep the systematic prefix. Use the first parity block as scratch.
+            let parity = &mut output[k..];
+            let (coefficients, rest) = parity.split_at_mut(k);
+            coefficients.copy_from_slice(message);
+            self.run::<true, _>(coefficients, 0, 1, depth, |a, b| a * b);
             for block in rest.chunks_exact_mut(k) {
-                block.copy_from_slice(prefix);
+                block.copy_from_slice(coefficients);
             }
-            self.run::<false, _>(output, 1, depth, |a, b| a * b);
+            self.run::<false, _>(parity, k, 1, depth, |a, b| a * b);
         }
         Ok(())
     }

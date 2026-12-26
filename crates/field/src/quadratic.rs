@@ -109,6 +109,7 @@ macro_rules! impl_quadratic_field {
         impl core::ops::Mul for $name {
             type Output = Self;
 
+            #[inline]
             fn mul(self, rhs: Self) -> Self {
                 let (a, b) = self.into_components();
                 let (c, d) = rhs.into_components();
