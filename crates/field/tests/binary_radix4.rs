@@ -15,7 +15,7 @@ macro_rules! check {
                 F::from_bits(rng as _).unwrap()
             };
             for count in [1, 2, 3, 4, 8] {
-                for h in [0, 1, 2, 3, 4, 8, 17] {
+                for h in [0, 1, 2, 3, 4, 8, 16, 17, 18, 32, 64] {
                     let mut maps = (0..count).map(|_| [word(), word()]).collect::<Vec<_>>();
                     maps[0] = [F::ZERO; 2];
                     let delta = word();
@@ -136,7 +136,7 @@ macro_rules! check_translations {
                     .iter()
                     .map(|&[a, b]| [a + offset[0], b + offset[1]])
                     .collect::<Vec<_>>();
-                for h in [0, 1, 2, 3, 4, 19] {
+                for h in [0, 1, 2, 3, 4, 18, 19, 64] {
                     let input = (0..4 * h * count).map(make).collect::<Vec<_>>();
                     let mut expected = input.clone();
                     F::radix4_forward(&mut expected, &expanded, delta);

@@ -145,21 +145,41 @@ fn quad<const INV: bool, R: Ring>([a, b, c, d]: [V; 4], [t, l, r]: [R::Multiplie
     }
 }
 
-// Skip the three vanishing products at the zero parent and left child.
+// The parent and left factors vanish together. The first quarter is
+// unchanged, and only the right child still needs a multiplication.
 #[inline(always)]
-fn zero<const INV: bool, T: Field>([a, b, c, d]: [&mut [T]; 4], r: T) {
+fn zero<const INV: bool, R: Ring>([a, b, c, d]: [V; 4], shift: R::Multiplier) -> [V; 3] {
+    let middle = xor(a, b);
+    let u = xor(d, if INV { c } else { b });
+    let (p, extra) = R::begin(a, u, shift);
+    let right = xor3(c, extra, R::reduce(p));
+    [middle, right, xor(u, if INV { middle } else { right })]
+}
+
+#[inline(always)]
+fn pair(x: [F; 2]) -> V {
+    pack(x[0].to_bits(), x[1].to_bits())
+}
+
+#[inline(never)]
+fn zero64<const INV: bool>([a, b, c, d]: [&mut [F]; 4], shift: V) {
+    // The dispatcher handles odd column counts with the scalar kernel.
+    let [a, b, c, d] = [a, b, c, d].map(|s| s.as_chunks_mut::<2>().0);
     for (((w, x), y), z) in a.iter().zip(b).zip(c).zip(d) {
-        if INV {
-            *x += *w;
-            *z += *y;
-            *y += *w + *z * r;
-            *z += *x;
-        } else {
-            *z += *x;
-            *x += *w;
-            *y += *w + *z * r;
-            *z += *y;
-        }
+        let [u, v, t] = zero::<INV, Pair64>([pair(*w), pair(*x), pair(*y), pair(*z)], shift);
+        *x = unpack(u);
+        *y = unpack(v);
+        *z = unpack(t);
+    }
+}
+
+#[inline(never)]
+fn zero128<const INV: bool>([a, b, c, d]: [&mut [G]; 4], shift: [V; 2]) {
+    for (((w, x), y), z) in a.iter().zip(b).zip(c).zip(d) {
+        let [u, v, t] = zero::<INV, Single128>([words(*w), words(*x), words(*y), words(*z)], shift);
+        *x = element(u);
+        *y = element(v);
+        *z = element(t);
     }
 }
 
@@ -231,19 +251,19 @@ pub(super) fn packed64<const INV: bool>(
         return;
     }
     blocks(data, maps, h, |cols, [t, l]| {
-        apply64::<INV>(cols, [t + p, l + q], delta, shift)
+        apply64::<INV>(cols, [t + p, l + q], shift)
     });
 }
 
 #[inline]
 pub(super) fn stripe64<const INV: bool>(lanes: [&mut [F]; 4], factors: [F; 2], delta: F) {
-    apply64::<INV>(lanes, factors, delta, duplicate(delta.to_bits()));
+    apply64::<INV>(lanes, factors, duplicate(delta.to_bits()));
 }
 
 #[inline(always)]
-fn apply64<const INV: bool>([a, b, c, d]: [&mut [F]; 4], [t, l]: [F; 2], delta: F, shift: V) {
+fn apply64<const INV: bool>([a, b, c, d]: [&mut [F]; 4], [t, l]: [F; 2], shift: V) {
     if a.len() > 16 && t.is_zero() && l.is_zero() {
-        zero::<INV, _>([a, b, c, d], delta);
+        zero64::<INV>([a, b, c, d], shift);
         return;
     }
     let t = duplicate(t.to_bits());
@@ -251,9 +271,14 @@ fn apply64<const INV: bool>([a, b, c, d]: [&mut [F]; 4], [t, l]: [F; 2], delta: 
     let mult = [t, l, xor(l, shift)];
     let [a, b, c, d] = [a, b, c, d].map(|s| s.as_chunks_mut::<2>().0);
     for (((w, x), y), z) in a.iter_mut().zip(b).zip(c).zip(d) {
-        let load = |s: [F; 2]| pack(s[0].to_bits(), s[1].to_bits());
-        let input = [*w, *x, *y, *z].map(load);
-        [*w, *x, *y, *z] = quad::<INV, Pair64>(input, mult).map(unpack);
+        let input = [pair(*w), pair(*x), pair(*y), pair(*z)];
+        // Mapping unpack over the array can leave an out-of-line copy
+        // of all four vectors in the inner loop under fat LTO.
+        let [a0, b0, c0, d0] = quad::<INV, Pair64>(input, mult);
+        *w = unpack(a0);
+        *x = unpack(b0);
+        *y = unpack(c0);
+        *z = unpack(d0);
     }
 }
 
@@ -292,19 +317,19 @@ pub(super) fn packed128<const INV: bool>(
 ) {
     let shift = columns(delta);
     blocks(data, maps, h, |cols, [t, l]| {
-        apply128::<INV>(cols, [t + p, l + q], delta, shift)
+        apply128::<INV>(cols, [t + p, l + q], shift)
     });
 }
 
 #[inline]
 pub(super) fn stripe128<const INV: bool>(lanes: [&mut [G]; 4], factors: [G; 2], delta: G) {
-    apply128::<INV>(lanes, factors, delta, columns(delta));
+    apply128::<INV>(lanes, factors, columns(delta));
 }
 
 #[inline(always)]
-fn apply128<const INV: bool>([a, b, c, d]: [&mut [G]; 4], [t, l]: [G; 2], delta: G, shift: [V; 2]) {
+fn apply128<const INV: bool>([a, b, c, d]: [&mut [G]; 4], [t, l]: [G; 2], shift: [V; 2]) {
     if a.len() > 16 && t.is_zero() && l.is_zero() {
-        zero::<INV, _>([a, b, c, d], delta);
+        zero128::<INV>([a, b, c, d], shift);
         return;
     }
     let t = columns(t);
@@ -378,7 +403,7 @@ fn prepared<const INV: bool>(data: &mut [G], maps: &[[[V; 2]; 2]], offset: [G; 2
             && element(l[0]).is_zero()
             && element(l[1]).is_zero()
         {
-            zero::<INV, _>(cols, delta);
+            zero128::<INV>(cols, shift);
         } else {
             evaluate::<INV>(cols, t, l, shift);
         }
