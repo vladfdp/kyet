@@ -1,0 +1,419 @@
+# Metal experiment tracker
+
+Branch-only evidence. [Chronology](README.md) · [Decision log](decisions.md)
+
+The scope table reproduces the agreed checklist. Case IDs below identify individual trials. Owners and assigned reviewers apply to every case in a section. A reviewer assignment does not imply a completed review. A dash means no evidence has been entered. Only a documented run establishes a measurement.
+
+| ID | Deliverable and comparisons | Evidence |
+| --- | --- | --- |
+| MT01 | Workspace integration, device and compiler probes, runtime compilation and small reference dispatch | Actual device and tool versions, limits, checked packing, successful known vector and independent CPU fixtures. Record unavailable probes honestly. |
+| MT02 | Masked shift-and-XOR reference, `ulong` versus paired `uint` limbs | Boundary shifts, base reduction, mixed and extension products, latency and independent throughput. Save the reference revision and PMULL baseline. |
+| MT03 | Karatsuba with spaced-bit products | Verify both halves, recombination and every folded output. Compare the same public and private-eligible workloads against the reference. |
+| MT04 | Shared four-bit windows for all five positional row counts | Follow B's memory, access and correctness checks. Include preparation and reuse. Assess the small register-shuffle variant with active lanes and tails, recording support or blockers. |
+| MT05 | Borrowed mixed folds and E1's first 42 GPU cases | Check every coordinate against `fold_ext`. Measure cold setup, warm end-to-end time, GPU intervals, setup reuse and CPU results. Distinguish public-only kernels. |
+| MT06 | Full known-point evaluation and dispatch tuning | Test valid threadgroup sizes and one, two and four outputs per thread on shortlisted variants. Check every stage. Report occupancy or spills where measurable. |
+| MT07 | C1 shared boundaries with all-shared versus private scratch | One matched full evaluation. Report all copies and synchronization. |
+| MT08 | C2 all-GPU versus CPU finish | Sweep remaining variables and batch sizes. Include the CPU handoff and completion. |
+| MT09 | C3 borrowed versus consuming and compact versus strided | Compare `1.5S` and `S` schedules, retained buffers, strided gaps, gathering and CPU handoff. Verify preserved input and disjoint writes. |
+| MT10 | Fuse the first two known-point folds | Compare the second table and final answer, traffic, scratch and wall time with unfused execution. |
+| MT11 | Fuse the final small folds within one threadgroup | Compare to separate GPU passes and hybrid CPU completion. Record dispatches, tail length, barrier and size limits. |
+| MT12 | Equality polynomial generation | Compare every weight with the CPU reference and measure a CPU one-product-per-parent control. |
+| MT13 | Field basis conversions | Start with both directions for Binary64 and Tower64, then Quadratic128 and Binary128. Keep fixed scans and public lookups separate. |
+| MT14 | Integration, scale and crossover study | Run the feasible size matrix below, compare combined candidates against matched controls, record conditional defaults, regressions, exclusions and independent review. |
+
+## Cases
+
+In IDs, `n` counts variables, `b` tables, `r` remaining CPU variables, `w` SIMD widths per group and `o` outputs per thread. Inputs are table-major. Direct indexed windows and shuffle trials are public-only. Arithmetic and fixed scans make no constant-time guarantee. Each GPU timing needs CPU agreement, elapsed time, GPU interval when available, setup and storage accounting. Refer to the linked reports for sample definitions and limitations.
+
+### MT01 · Device and runtime
+
+Lead owns this work. Review assigned to Products. Requires Apple Silicon.
+
+Check tool versions, device limits, runtime compilation and command completion before using GPU timings.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT01.device` | checked | [`8fed9c1315`](https://github.com/vladfdp/kyet/commit/8fed9c1315b54b8ef03c4b14a55d60ce0d9da57b) | device | — | [report](001-reference.md) |
+| `MT01.limits` | checked | [`8fed9c1315`](https://github.com/vladfdp/kyet/commit/8fed9c1315b54b8ef03c4b14a55d60ce0d9da57b) | device | — | [report](001-reference.md) |
+| `MT01.runtime` | checked | [`8fed9c1315`](https://github.com/vladfdp/kyet/commit/8fed9c1315b54b8ef03c4b14a55d60ce0d9da57b) | device | — | [report](001-reference.md) |
+| `MT01.probe` | checked | [`8fed9c1315`](https://github.com/vladfdp/kyet/commit/8fed9c1315b54b8ef03c4b14a55d60ce0d9da57b) | device | — | [report](001-reference.md) |
+| `MT01.packing` | checked | [`2382e5a15d`](https://github.com/vladfdp/kyet/commit/2382e5a15d4701fb90e6a569e52e1cb9bc63ec7d) | boundaries | — | [report](001-reference.md) |
+| `MT01.vectors` | checked | [`2382e5a15d`](https://github.com/vladfdp/kyet/commit/2382e5a15d4701fb90e6a569e52e1cb9bc63ec7d) | GPU + oracle | — | [report](001-reference.md) |
+| `MT01.errors` | checked | [`8fed9c1315`](https://github.com/vladfdp/kyet/commit/8fed9c1315b54b8ef03c4b14a55d60ce0d9da57b) | device | — | [report](001-reference.md) |
+| `MT01.reuse` | checked | [`2382e5a15d`](https://github.com/vladfdp/kyet/commit/2382e5a15d4701fb90e6a569e52e1cb9bc63ec7d) | boundaries | — | [report](001-reference.md) |
+| `MT01.offline.metal` | unavailable | [`8fed9c1315`](https://github.com/vladfdp/kyet/commit/8fed9c1315b54b8ef03c4b14a55d60ce0d9da57b) | xcrun | — | [report](001-reference.md) |
+| `MT01.offline.metallib` | unavailable | [`8fed9c1315`](https://github.com/vladfdp/kyet/commit/8fed9c1315b54b8ef03c4b14a55d60ce0d9da57b) | xcrun | — | [report](001-reference.md) |
+
+### MT02 · Reference arithmetic
+
+Reference owns this work. Review assigned to Products. Requires MT01.
+
+Exercise bits 31, 32, 63, 64, 126 and 127 and every one-hot pair. Use identical input bytes across source limb widths. Separate dependent latency from independent throughput.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT02.ref32.base` | pending | — | — | — | — |
+| `MT02.ref32.mixed` | checked | [`2382e5a15d`](https://github.com/vladfdp/kyet/commit/2382e5a15d4701fb90e6a569e52e1cb9bc63ec7d) | GPU + oracle | — | [report](001-reference.md) |
+| `MT02.ref32.extension` | pending | — | — | — | — |
+| `MT02.ref32.chain` | pending | — | — | — | — |
+| `MT02.ref32.independent` | pending | — | — | — | — |
+| `MT02.ref64.base` | pending | — | — | — | — |
+| `MT02.ref64.mixed` | checked | [`2382e5a15d`](https://github.com/vladfdp/kyet/commit/2382e5a15d4701fb90e6a569e52e1cb9bc63ec7d) | GPU + oracle | — | [report](001-reference.md) |
+| `MT02.ref64.extension` | pending | — | — | — | — |
+| `MT02.ref64.chain` | pending | — | — | — | — |
+| `MT02.ref64.independent` | pending | — | — | — | — |
+| `MT02.pmull.chain` | pending | — | — | — | — |
+| `MT02.pmull.independent` | pending | — | — | — | — |
+| `MT02.profiler` | pending | — | — | — | — |
+
+### MT03 · Spaced-bit products
+
+Products owns this work. Review assigned to Reference. Requires MT02.
+
+Compare low and high halves with carryless schoolbook multiplication, recombine at bit 32, then compare reduction, extension products and full folds with independent oracles.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT03.kara.partials` | pending | — | — | — | — |
+| `MT03.kara.recombine` | pending | — | — | — | — |
+| `MT03.kara.reduce` | pending | — | — | — | — |
+| `MT03.kara.mixed` | pending | — | — | — | — |
+| `MT03.kara.extension` | pending | — | — | — | — |
+| `MT03.kara.chain` | pending | — | — | — | — |
+| `MT03.kara.independent` | pending | — | — | — | — |
+| `MT03.profiler` | pending | — | — | — | — |
+
+### MT04 · Shared windows
+
+Windows owns this work. Review assigned to Products. Requires MT02.
+
+Each row holds 256 B. The five maps use 1, 2, 4, 8 and 16 rows with 15, 7, 3, 1 and 0 advances. Check every digit at every position and changing challenges. Scan and shuffle reuse the single row. Verify source lanes and padding on a partial final group.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT04.win1.prepare` | pending | — | — | — | — |
+| `MT04.win2.prepare` | pending | — | — | — | — |
+| `MT04.win4.prepare` | pending | — | — | — | — |
+| `MT04.win8.prepare` | pending | — | — | — | — |
+| `MT04.win16.prepare` | pending | — | — | — | — |
+| `MT04.win1.digits` | pending | — | — | — | — |
+| `MT04.win1.chain` | pending | — | — | — | — |
+| `MT04.win1.independent` | pending | — | — | — | — |
+| `MT04.win2.digits` | pending | — | — | — | — |
+| `MT04.win2.chain` | pending | — | — | — | — |
+| `MT04.win2.independent` | pending | — | — | — | — |
+| `MT04.win4.digits` | pending | — | — | — | — |
+| `MT04.win4.chain` | pending | — | — | — | — |
+| `MT04.win4.independent` | pending | — | — | — | — |
+| `MT04.win8.digits` | pending | — | — | — | — |
+| `MT04.win8.chain` | pending | — | — | — | — |
+| `MT04.win8.independent` | pending | — | — | — | — |
+| `MT04.win16.digits` | pending | — | — | — | — |
+| `MT04.win16.chain` | pending | — | — | — | — |
+| `MT04.win16.independent` | pending | — | — | — | — |
+| `MT04.scan.digits` | pending | — | — | — | — |
+| `MT04.scan.chain` | pending | — | — | — | — |
+| `MT04.scan.independent` | pending | — | — | — | — |
+| `MT04.shuffle.digits` | pending | — | — | — | — |
+| `MT04.shuffle.chain` | pending | — | — | — | — |
+| `MT04.shuffle.independent` | pending | — | — | — | — |
+| `MT04.shuffle.partial` | pending | — | — | — | — |
+| `MT04.profiler` | pending | — | — | — | — |
+
+### MT05 · Mixed fold
+
+Lead owns this work. Review assigned to Windows. Requires MT02–04.
+
+E1 has 42 GPU comparisons across seven kernels, six CPU baselines and additional controls. Record fresh preparation and reuse separately for each kernel. Check both coordinates for every output, across adjacent tables. Record resident and materialized paths.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT05.cold` | pending | — | — | — | — |
+| `MT05.n16.b1.cpu` | pending | — | — | — | — |
+| `MT05.n16.b1.ref32` | pending | — | — | — | — |
+| `MT05.n16.b1.kara` | pending | — | — | — | — |
+| `MT05.n16.b1.win1` | pending | — | — | — | — |
+| `MT05.n16.b1.win2` | pending | — | — | — | — |
+| `MT05.n16.b1.win4` | pending | — | — | — | — |
+| `MT05.n16.b1.win8` | pending | — | — | — | — |
+| `MT05.n16.b1.win16` | pending | — | — | — | — |
+| `MT05.n16.b2.cpu` | pending | — | — | — | — |
+| `MT05.n16.b2.ref32` | pending | — | — | — | — |
+| `MT05.n16.b2.kara` | pending | — | — | — | — |
+| `MT05.n16.b2.win1` | pending | — | — | — | — |
+| `MT05.n16.b2.win2` | pending | — | — | — | — |
+| `MT05.n16.b2.win4` | pending | — | — | — | — |
+| `MT05.n16.b2.win8` | pending | — | — | — | — |
+| `MT05.n16.b2.win16` | pending | — | — | — | — |
+| `MT05.n16.b4.cpu` | pending | — | — | — | — |
+| `MT05.n16.b4.ref32` | pending | — | — | — | — |
+| `MT05.n16.b4.kara` | pending | — | — | — | — |
+| `MT05.n16.b4.win1` | pending | — | — | — | — |
+| `MT05.n16.b4.win2` | pending | — | — | — | — |
+| `MT05.n16.b4.win4` | pending | — | — | — | — |
+| `MT05.n16.b4.win8` | pending | — | — | — | — |
+| `MT05.n16.b4.win16` | pending | — | — | — | — |
+| `MT05.n20.b1.cpu` | pending | — | — | — | — |
+| `MT05.n20.b1.ref32` | pending | — | — | — | — |
+| `MT05.n20.b1.kara` | pending | — | — | — | — |
+| `MT05.n20.b1.win1` | pending | — | — | — | — |
+| `MT05.n20.b1.win2` | pending | — | — | — | — |
+| `MT05.n20.b1.win4` | pending | — | — | — | — |
+| `MT05.n20.b1.win8` | pending | — | — | — | — |
+| `MT05.n20.b1.win16` | pending | — | — | — | — |
+| `MT05.n20.b2.cpu` | pending | — | — | — | — |
+| `MT05.n20.b2.ref32` | pending | — | — | — | — |
+| `MT05.n20.b2.kara` | pending | — | — | — | — |
+| `MT05.n20.b2.win1` | pending | — | — | — | — |
+| `MT05.n20.b2.win2` | pending | — | — | — | — |
+| `MT05.n20.b2.win4` | pending | — | — | — | — |
+| `MT05.n20.b2.win8` | pending | — | — | — | — |
+| `MT05.n20.b2.win16` | pending | — | — | — | — |
+| `MT05.n20.b4.cpu` | pending | — | — | — | — |
+| `MT05.n20.b4.ref32` | pending | — | — | — | — |
+| `MT05.n20.b4.kara` | pending | — | — | — | — |
+| `MT05.n20.b4.win1` | pending | — | — | — | — |
+| `MT05.n20.b4.win2` | pending | — | — | — | — |
+| `MT05.n20.b4.win4` | pending | — | — | — | — |
+| `MT05.n20.b4.win8` | pending | — | — | — | — |
+| `MT05.n20.b4.win16` | pending | — | — | — | — |
+| `MT05.fold.n16.b2.criterion.cpu` | pending | — | — | — | — |
+| `MT05.fold.n16.b2.criterion.end_to_end` | pending | — | — | — | — |
+| `MT05.fold.n16.b2.criterion.resident` | pending | — | — | — | — |
+| `MT05.evaluate.n16.b2.criterion.cpu` | pending | — | — | — | — |
+| `MT05.evaluate.n16.b2.criterion.end_to_end` | pending | — | — | — | — |
+| `MT05.evaluate.n16.b2.criterion.resident` | pending | — | — | — | — |
+
+### MT06 · Evaluation and tuning
+
+Reference + Lead owns this work. Review assigned to Products. Requires MT05.
+
+Compare one dispatch per coordinate with independent CPU evaluation and check each intermediate. For tuning, hold the workload fixed across valid group widths and output counts. Document unsupported configurations and profiler availability.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT06.intermediates` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w1.o1` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w1.o2` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w1.o4` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w2.o1` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w2.o2` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w2.o4` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w4.o1` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w4.o2` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w4.o4` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w8.o1` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w8.o2` | pending | — | — | — | — |
+| `MT06.n16.b4.kara.w8.o4` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w1.o1` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w1.o2` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w1.o4` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w2.o1` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w2.o2` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w2.o4` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w4.o1` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w4.o2` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w4.o4` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w8.o1` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w8.o2` | pending | — | — | — | — |
+| `MT06.n16.b4.win16.w8.o4` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w1.o1` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w1.o2` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w1.o4` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w2.o1` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w2.o2` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w2.o4` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w4.o1` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w4.o2` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w4.o4` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w8.o1` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w8.o2` | pending | — | — | — | — |
+| `MT06.n20.b4.kara.w8.o4` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w1.o1` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w1.o2` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w1.o4` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w2.o1` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w2.o2` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w2.o4` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w4.o1` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w4.o2` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w4.o4` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w8.o1` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w8.o2` | pending | — | — | — | — |
+| `MT06.n20.b4.win16.w8.o4` | pending | — | — | — | — |
+| `MT06.profiler` | pending | — | — | — | — |
+
+### MT07 · Scratch storage
+
+Lead owns this work. Review assigned to Products. Requires MT06.
+
+Hold the borrowed input, dense arithmetic, dispatch geometry and shared final output fixed. Only intermediate storage changes.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT07.n20.b4.shared` | pending | — | — | — | — |
+| `MT07.n20.b4.private` | pending | — | — | — | — |
+
+### MT08 · CPU finish
+
+Reference + Lead owns this work. Review assigned to Products. Requires MT06.
+
+Include synchronization, gathering, final CPU folds and result allocation in elapsed time. The all-GPU control has zero coordinates left.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT08.n16.b1.r0` | pending | — | — | — | — |
+| `MT08.n16.b1.r2` | pending | — | — | — | — |
+| `MT08.n16.b1.r4` | pending | — | — | — | — |
+| `MT08.n16.b1.r8` | pending | — | — | — | — |
+| `MT08.n16.b1.r12` | pending | — | — | — | — |
+| `MT08.n16.b4.r0` | pending | — | — | — | — |
+| `MT08.n16.b4.r2` | pending | — | — | — | — |
+| `MT08.n16.b4.r4` | pending | — | — | — | — |
+| `MT08.n16.b4.r8` | pending | — | — | — | — |
+| `MT08.n16.b4.r12` | pending | — | — | — | — |
+| `MT08.n16.b16.r0` | pending | — | — | — | — |
+| `MT08.n16.b16.r2` | pending | — | — | — | — |
+| `MT08.n16.b16.r4` | pending | — | — | — | — |
+| `MT08.n16.b16.r8` | pending | — | — | — | — |
+| `MT08.n16.b16.r12` | pending | — | — | — | — |
+
+### MT09 · Ownership and layout
+
+Products + Reference owns this work. Review assigned to Windows. Requires MT06.
+
+Measure preserved borrowed input, separate first output after consumption, compact alternating storage and strided overwrite. Check every live slot, strided gaps, input preservation, CPU handoff and retained scratch. Report any live Rust input separately.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT09.n16.b4.borrowed.r0` | pending | — | — | — | — |
+| `MT09.n16.b4.borrowed.r4` | pending | — | — | — | — |
+| `MT09.n16.b4.borrowed.r8` | pending | — | — | — | — |
+| `MT09.n16.b4.separate.r0` | pending | — | — | — | — |
+| `MT09.n16.b4.separate.r4` | pending | — | — | — | — |
+| `MT09.n16.b4.separate.r8` | pending | — | — | — | — |
+| `MT09.n16.b4.compact.r0` | pending | — | — | — | — |
+| `MT09.n16.b4.compact.r4` | pending | — | — | — | — |
+| `MT09.n16.b4.compact.r8` | pending | — | — | — | — |
+| `MT09.n16.b4.strided.r0` | pending | — | — | — | — |
+| `MT09.n16.b4.strided.r4` | pending | — | — | — | — |
+| `MT09.n16.b4.strided.r8` | pending | — | — | — | — |
+
+### MT10 · First two folds
+
+Reference owns this work. Review assigned to Products. Requires MT06.
+
+Check the second table and final scalars. Compare borrowed, disjoint early fusion with two separate initial passes. Record saved table traffic and scratch.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT10.n16.b4.unfused` | pending | — | — | — | — |
+| `MT10.n16.b4.early` | pending | — | — | — | — |
+| `MT10.n20.b4.unfused` | pending | — | — | — | — |
+| `MT10.n20.b4.early` | pending | — | — | — | — |
+
+### MT11 · Last folds
+
+Products owns this work. Review assigned to Reference. Requires MT06, MT08.
+
+Compare a single full threadgroup per dense residual table with individual GPU dispatches and a CPU finish. Report barriers, static memory and supported group sizes. The suffix counts combined coordinates.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT11.n16.b4.unfused` | pending | — | — | — | — |
+| `MT11.n16.b4.tail2` | pending | — | — | — | — |
+| `MT11.n16.b4.tail4` | pending | — | — | — | — |
+| `MT11.n16.b4.tail8` | pending | — | — | — | — |
+| `MT11.n16.b4.tail9` | pending | — | — | — | — |
+| `MT11.n20.b4.unfused` | pending | — | — | — | — |
+| `MT11.n20.b4.tail2` | pending | — | — | — | — |
+| `MT11.n20.b4.tail4` | pending | — | — | — | — |
+| `MT11.n20.b4.tail8` | pending | — | — | — | — |
+| `MT11.n20.b4.tail9` | pending | — | — | — | — |
+| `MT11.n16.b4.cpu4` | pending | — | — | — | — |
+| `MT11.n16.b4.cpu8` | pending | — | — | — | — |
+| `MT11.n20.b4.cpu4` | pending | — | — | — | — |
+| `MT11.n20.b4.cpu8` | pending | — | — | — | — |
+
+### MT12 · Equality
+
+Products owns this work. Review assigned to Windows. Requires MT03.
+
+Verify empty and Boolean points, random coordinates, sum one and every weight. Include preparation, storage, output conversion and the one-product CPU control.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT12.n16.cpu` | pending | — | — | — | — |
+| `MT12.n16.one_product` | pending | — | — | — | — |
+| `MT12.n16.gpu` | pending | — | — | — | — |
+| `MT12.n20.cpu` | pending | — | — | — | — |
+| `MT12.n20.one_product` | pending | — | — | — | — |
+| `MT12.n20.gpu` | pending | — | — | — | — |
+
+### MT13 · Basis change
+
+Windows owns this work. Review assigned to Reference. Requires MT01.
+
+Each case converts 65,536 values. Include setup, reuse, CPU and GPU times, map footprint and readback. Test all one-hot columns, round trips, multiplication and embeddings.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT13.binary64-tower64.fixed` | pending | — | — | — | — |
+| `MT13.binary64-tower64.public` | pending | — | — | — | — |
+| `MT13.tower64-binary64.fixed` | pending | — | — | — | — |
+| `MT13.tower64-binary64.public` | pending | — | — | — | — |
+| `MT13.quadratic128-binary128.fixed` | pending | — | — | — | — |
+| `MT13.quadratic128-binary128.public` | pending | — | — | — | — |
+| `MT13.binary128-quadratic128.fixed` | pending | — | — | — | — |
+| `MT13.binary128-quadratic128.public` | pending | — | — | — | — |
+
+### MT14 · Scale and decisions
+
+Lead owns this work. Review assigned to Independent audit. Requires MT05–13.
+
+Compare CPU and GPU at each feasible size. Keep allocated and reused results separate. Record the device and memory reason for every exclusion. Combined candidates require matched controls and a review of regressions before selection.
+
+| Case | Status | Implementation | Checks | Run | Report |
+| --- | --- | --- | --- | --- | --- |
+| `MT14.n16.b1.fold` | pending | — | — | — | — |
+| `MT14.n16.b1.evaluate` | pending | — | — | — | — |
+| `MT14.n16.b4.fold` | pending | — | — | — | — |
+| `MT14.n16.b4.evaluate` | pending | — | — | — | — |
+| `MT14.n16.b16.fold` | pending | — | — | — | — |
+| `MT14.n16.b16.evaluate` | pending | — | — | — | — |
+| `MT14.n16.b64.fold` | pending | — | — | — | — |
+| `MT14.n16.b64.evaluate` | pending | — | — | — | — |
+| `MT14.n20.b1.fold` | pending | — | — | — | — |
+| `MT14.n20.b1.evaluate` | pending | — | — | — | — |
+| `MT14.n20.b4.fold` | pending | — | — | — | — |
+| `MT14.n20.b4.evaluate` | pending | — | — | — | — |
+| `MT14.n20.b16.fold` | pending | — | — | — | — |
+| `MT14.n20.b16.evaluate` | pending | — | — | — | — |
+| `MT14.n20.b64.fold` | pending | — | — | — | — |
+| `MT14.n20.b64.evaluate` | pending | — | — | — | — |
+| `MT14.n22.b1.fold` | pending | — | — | — | — |
+| `MT14.n22.b1.evaluate` | pending | — | — | — | — |
+| `MT14.n22.b4.fold` | pending | — | — | — | — |
+| `MT14.n22.b4.evaluate` | pending | — | — | — | — |
+| `MT14.n22.b16.fold` | pending | — | — | — | — |
+| `MT14.n22.b16.evaluate` | pending | — | — | — | — |
+| `MT14.n22.b64.fold` | pending | — | — | — | — |
+| `MT14.n22.b64.evaluate` | pending | — | — | — | — |
+| `MT14.n24.b1.fold` | pending | — | — | — | — |
+| `MT14.n24.b1.evaluate` | pending | — | — | — | — |
+| `MT14.n24.b4.fold` | pending | — | — | — | — |
+| `MT14.n24.b4.evaluate` | pending | — | — | — | — |
+| `MT14.n24.b16.fold` | pending | — | — | — | — |
+| `MT14.n24.b16.evaluate` | pending | — | — | — | — |
+| `MT14.n24.b64.fold` | pending | — | — | — | — |
+| `MT14.n24.b64.evaluate` | pending | — | — | — | — |
+| `MT14.n16.b4.combined` | pending | — | — | — | — |
+| `MT14.n20.b4.combined` | pending | — | — | — | — |
+| `MT14.review` | pending | — | — | — | — |
+| `MT14.defaults` | pending | — | — | — | — |
+
+## Scope boundaries
+
+Bit slicing is a particularly interesting deferred experiment. Compare transpose costs, register pressure, spills and retaining bit planes across later operations. General no-copy wrappers and phase 3 work on sumcheck, circuits, additive FFTs and encoding remain deferred.
+
+Other candidates described for later comparison include direct Binary128 products with basis changes, eight-bit challenge maps and multiple batches in flight. They are distinct from the five accepted four-bit positional tables and the public byte maps for fixed basis conversions.
