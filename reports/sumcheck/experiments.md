@@ -179,3 +179,6 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC12.04 | delay2 | Storage | SC10B | Equality + Coordinator | verified | 509626b | [checks and sc12-delay2](016-sc12.md) |
 | SC12.05 | delay4 | Storage | SC10B | Equality + Coordinator | verified | 509626b | [checks and sc12-delay4](016-sc12.md) |
 | SC12.06 | stream | Storage | SC10B | Equality + Coordinator | verified | 509626b | [checks and sc12-stream](016-sc12.md) |
+| SC13.01 | reference | Batch | SC10B | Storage + Coordinator | verified | bee1025 | [checks and sc13-ref](017-sc13.md) |
+| SC13.02 | batch | Batch | SC10B | Storage + Coordinator | verified | bee1025 | [checks and sc13-batch](017-sc13.md) |
+| SC13.03 | factored_batch | Batch | SC10B | Storage + Coordinator | verified | bee1025 | [checks and sc13-factored_batch](017-sc13.md) |

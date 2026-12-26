@@ -72,3 +72,7 @@ For a public equality point and two extension tables, prefer split weights on th
 ## 2026-12-26 · SC12
 
 For constrained memory use packed sources and choose how many dense folds to skip. Keep dense execution as the speed default. Full streaming removes all working columns at the cost of 19 source passes plus an optional initial claim scan at 18 variables. [Evidence and alternatives](016-sc12.md).
+
+## 2026-12-26 · SC13
+
+Use the weighted API for reducing four round sequences to one. Keep serial proofs as the speed control. Both general and factored graphs were slower in every supplied-sum comparison. [Evidence and alternatives](017-sc13.md).

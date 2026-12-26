@@ -9,7 +9,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC10D | Review fixes and first-message sum creation against two-pass controls | Coordinator | Storage and Benchmarks | [Measured](014-sc10d.md) |
 | SC11 | Dense, hinted, split and streaming equality weights | Equality | Benchmarks | [Measured](015-sc11.md) |
 | SC12 | Packed bits, delays 0, 2, 4 and full reconstruction | Storage | Equality | [Measured](016-sc12.md) |
-| SC13 | Serial, weighted and factored shared or disjoint claims | Batch | Storage | Reviewed prototype |
+| SC13 | Serial, weighted and factored shared or disjoint claims | Batch | Storage | [Measured](017-sc13.md) |
 | SC14 | Typed slices, deferred reduction and paired carryless products | Products | Storage | In development |
 | SC15 | Optional scoped CPU workers, worker counts and serial cutoffs | Workers | Products | In development |
 | SC16 | Standalone Metal fold integration with CPU outputs and full boundary costs | Device | Products | In development |
