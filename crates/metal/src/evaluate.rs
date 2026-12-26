@@ -12,13 +12,18 @@ use kyet_polynomial::MultilinearEvaluationPolynomial as Table;
 /// Selects a known-point evaluation experiment.
 ///
 /// The default preserves the packed input and runs every coordinate in a
-/// separate pass.
+/// separate pass. Explicit fusion requires a borrowed batch and enough
+/// coordinates to cover both regions without overlap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Evaluation {
     /// Ownership and arrangement of intermediate tables.
     pub layout: Layout,
     /// Number of trailing coordinates to finish on the CPU, after at least one GPU pass.
     pub remaining: usize,
+    /// Bind the first two coordinates together.
+    pub early: bool,
+    /// Number of final coordinates to combine in a single threadgroup per table (0 to 9).
+    pub tail: usize,
     /// Use private intermediates and a separate shared result, with a borrowed GPU-only schedule.
     pub private: bool,
     /// Write directly into a separate shared result even with shared intermediates.
@@ -31,6 +36,8 @@ impl Default for Evaluation {
         Self {
             layout: Layout::Borrowed,
             remaining: 0,
+            early: false,
+            tail: 0,
             private: false,
             separate_output: false,
         }
@@ -146,8 +153,8 @@ impl MetalContext {
             point.len(),
             config.layout,
             config.remaining,
-            false,
-            0,
+            config.early,
+            config.tail,
         )?;
         let Some(last) = passes.last_mut() else {
             if snapshots.is_some() {
@@ -183,6 +190,11 @@ impl MetalContext {
                 }
             };
             let args: Vec<_> = passes.iter().map(|&pass| parameters(pass, point)).collect();
+            let tail: Vec<_> = point[point.len() - config.tail..]
+                .iter()
+                .copied()
+                .flat_map(coordinates)
+                .collect();
             let jobs: Vec<_> = passes
                 .iter()
                 .zip(&args)
@@ -192,8 +204,11 @@ impl MetalContext {
                         Op::InPlace => "inplace",
                         Op::Dense => "dense",
                         Op::Strided => "strided",
-                        Op::Early | Op::Tail => unreachable!("fusion disabled"),
+                        Op::Early => "early",
+                        Op::Tail => "tail",
                     };
+                    let is_tail = pass.op == Op::Tail;
+                    let width = if is_tail { 1 << config.tail } else { 1 };
                     Job {
                         name,
                         buffers: [
@@ -201,9 +216,9 @@ impl MetalContext {
                             (pass.src != pass.dst).then(|| buffer(pass.dst)),
                             None,
                         ],
-                        params,
-                        threads: pass.count,
-                        group: 0,
+                        params: if is_tail { &tail } else { params },
+                        threads: pass.count * width,
+                        group: if is_tail { width } else { 0 },
                     }
                 })
                 .collect();
@@ -245,6 +260,10 @@ impl MetalContext {
 fn parameters(pass: Pass, point: &[Quadratic128]) -> [u64; 4] {
     let [a, b] = coordinates(point[pass.level]);
     match pass.op {
+        Op::Early => {
+            let [c, d] = coordinates(point[1]);
+            [a, b, c, d]
+        }
         Op::Strided => [a, b, pass.stride as u64, 0],
         _ => [a, b, pass.count as u64 | (1 << 32), 1],
     }

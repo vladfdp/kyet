@@ -88,6 +88,37 @@ fn all_layouts_match_every_live_slot_and_cpu_finish() {
 
 #[test]
 #[ignore = "requires an Apple GPU"]
+fn fusion_retains_exact_second_table_and_terminal_scalars() {
+    let mut gpu = MetalContext::new().unwrap();
+    for n in [2, 5, 11] {
+        let (tables, point) = fixture(3, n);
+        let reference = intermediates(&tables, &point);
+        let expected = evaluate(&tables, &point);
+        let preserved = gpu.pack(&tables).unwrap();
+        for early in [false, true] {
+            let first = if early { 2 } else { 1 };
+            for tail in 0..=(n - first).min(9) {
+                let config = Evaluation {
+                    early,
+                    tail,
+                    ..Default::default()
+                };
+                let packed = gpu.pack(&tables).unwrap();
+                let stages = gpu.stages(packed, &point, config).unwrap();
+                let mut wanted = reference[first - 1..n - tail].to_vec();
+                if tail != 0 {
+                    wanted.push(expected.clone());
+                }
+                assert_eq!(stages, wanted, "n={n}, early={early}, tail={tail}");
+                assert_eq!(gpu.trial(&preserved, &point, config).unwrap(), expected);
+            }
+        }
+        assert_eq!(gpu.read(&preserved).unwrap(), tables);
+    }
+}
+
+#[test]
+#[ignore = "requires an Apple GPU"]
 fn repeated_borrowed_and_owned_calls_survive_scratch_changes() {
     let mut gpu = MetalContext::new().unwrap();
     for (batch, n) in [(1, 0), (3, 1), (4, 12), (1, 4), (5, 10), (3, 0)] {
@@ -128,7 +159,8 @@ fn invalid_calls_leave_borrowed_batch_usable() {
         Err(Error::Shape)
     );
     let invalid = Evaluation {
-        remaining: 5,
+        early: true,
+        tail: 4,
         ..Default::default()
     };
     assert_eq!(gpu.trial(&packed, &point, invalid), Err(Error::Shape));
