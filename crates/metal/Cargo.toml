@@ -1,0 +1,19 @@
+[package]
+name = "kyet-metal"
+description = "Synchronous Metal experiments for kyet on Apple Silicon"
+edition.workspace = true
+version.workspace = true
+publish = false
+
+[dependencies]
+kyet-field = { path = "../field" }
+kyet-polynomial = { path = "../polynomial" }
+
+[target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSString", "NSError"] }
+objc2-metal = { version = "0.3", default-features = false, features = [
+    "std", "objc2-core-foundation", "MTLDevice", "MTLCommandQueue", "MTLCommandBuffer", "MTLComputeCommandEncoder",
+    "MTLResource", "MTLBuffer", "MTLCommandEncoder", "MTLComputePipeline", "MTLLibrary",
+    "MTLTypes", "MTLAllocation", "MTLGPUAddress", "MTLArgument",
+] }
