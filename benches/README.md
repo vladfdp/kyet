@@ -276,3 +276,7 @@ Include `--features kyet-sumcheck/parallel` in every paired recorder call. Modes
 ### Typed products
 
 Select `scalar`, `deferred` or `simd` for a typed slice prover without an initial hint. Add `_hint` to use the sum or `_prepare` to derive it during first-message construction. Compare against `default`, `with_claim` or `prepared` respectively. Preparation runs only the total proof stage. Include all supported input permutations and a fallback control when evaluating the kernel.
+
+### Metal binding experiment
+
+The [standalone Metal benchmark](../crates/sumcheck/benches/metal/README.md) compares the first fold of two or ten Binary64 columns with the corresponding Rust extension fold. It includes full host-to-host and resident timings and compares all outputs. It requires macOS and Apple command line tools. The Rust crate has no Metal dependency.
