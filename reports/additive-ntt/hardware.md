@@ -43,6 +43,23 @@ The [raw results](hardware/) cover 65 Binary64 schedules and 12 wider treatments
 
 The native Quadratic128 product emits a call to its out-of-line multiplication implementation in this build. The alternatives inline their arithmetic. This accounts for part of the gap alongside fewer reductions. The third campaign showed substantial drift on wide cases. Mixed native at 65,536 took 667, 670 and 1,244 µs across campaigns. Its paired table variant took 536, 535 and 994 µs. Using the within-run ratio limits the effect of this variation. The prepared results also exclude building their extra columns. None of these ratios compares against another library.
 
+### Retest after improving Quadratic128
+
+[Revision 3813da7](https://github.com/vladfdp/kyet/commit/3813da7) adds inline expansion to the quadratic product and uses a shift and reduction for multiplication by the generator. We reran the identical wide driver with all three order seeds. The [first](hardware/inline-1.tsv), [second](hardware/inline-2.tsv) and [third](hardware/inline-3.tsv) runs also include the same Binary128 and mixed controls. At 65,536 points the new ratios against each family's native treatment were as follows.
+
+| Treatment | Native µs | Alternative µs | Within-run speedup |
+| --- | ---: | ---: | ---: |
+| Binary128 runtime | 1,070.15 | 821.48 | 1.31× |
+| Binary128 prepared | 1,070.15 | 772.54 | 1.39× |
+| Quadratic128 lazy | 1,804.04 | 1,191.44 | 1.51× |
+| Quadratic128 table | 1,804.04 | 1,147.60 | 1.58× |
+| Quadratic128 prepared | 1,804.04 | 924.79 | 1.95× |
+| Mixed full | 899.00 | 1,910.94 | 0.48× |
+| Mixed pair | 899.00 | 766.38 | 1.17× |
+| Mixed table | 899.00 | 711.56 | 1.25× |
+
+The gain of the prepared quadratic approach drops to 1.95× against this stronger control. The ordinary Binary128 multiply is unchanged but its absolute time moved by 42%. The campaigns were sequential. No paired historical speedup follows. The driver calls ordinary multiplication for its Binary128 control and tests its own runtime column kernel independently of the library's new repeated-factor method.
+
 ## Throughput model
 
 Inspection of the emitted scalar loop found PMULL, two PMULL2 instructions and EOR3 per product, with moves to and from the integer register file for the surrounding butterfly. The vector kernels expose independent pairs. The [instruction probes](../../crates/field/examples/ntt_pmull/issue.rs) repeat a register sequence 64 times per branch. In the three campaigns the median elapsed time per independent PMULL was 0.08366, 0.07955 and 0.07953 ns. PMULL2 and alternating PMULL/PMULL2 agreed to 0.0001 ns. A stream of three dependent multiplies per product with independence between products measured 0.25102, 0.23862 and 0.23856 ns per product.
@@ -96,7 +113,7 @@ Apple's [Metal Shading Language specification, 2026-06-04](https://developer.app
 
 ## Reproduction and safeguards
 
-All variants in a comparison live in the same example binary. This avoids changing the compiler, lockfile, schedule or machine between revisions. The underlying scalar arithmetic is from `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. These internal comparisons do not supply a historical additive NTT timing for that revision. See the [workspace comparison guide](../../benches/README.md#stable-comparisons-across-revisions) for the separate Criterion procedure. No extra Rust flags were set.
+All variants in a comparison live in the same example binary. This avoids changing the compiler, lockfile, schedule or machine between revisions. The first campaign used [8856d01](https://github.com/vladfdp/kyet/commit/8856d01), with the field and polynomial source from [ef8b916](https://github.com/vladfdp/kyet/commit/ef8b916). The scalar arithmetic is unchanged from `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. For the retest use `3813da7` and repeat only the WIDE commands, saving as `inline-$i.tsv`. These internal comparisons do not supply a historical additive NTT timing for that revision. See the [workspace comparison guide](../../benches/README.md#stable-comparisons-across-revisions) for the separate Criterion procedure. No extra Rust flags were set.
 
 ```sh
 cargo rustc --locked --release -p kyet-field --example ntt_pmull -- --emit=asm
