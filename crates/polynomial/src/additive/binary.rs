@@ -39,6 +39,7 @@ struct Factors<F> {
     low: Vec<[F; 2]>,
     high: Vec<[F; 2]>,
 }
+
 impl<F: BinaryField> Factors<F> {
     fn new(parent: &super::Stage<F>, child: &super::Stage<F>, bits: usize) -> Self {
         // Keep the small rows contiguous. The two tables grow as sqrt(n)
@@ -96,6 +97,7 @@ impl<F: BinaryField> Factors<F> {
         apply: impl Fn(&mut [F], &[[F; 2]], [F; 2], F),
     ) {
         let count = data.len() / block;
+        debug_assert!(count.is_power_of_two() && first.is_multiple_of(count));
         if self.high.is_empty() {
             apply(data, &self.low[first..][..count], [F::ZERO; 2], delta);
             return;
@@ -347,3 +349,23 @@ macro_rules! prepared {
 
 prepared!(Binary64);
 prepared!(Binary128);
+
+#[cfg(all(test, feature = "parallel"))]
+mod tests {
+    use super::*;
+    use kyet_field::Field;
+
+    #[test]
+    fn parallel_factor_lookup_crosses_low_table() {
+        for bits in [9, 17, 18] {
+            let domain = AdditiveNtt::<Binary64>::cantor(bits + 2, Binary64::ONE).unwrap();
+            let prepared = domain.prepare_radix4();
+            let row = &prepared.rows[0];
+            let end = row.low.len();
+            for index in [0, end - 1, end, end + 1, (1 << bits) - 1] {
+                let x = domain.point(index << 2).unwrap();
+                assert_eq!(row.at(index), [x.square() + x, x]);
+            }
+        }
+    }
+}

@@ -53,26 +53,27 @@ fn pack(a: u64, b: u64) -> V {
 /// A full product or sum of products with just one reduction on extraction.
 #[derive(Clone, Copy)]
 struct Wide(V, V);
-impl core::ops::Add for Wide {
-    type Output = Self;
-    #[inline(always)]
-    fn add(self, other: Self) -> Self {
-        Self(xor(self.0, other.0), xor(self.1, other.1))
-    }
-}
 
 trait Ring {
     type Multiplier: Copy;
-    fn mul(x: V, t: Self::Multiplier) -> Wide;
+
+    /// Returns an unreduced sum and the addend still owed after reduction.
+    fn begin(a: V, x: V, t: Self::Multiplier) -> (Wide, V);
+    fn accumulate(p: Wide, x: V, t: Self::Multiplier) -> Wide;
     fn reduce(z: Wide) -> V;
 }
 
 struct Pair64;
 impl Ring for Pair64 {
     type Multiplier = V;
+    // Keep both packed addends together until the two products are reduced.
     #[inline(always)]
-    fn mul(x: V, t: V) -> Wide {
-        Wide(low(x, t), high(x, t))
+    fn begin(a: V, x: V, t: V) -> (Wide, V) {
+        (Wide(low(x, t), high(x, t)), a)
+    }
+    #[inline(always)]
+    fn accumulate(Wide(p, q): Wide, x: V, t: V) -> Wide {
+        Wide(xor(p, low(x, t)), xor(q, high(x, t)))
     }
     #[inline(always)]
     fn reduce(Wide(p, q): Wide) -> V {
@@ -90,10 +91,10 @@ impl Ring for Pair64 {
         unsafe {
             let c = duplicate(0x1b);
             let (m, n) = (high(p, c), high(q, c));
-            let x = vzip1q_u64(xor(p, m), xor(q, n));
+            let x = vzip1q_u64(p, q);
             let k = vzip2q_u64(m, n);
             let correction = vqtbl1q_u8(vld1q_u8(TABLE.as_ptr()), vreinterpretq_u8_u64(k));
-            xor(x, vreinterpretq_u64_u8(correction))
+            xor3(x, vzip1q_u64(m, n), vreinterpretq_u64_u8(correction))
         }
     }
 }
@@ -102,9 +103,17 @@ struct Single128;
 impl Ring for Single128 {
     type Multiplier = [V; 2];
     #[inline(always)]
-    fn mul(x: V, [u, v]: [V; 2]) -> Wide {
-        let dot = |y| xor(low(x, y), high(x, y));
-        Wide(dot(u), dot(v))
+    fn accumulate(Wide(p, q): Wide, x: V, [u, v]: [V; 2]) -> Wide {
+        Wide(
+            xor3(p, low(x, u), high(x, u)),
+            xor3(q, low(x, v), high(x, v)),
+        )
+    }
+    // Include the shared addend once in the low column via EOR3.
+    #[inline(always)]
+    fn begin(a: V, x: V, t: [V; 2]) -> (Wide, V) {
+        let zero = duplicate(0);
+        (Self::accumulate(Wide(a, zero), x, t), zero)
     }
     #[inline(always)]
     fn reduce(Wide(p, q): Wide) -> V {
@@ -115,21 +124,23 @@ impl Ring for Single128 {
 
 #[inline(always)]
 fn quad<const INV: bool, R: Ring>([a, b, c, d]: [V; 4], [t, l, r]: [R::Multiplier; 3]) -> [V; 4] {
-    let (mul, red) = (R::mul, R::reduce);
+    let red = R::reduce;
     if INV {
         let q = xor(a, b);
         let s = xor(c, d);
         let bottom = xor(q, s);
-        let middle = xor(q, red(mul(bottom, t)));
-        let p = mul(q, l);
-        let k = xor3(a, c, red(p + mul(s, r)));
-        [xor(a, red(p + mul(k, t))), middle, k, bottom]
+        let (m, addend) = R::begin(q, bottom, t);
+        let middle = xor(addend, red(m));
+        let (p, extra) = R::begin(a, q, l);
+        let k = xor3(extra, c, red(R::accumulate(p, s, r)));
+        [xor(extra, red(R::accumulate(p, k, t))), middle, k, bottom]
     } else {
-        let p = mul(c, t);
-        let q = xor(b, red(mul(d, t)));
+        let (p, extra) = R::begin(a, c, t);
+        let (m, addend) = R::begin(b, d, t);
+        let q = xor(addend, red(m));
         let s = xor(q, d);
-        let left = xor(a, red(p + mul(q, l)));
-        let right = xor3(a, c, red(p + mul(s, r)));
+        let left = xor(extra, red(R::accumulate(p, q, l)));
+        let right = xor3(extra, c, red(R::accumulate(p, s, r)));
         [left, xor(left, q), right, xor(right, s)]
     }
 }
@@ -156,6 +167,38 @@ fn zero<const INV: bool, T: Field>([a, b, c, d]: [&mut [T]; 4], r: T) {
 fn unpack(x: V) -> [F; 2] {
     // SAFETY: two consecutive little-endian lanes are valid u64s.
     unsafe { core::mem::transmute::<V, [u64; 2]>(x) }.map(|word| F::from_bits(word).unwrap())
+}
+
+// Constant-size quarters let LLVM unroll the innermost butterfly loops.
+// The two directions and both fields share the same disjoint slice layout.
+#[inline]
+fn blocks<T: Copy>(
+    data: &mut [T],
+    maps: &[[T; 2]],
+    h: usize,
+    apply: impl Fn([&mut [T]; 4], [T; 2]),
+) {
+    #[inline(never)]
+    fn short<const H: usize, T: Copy>(
+        data: &mut [T],
+        maps: &[[T; 2]],
+        apply: impl Fn([&mut [T]; 4], [T; 2]),
+    ) {
+        let groups = data.as_chunks_mut::<H>().0.as_chunks_mut::<4>().0;
+        for ([a, b, c, d], &factors) in groups.iter_mut().zip(maps) {
+            apply([a, b, c, d], factors);
+        }
+    }
+    match h {
+        1 => short::<1, _>(data, maps, apply),
+        4 => short::<4, _>(data, maps, apply),
+        16 => short::<16, _>(data, maps, apply),
+        _ => {
+            for (block, &factors) in data.chunks_exact_mut(4 * h).zip(maps) {
+                apply(quarters(block), factors);
+            }
+        }
+    }
 }
 
 /// Two independent columns, or two consecutive length-four blocks.
@@ -187,10 +230,9 @@ pub(super) fn packed64<const INV: bool>(
         }
         return;
     }
-    for (block, &factors) in data.chunks_exact_mut(4 * h).zip(maps) {
-        let [t, l] = factors;
-        apply64::<INV>(quarters(block), [t + p, l + q], delta, shift);
-    }
+    blocks(data, maps, h, |cols, [t, l]| {
+        apply64::<INV>(cols, [t + p, l + q], delta, shift)
+    });
 }
 
 #[inline]
@@ -200,7 +242,7 @@ pub(super) fn stripe64<const INV: bool>(lanes: [&mut [F]; 4], factors: [F; 2], d
 
 #[inline(always)]
 fn apply64<const INV: bool>([a, b, c, d]: [&mut [F]; 4], [t, l]: [F; 2], delta: F, shift: V) {
-    if t.is_zero() && l.is_zero() {
+    if a.len() > 16 && t.is_zero() && l.is_zero() {
         zero::<INV, _>([a, b, c, d], delta);
         return;
     }
@@ -249,10 +291,9 @@ pub(super) fn packed128<const INV: bool>(
     h: usize,
 ) {
     let shift = columns(delta);
-    for (block, &factors) in data.chunks_exact_mut(4 * h).zip(maps) {
-        let [t, l] = factors;
-        apply128::<INV>(quarters(block), [t + p, l + q], delta, shift);
-    }
+    blocks(data, maps, h, |cols, [t, l]| {
+        apply128::<INV>(cols, [t + p, l + q], delta, shift)
+    });
 }
 
 #[inline]
@@ -262,7 +303,7 @@ pub(super) fn stripe128<const INV: bool>(lanes: [&mut [G]; 4], factors: [G; 2], 
 
 #[inline(always)]
 fn apply128<const INV: bool>([a, b, c, d]: [&mut [G]; 4], [t, l]: [G; 2], delta: G, shift: [V; 2]) {
-    if t.is_zero() && l.is_zero() {
+    if a.len() > 16 && t.is_zero() && l.is_zero() {
         zero::<INV, _>([a, b, c, d], delta);
         return;
     }
