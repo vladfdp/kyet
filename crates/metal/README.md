@@ -6,7 +6,7 @@ The native API requires an `aarch64-apple-darwin` build, an Apple7 or newer GPU 
 
 ## Bind a variable and evaluate a batch
 
-Each input is a dense Boolean table over `Binary64`. A batch must contain at least one table, all of the same power-of-two length. Coordinate zero is the low index bit. A fold binds it by combining adjacent values `a, b` at a shared `Quadratic128` challenge `r`, giving `a + r · (b − a)`. The remaining variables shift down by one.
+Each dense table stores arbitrary `Binary64` values on a Boolean hypercube. A batch must contain at least one table, all of the same power-of-two length. Coordinate zero is the low index bit. A fold binds it by combining adjacent values `a, b` at a shared `Quadratic128` challenge `r`, giving `a + r · (b − a)`. The remaining variables shift down by one.
 
 ```rust
 use kyet_field::{Binary64, Field, Quadratic128};
@@ -38,6 +38,38 @@ fn main() -> Result<(), Error> {
 ```
 
 A fold on singletons returns `Ok(None)`. An empty evaluation point embeds each singleton as a constant. Otherwise the point must have exactly one coordinate per variable. Full evaluation returns one scalar per table in input order. For repeated calls starting from Rust tables, use `gpu.evaluate_tables(&tables, &point)`. It packs once per call and returns the input buffer to the pool. Reuse an explicit packed batch when the tables stay fixed.
+
+## Evaluate packed bits at several known points
+
+If every entry is zero or one, store 32 consecutive entries per word, least significant bit first. For points known together, upload the input once and submit all the dot products with one wait. The result is indexed by point, then table. Preparing a factor at split ten requires 10–26 variables for this operation. When a point depends on the previous answer, use `evaluate_bits_resident` for one point at a time.
+
+```rust
+use kyet_field::{Binary64, Field, Quadratic128};
+use kyet_metal::{Error, MetalContext};
+
+fn main() -> Result<(), Error> {
+    let mut gpu = MetalContext::new()?;
+    // Two tables of 1,024 bits. The first is x_0 and the second is one.
+    let mut words = [u32::MAX; 64];
+    words[..32].fill(0xaaaa_aaaa);
+    let batch = gpu.pack_bits(&words, 10)?;
+    let one = Quadratic128::ONE;
+    let r = Quadratic128::new(Binary64::ZERO, Binary64::ONE);
+    let coordinates = [Quadratic128::ZERO, one, r, r + one];
+    let mut factors = Vec::new();
+    for x in coordinates {
+        let mut point = [r; 10];
+        point[0] = x;
+        factors.push(gpu.prepare_factor(&point, 10)?);
+    }
+    let answers = gpu.evaluate_bits_many(&batch, &factors)?;
+    gpu.release_bits(batch)?;
+    assert_eq!(answers, coordinates.map(|x| vec![x, one]));
+    Ok(())
+}
+```
+
+With four points the partial buffers occupy half the packed input size in total. The context can cache four buffers. Returning the input to a full pool evicts one partial buffer. Keep the handle alive if the next call uses the same tables.
 
 ## Storage and ownership
 
