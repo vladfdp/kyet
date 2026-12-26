@@ -40,3 +40,10 @@
 
 - [017](017-tuning.md) selects split k9 for small 16-variable dense batches, two lanes per packed row for large Boolean batches and four outputs with eight constant columns per loop for degree-128 fixed maps. Use separate confirmation measurements before recommending any path. Preserve the earlier schedules as controls.
 - Preselect seed 309. Measure fresh and prepared Boolean factors, add an independent CPU panel implementation and compare both controls. Include smaller inputs that can lose. Use the same Criterion driver to check the original regression shape against 74bcc6d. Keep CPU as the default in the portable crates.
+
+## 2026-12-26 · Use narrower defaults and separate the controls
+
+- At d57a3b4, use the k9 split on the explicit borrowed Metal path for one through four 16-variable tables at SIMD width 32. Keep other shapes unchanged. The new Rust-table method returns packed inputs to their context. Preserve the old ordered control. On the original two-table shape, pooled scratch falls from 1.5 MiB to 12 KiB plus 2 KiB temporary CPU weights. [Matched revision comparison](019-evaluation-fix.md).
+- For at least 2 MiB of native packed bits choose two lanes per row. For fixed scans of degree 128 at 2¹⁸ or more elements use four outputs and eight columns. [Confirmation](018-confirmation.md) includes losses and two previously untested conversion shapes. Keep public indexing separate. Leave grouped reductions experimental since CPU won every eight-group comparison.
+- A cooperating lock did not prevent unrelated benchmarks from starting. Keep the affected data, repeat contaminated processes and veto new attempts on external activity alone. Evaluate the schedule with the identical Criterion target and under rotated, interleaved calls. Device intervals fell in the latter. Recycling accounts for a separate reduction outside the command interval.
+- The [sustained runs](020-sustained.md) on 2de7f42 failed to confirm a reliable tenfold gain. Keep the faster panel and four-worker baselines. Test sharing weights across more packed rows with balanced treatment orders.

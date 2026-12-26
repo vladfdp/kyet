@@ -6,7 +6,7 @@
 
 ## Packed Boolean inputs
 
-Each row holds 1,024 bits. A bit masks its whole low weight. The GPU XORs the contributions, then the CPU applies one high weight per completed row. All addresses are independent of input values. The previous shader assigns a group of 32 lanes to a row. Variants 0–3 use 1, 2, 4 and 8 lanes per row to share weight loads across rows. Variant 4 computes four rows together. Variant 5 loads four words per lane. Variant 6 transposes the weights for contiguous loads. Variant 7 transposes the weight bits, XORs masked input words and takes the parity of each result. The latter two include the 16 KiB transpose on every call.
+Each row holds 1,024 bits. A bit masks its whole low weight. The GPU XORs the contributions, then the CPU applies one high weight per completed row. All addresses are independent of input values. The previous shader assigns a group of 32 lanes to a row. Variants 0–3 use 1, 2, 4 and 8 lanes per row to share weight loads across rows. Variant 4 computes four rows together. Variant 5 loads four words at a time, eight times per lane. Variant 6 transposes the weights for contiguous loads. Variant 7 transposes the weight bits, XORs masked input words and takes the parity of each result. The latter two include the 16 KiB transpose on every call.
 
 | Tables × entries | Packed CPU µs | Prior GPU µs | Two lanes µs | GPU interval µs | CPU / two lanes | Raw process ratios |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -15,7 +15,7 @@ Each row holds 1,024 bits. A bit masks its whole low weight. The GPU XORs the co
 | 64 × 2²⁰ | 37856.709 | 4624.667 | 2060.708 | 1303.146 | 18.37× | 12.63–39.49× |
 | 128 × 2²⁰ | 61894.688 | 8988.666 | 3658.667 | 2583.750 | 16.92× | 12.76–48.27× |
 
-Both sides reuse the point factors and return the same Rust scalars. GPU wall includes the input copy, pooled allocation, dispatch, synchronization, CPU finish and readback. With P input bytes the GPU path holds P source bytes, a P-byte copy and P/8 partials plus weights, point and result. The scalar CPU keeps only the source and the same weights, point and result. The two-lane path loses badly on small inputs. At 2¹⁸ × 64 the pooled ratio clears 10× but two processes miss. The large spread in CPU times warrants a new seed, stronger CPU control and fresh preparation inside the timer before drawing a deployment conclusion.
+Both sides reuse the point factors and return the same Rust scalars. GPU wall includes the input copy, pooled allocation, dispatch, synchronization, CPU finish and readback. With P input bytes the GPU path holds P source bytes, a P-byte copy and P/8 partials plus weights, point and result. The scalar CPU keeps only the source and the same weights, point and result. The two-lane path loses badly on small inputs. At 2¹⁸ × 64 the pooled ratio clears 10× but two processes miss. Using the fastest CPU process and slowest two-lane process as a conservative sensitivity check gives 12.47× at 64 tables and 12.58× at 128 tables of 2²⁰ entries. This uses the prepared single-thread scalar control. The large spread in CPU times warrants a new seed, stronger CPU control and fresh preparation inside the timer before drawing a deployment conclusion. See [the confirmation](018-confirmation.md).
 
 ## Arbitrary Binary64 inputs
 
@@ -44,9 +44,10 @@ Variant 17 has the shortest pooled device interval in all four cases. Other vari
 
 ## Reproduction
 
-Use the clean implementation revision above with the scripts from this report available outside it. Run from the workspace root with a fresh destination below target/bench-runs. The same [sampling and filtering](015-alternatives.md#reproduction) applies. Seed 42, seven-core M1, 8 GiB, macOS 26.6.2, Rust 1.92.0, runtime MSL 3.0, default release flags, AC power. The exclusive lock covered 05:31:29–05:32:41 UTC on 26 December 2026. VM counters increased by four swap-ins and zero swap-outs. Each case had one preliminary check, one recorded warm-up and nine checked measurements per process. Odd processes ran forward, even ones in reverse. No timed Metal validation. All 9,018 measured calls passed their value checks.
+Use the clean implementation revision above with the scripts from this report available outside it. Run from the workspace root with a fresh destination below target/bench-runs. The same [sampling and filtering](015-alternatives.md#reproduction) applies. Seed 42, seven-core M1, 8 GiB, macOS 26.6.2, Rust 1.92.0, runtime MSL 3.0, default release flags, AC power. The exclusive lock covered 05:31:29–05:32:41 UTC on 26 December 2026. VM counters increased by four swap-ins and zero swap-outs. Each case had one preliminary check, one recorded warm-up and nine checked measurements per process. Odd processes ran forward. Even processes reversed the shapes and treatments within each workload family. No timed Metal validation. All 9,018 measured calls passed their value checks.
 
 ```sh
+mkdir -p target/bench-runs
 python3 "$d/lock.py" dev cargo build --locked --release -p kyet-metal --example alternatives
 python3 "$d/lock.py" dev target/release/examples/alternatives --tune --test
 python3 "$d/lock.py" time sh "$d/tune.sh" target/bench-runs/m1-tune

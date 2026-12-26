@@ -19,7 +19,7 @@ The additive transform uses the [Lin–Chung–Han basis](https://arxiv.org/pdf/
 | Binary64 FFT, 2¹⁶ | 748.56 | 964.96 | 0.78× | Cached twiddles |
 | Binary64 FFT, 2¹⁶ | 771.25 | 1406.12 | 0.55× | Fresh plans |
 | Binary64 FFT, 2²⁰ | 16063.71 | 7534.23 | 2.13× | Cached twiddles |
-| Binary64 FFT, 2²⁰ | 17912.61 | 9882.06 | 1.81× | Fresh plans |
+| Binary64 FFT, 2²⁰ | 17912.60 | 9882.06 | 1.81× | Fresh plans |
 
 The larger FFT won in all four processes with and without setup. With N points the CPU uses one N-element output, the GPU one reusable shared N-element buffer and a Rust output. Each plan holds N−1 elements. New plans briefly coexist during upload. Additive evaluation has nN/2 butterflies and nN/2 − (N−1) nonzero products. Logical GPU table traffic is 16nN bytes plus 8(nN/2 − N + 1) bytes of factor reads. At 2²⁰ the median plan-only cost was 429 µs and the upload-only cost 1260 µs. Both include destruction. This experiment evaluates a polynomial already supplied in the stated basis. It omits conversion from arbitrary monomial input.
 
@@ -32,7 +32,7 @@ Split each point at ten coordinates. One SIMD group handles 1,024 packed bits wi
 | Boolean MLE workload | Input | Matched CPU µs | Metal µs | CPU / Metal |
 | --- | --- | ---: | ---: | ---: |
 | 2 × 2¹⁶ | Native packed, prepared | 82.3 | 222.5 | 0.37× |
-| 32 × 2¹⁶ | Native packed, prepared | 1315.8 | 619.2 | 2.13× |
+| 32 × 2¹⁶ | Native packed, prepared | 1315.8 | 619.2 | 2.12× |
 | 64 × 2¹⁶ | Native packed, prepared | 2985.3 | 1036.3 | 2.88× |
 | 32 × 2¹⁸ | Native packed, prepared | 5987.4 | 1501.8 | 3.99× |
 | 64 × 2¹⁸ | Native packed, prepared | 11361.0 | 1803.4 | 6.30× |

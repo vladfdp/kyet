@@ -4,6 +4,8 @@
 
 The clear problem common to both builds is allocation churn. On the newer build, returning the packed input to the pool cut median wall time by 18.34% in the instrumented workload. The improvement held in all eight processes. It changes the steady-state memory retained by the context.
 
+[The implementation and paired retest](019-evaluation-fix.md) address the avoidable costs found here.
+
 ## Where the original difference came from
 
 Both snapshots contain 30 batches of 15 evaluations. The outer Tukey filter retained all of them. The elapsed medians of the first, middle and last ten batches show why one process per revision was inconclusive.

@@ -416,7 +416,7 @@ Compare CPU and GPU at each feasible size. Keep allocated and reused results sep
 
 ## Scope boundaries
 
-Bit slicing is a particularly interesting deferred experiment. Compare transpose costs, register pressure, spills and retaining bit planes across later operations. General no-copy wrappers and phase 3 work on sumcheck, circuits, additive FFTs and encoding remain deferred.
+The initial scope deferred bit slicing and phase 3. MT16–20 now cover a first product message, an additive transform in its native basis, bit-sliced Boolean tables and selected reductions. Full prover integration, general circuits, monomial conversion for encoding, retaining planes through several shrinking folds and general no-copy wrappers remain open.
 
 Other candidates described for later comparison include direct Binary128 products with basis changes, eight-bit challenge maps and multiple batches in flight. They are distinct from the five accepted four-bit positional tables and the public byte maps for fixed basis conversions.
 
@@ -435,7 +435,7 @@ The planning IDs above use o for outputs per thread, equivalent to p in the meas
 
 ## MT14 · Regression follow-up
 
-The lead and independent auditor verified the settings, sample sets, pool capacities and summaries. The [paired ledger](runs/paired.tsv) records all 108 comparisons across the 12 full and 12 filtered pairs. The [cost ledger](runs/cost.tsv) records all 128 process and treatment combinations. Both campaigns compare f388ba0 and 74bcc6d. The latter uses the identical [diagnostic at 2fd1dd6](../../crates/metal/examples/evaluation_cost.rs). [Findings and controls](014-regression.md).
+The lead and independent auditor verified the settings, sample sets, pool capacities and summaries. The [paired ledger](runs/paired.tsv) records all 108 comparisons across the 12 full and 12 filtered pairs. The [cost ledger](runs/cost.tsv) records all 128 process and treatment combinations. Both campaigns compare f388ba0 and 74bcc6d. The latter uses the identical [diagnostic at 2fd1dd6](https://github.com/vladfdp/kyet/blob/2fd1dd6f655ec6547643a0d1eb838580fcd586c8/crates/metal/examples/evaluation_cost.rs). [Findings and controls](014-regression.md).
 
 ## Follow-up workload coverage
 
@@ -453,3 +453,17 @@ The lead and independent auditor verified the settings, sample sets, pool capaci
 | MT18 packed rows | 40 | Reference | Lead | MT17 | measured | [017](017-tuning.md) |
 
 The [MT18 ledger](runs/tune-compare.tsv) enumerates each measured variant, size, CPU control and run ratio at 65076e1.
+
+## Confirmation and sustained comparisons
+
+| Group | Revision | Cases | Owner | Review | Requires | Status and individual records |
+| --- | --- | ---: | --- | --- | --- | --- |
+| MT19 dense | d57a3b4 | 44 | Lead | Products | MT15, MT18 | [Measured](runs/confirm-compare.tsv) |
+| MT19 Boolean | d57a3b4 | 35 | Reference | Products | MT17, MT18 | [Measured](runs/confirm-robust.tsv) |
+| MT19 fixed maps | d57a3b4 | 24 | Lead | Audit | MT13, MT18 | [Measured](runs/confirm-summary.tsv) |
+| MT20 product reductions | d57a3b4 | 12 | Products | Audit | MT16 | [Measured](runs/rounds-compare.tsv) |
+| MT20 dense revision pairs | 74bcc6d and d57a3b4 | 3 × 12 pairs | Lead | Products and audit | MT14, MT19 | [Measured](runs/fix.tsv) |
+| MT21 dense interleaving | 2de7f42 | 7 × 14 blocks | Audit | Products | MT20 | [Measured](runs/interleave-summary.tsv) |
+| MT21 sustained Boolean | 2de7f42 | 12 | Reference | Audit | MT19 | [Measured](runs/steady-summary.tsv) |
+
+[018](018-confirmation.md) links all eight confirmation processes, six message processes, their earlier runs and replacements. [019](019-evaluation-fix.md) records the three Criterion campaigns and one rejected pair. [020](020-sustained.md) covers six processes each for the two controlled drivers. The per-case ledgers above give the shapes, variants, controls and sizes. The [audit](study/audit.py) checks the selected samples against their manifests and confirms process ratios.

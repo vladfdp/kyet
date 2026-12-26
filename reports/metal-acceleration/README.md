@@ -1,6 +1,8 @@
 # Metal acceleration review
 
-**Follow-up.** The [48-process investigation](014-regression.md) found median paired evaluation changes of −1.17% and −0.84%. The original +22.10% observation did not repeat consistently. Explicit input recycling cut wall time by 18.34% on the newer build in the separate allocation diagnostic.
+**Update.** [The revised evaluator](019-evaluation-fix.md) reduced dense GPU wall time by 22.20% across 12 matched pairs. CPU still wins at two tables of 16 variables. At 128 packed Boolean tables of 20 variables the prepared GPU path reached [11.82× on short calls](018-confirmation.md) and [7.39× sustained](020-sustained.md) against single-thread controls.
+
+**Original regression.** The [48-process investigation](014-regression.md) found median paired evaluation changes of −1.17% and −0.84%. The original +22.10% observation did not repeat consistently. Explicit input recycling cut wall time by 18.34% on the newer build in the separate allocation diagnostic.
 
 **Branch-only evidence. Exclude this directory before any merge.** Keep the last evidence commit accessible. Squashing retains the files at the tip.
 
@@ -43,3 +45,6 @@ The [raw run directory](runs/) contains the original and retest samples, device 
 | 470115f | [016 · Product round and additive evaluation](016-consumers.md) | First sumcheck message and additive FFT |
 | 2fb101b | [016 · Packed Boolean and bit-sliced MLEs](016-consumers.md#phase-4--packed-and-bit-sliced-boolean-mles) | [133 comparisons](runs/alt-compare.tsv) in four timing orders |
 | 65076e1 | [017 · Arithmetic, scans and packed layouts](017-tuning.md) | [167 comparisons](runs/tune-compare.tsv) across six processes |
+| d57a3b4 | [018 · Confirmation and message reductions](018-confirmation.md) | 103 confirmation cases, 12 message cases, two seeds across tuning and confirmation |
+| 74bcc6d → d57a3b4 | [019 · Dense schedule and recycling](019-evaluation-fix.md) | 12 matched pairs, 22.20% lower end-to-end time, 24.35% lower resident time |
+| 2de7f42 | [020 · Interleaved and sustained calls](020-sustained.md) | 84 blocks and six sustained runs, with four-worker CPU comparison |
