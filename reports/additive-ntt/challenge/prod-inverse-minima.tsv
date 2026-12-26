@@ -1,0 +1,7 @@
+representation	bits	log_rows	width	shifted	local	local_profile	local_min_ns	peer_profile	peer	peer_min_ns	unpaired_ratio	lowest_paired	highest_paired	lowest_any_peer
+tower-inverse	64	9	1	0	kyet	ship-thin1	2370.445312	ship-fat1	p3-mapped-basis	3574.21875	1.507826	1.49804	1.577845	1.49804
+tower-inverse	64	9	1	0	kyet-public	ship-thin1	3034.507812	ship-fat1	p3-mapped-basis	3574.21875	1.177858	1.166242	1.234345	1.166242
+tower-inverse	64	9	1	0	prepared	ship-fat1	601.722656	ship-fat1	p3-mapped-basis	3574.21875	5.939977	5.932855	6.291391	5.932855
+tower-inverse	128	9	1	0	kyet	ship-thin	7225.585938	ship-fat	p3-fused	6645.671875	0.919742	0.907816	0.923828	0.907816
+tower-inverse	128	9	1	0	kyet-public	ship-thin	8138.671875	ship-fat	p3-fused	6645.671875	0.816555	0.782753	0.821275	0.782753
+tower-inverse	128	9	1	0	prepared	ship-fat	1054.035156	ship-fat	p3-fused	6645.671875	6.304981	6.304673	6.330956	6.304673

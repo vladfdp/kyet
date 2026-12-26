@@ -96,3 +96,38 @@ python3 "$work/challenge.py" run target/check-prod/bands \
 ```
 
 These four production suites contribute 18,672 grouped samples. [fastest.py](fastest.py) computes an additional [cross-build check](fastest.tsv) over every second-round capture, including all earlier peers with matching input and output contracts. It takes the lowest median for each side independently. This is a conservative control against picking slow external builds, and does not pair timings across processes. The library column includes only public calls. The local column also includes experimental code. The underlying per-profile tables retain the paired observations, regressions and variation between passes.
+
+## Interpolation at 512 points
+
+The [inverse harness at a066f64](https://github.com/vladfdp/kyet/commit/a066f64) uses the same complete, zero-shift, width-one domain. Interpolation returns normalized coefficients in their original order. After the corrected layer, each remaining inverse butterfly first recovers the high input by XOR and then undoes the low input’s multiply-add. The packed plan is unchanged. Every runner matched the ordinary mapped inverse on one application and on repeated applications. The two mirrored passes had 24 rounds each, for 48 paired observations per case and 128 full inverses per observation. Both coordinate changes are timed on mapped paths.
+
+The first attempted Tower128 comparison stopped at the pinned Binius64 [single-thread inverse stub](https://github.com/binius-zk/binius64/blob/caaaf3428591e5dffb49e71535fd511b89d848ce/crates/math/src/ntt/neighbors_last.rs#L611-L618). The multithreaded implementation also has a stub. We discarded that incomplete run and rebuilt without this inverse. The measured inverse competitors are the applicable native, narrower, mapped and fused **Plonky3** schedules. No Binius64 inverse speedup is inferred. The forward comparisons are unaffected.
+
+| Field | LTO and codegen units | Fastest Plonky3 | Peer ns | Prepared ns | Speedup |
+| --- | --- | --- | ---: | ---: | ---: |
+| Tower64 | thin, 1 | mapped Basis | 3,575.20 | 604.82 | 5.93× |
+| Tower64 | thin, default | mapped LCH | 3,786.78 | 602.21 | 6.29× |
+| Tower64 | fat, 1 | mapped Basis | 3,574.22 | 601.72 | 5.94× |
+| Tower64 | fat, default | mapped Basis | 3,642.91 | 602.05 | 6.05× |
+| Tower128 | thin, 1 | fused | 6,668.62 | 1,054.69 | 6.32× |
+| Tower128 | thin, default | fused | 6,675.62 | 1,057.62 | 6.30× |
+| Tower128 | fat, 1 | fused | 6,675.13 | 1,054.69 | 6.33× |
+| Tower128 | fat, default | fused | 6,645.67 | 1,054.04 | 6.31× |
+
+[Build hashes](challenge/prod-inverse-builds.tsv) · [Pass A](challenge/prod-inverse-a.tsv) · [Pass B](challenge/prod-inverse-b.tsv) · [Medians](challenge/prod-inverse-times.tsv) · [Every comparison](challenge/prod-inverse-pairs.tsv) · [Matched winners](challenge/prod-inverse-best.tsv) · [Cross-build minima](challenge/prod-inverse-minima.tsv)
+
+At a066f64 or the PR head, run the following from the root.
+
+```sh
+work=benches/ntt-compare
+mkdir -p target/check-prod
+for p in thin1 fat1 fat thin
+do
+    sh "$work/profiles.sh" "$p"
+    cp "$work/target/release/challenge-$p" "$work/target/release/challenge-ship-$p"
+done
+python3 "$work/challenge.py" run target/check-prod/inverse \
+    --profiles ship-thin1,ship-fat1,ship-fat,ship-thin --inverse --tower --log-rows 9 --rounds 24
+```
+
+These 4,608 groups bring the second-round total to 204,640 across 19 suites. All 76 derived tables regenerated identically from the raw captures. To reproduce one set of tables without benchmarking, use `python3 -B benches/ntt-compare/challenge.py summarize reports/additive-ntt/challenge/prod-inverse`. Run `python3 -B reports/additive-ntt/fastest.py` to print the 74 matched workloads across all suites. Inverse shapes are tagged separately.

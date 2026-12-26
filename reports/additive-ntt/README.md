@@ -1,8 +1,25 @@
 # Additive NTTs on Apple M1
 
-**Kyet won 141 of 168 comparable serial workloads in each of two builds. The 5× target against the fastest tested peer was not reached.** With thin link-time optimization (LTO), the median lead for a single polynomial on the common Cantor domain was **1.31× in Binary64** and **1.44× in Binary128**. Each median covers 16 cases, combining forward and inverse, two shifts and four input sizes. The best common-domain serial ratio was **2.42×**, for a small systematic encoding. Eight-column Binary64 and Tower128 remain weaker.
+**The public 512-point Tower64 forward transform cleared 5× on the Apple M1.** With a reused plan on the unshifted Cantor prefix it took 649 ns versus 3,519 ns for the fastest matched Plonky3 control with thin LTO and one codegen unit. Across four builds, paired median gains were **5.42–5.82×**. Pooling all second-round builds and independent repeats gives 3,460 ns for the fastest peer and 649 ns for the public plan, or **5.33×**. The fastest experimental schedule measured 641 ns, or 5.40× on that same cross-run comparison.
 
-This report covers [the final library at 779dabd](https://github.com/vladfdp/kyet/commit/779dabd50327ef70799ec7609721cdda2b16debd). The original [main at ae42fa2](https://github.com/vladfdp/kyet/commit/ae42fa258b8f3d77919b238bc7ee72fe58d6cdba) provided Horner evaluation and Newton interpolation on arbitrary points. It had no additive NTT. The internal comparisons use a staged transform, and the external comparisons execute pinned versions of Plonky3 and Binius64. Each measures a different question.
+This is one native-coordinate workload. The public Tower128 plan fell just short of 5× against the fastest Binius64 result. At 1,048,576 points the prepared Binary64 and Binary128 calls reached **1.42×** and **1.20×** in the optimized thin-LTO single-codegen-unit comparison. We found no consistent 5× lead over large dense transforms or 10× lead over the fastest peer.
+
+**Setup matters.** A separate 512-point Tower64 run including domain creation, preparation, a forward transform and drop gave only 1.04× over kyet’s earlier mapped route. At 256 points the new one-shot path was slower. These timings answer a different question from the peer comparison with prepared domains.
+
+The [512-point inverse](production.md#interpolation-at-512-points) reached **5.93–6.29× for Tower64** and **6.30–6.33× for Tower128** against Plonky3 across the four builds. Binius64’s optimized inverse is unimplemented at the pinned revision. Across both directions the second round recorded 204,640 timed groups in 19 suites.
+
+## Second-round findings
+
+| Evidence | What it covers |
+| --- | --- |
+| [Public API timings and instructions](production.md) | Three opt-in plans. Matched external timings, direct library comparisons and retained memory. |
+| [Strongest measured implementations by workload](fastest.tsv) | Independent minima across builds, peers and schedules. Recreate with `python3 -B reports/additive-ntt/fastest.py`. The library column excludes experiments. |
+| [Plonky3 and Binius64 challenge](challenge.md) | 181,360 timed groups in 14 suites. Build variants, precomputed plans, packing widths, cutoff sweeps, shifted inputs and independent repeat. |
+| [Subfields in native coordinates](subfield.md) | 470 configurations. Byte, word and degree-32 factors, public API checks and the cost of packing, setup and conversion. |
+| [Block maps, Fourier slices and register tiles](split.md) | 26,098 timing pairs. Sharing reductions worked. All 720 odd-length Fourier cases lost. |
+| [General domains and truncated output](alternatives.md) | 1,078 labeled cases. Compact Taylor conversion, fused splits, Boolean substitution, irregular prefixes and interpolation. The large prefix speedups produce fewer outputs. |
+
+The full implementation is in [e3f7fa0](https://github.com/vladfdp/kyet/commit/e3f7fa0). The original [main at ae42fa2](https://github.com/vladfdp/kyet/commit/ae42fa258b8f3d77919b238bc7ee72fe58d6cdba) provided Horner evaluation and Newton interpolation on arbitrary points. It had no additive NTT. The internal comparisons use earlier kyet methods. The external comparisons use pinned versions of Plonky3 and Binius64. Each table specifies its timing boundaries.
 
 ## What to use
 
@@ -15,12 +32,17 @@ This report covers [the final library at 779dabd](https://github.com/vladfdp/kye
 | Extension coefficients on a base domain | `forward_ext`, `inverse_ext` | Mixed products. No table of embedded twiddles. |
 | Interleaved columns | `forward_batch`, `inverse_batch` | Entry j of column c is at j × width + c. All columns share the plan. |
 | Public Tower8 or Tower16 domain | `prepare_batch` then the batch methods | 8 KiB table on little-endian NEON. Multiples of 16 columns avoid partially filled vectors. |
-| Tower64 or Tower128 data | `forward_tower` or `inverse_tower` on a binary plan | Includes two coordinate changes and n binary scratch entries. Map the original directions and shift as well. |
+| Repeated Binary64 or Binary128 transforms on a public affine domain | `prepare_radix4()` | Extra O(n) reusable factor table and no call allocation. |
+| Repeated general-direction basis changes | `prepare_monomial()` | O(√n) extra field elements, original dyadic schedule on Cantor chains. |
+| Native Tower64 or Tower128 on the unshifted Cantor prefix through 512 points | `prepare_tower_bytes()` on the corresponding binary plan | Packed factors, no n-word scratch. Returns `None` on other domains. |
+| Other Tower64 or Tower128 data | `forward_tower` or `inverse_tower` on a binary plan | Includes two coordinate changes and n binary scratch entries. Map the original directions and shift as well. |
 | Large single polynomial | Optional `parallel` feature and `forward_parallel` or `inverse_parallel` | Requires Rayon and std. Scheduling can dominate small transforms. |
 
 The full [algorithm, proof sketches and storage guide](algorithm.md) defines the normalization, indexing, division and edge cases. The [runnable example](../../crates/polynomial/src/lib.rs) evaluates a monomial polynomial, extends a prefix and interpolates back. These arithmetic implementations are variable-time. `_public` coordinate changes index memory by input bytes. Use them only when all inputs and outputs are public.
 
-## Strongest serial baselines
+## First-round serial baselines
+
+At the [first-round library revision](https://github.com/vladfdp/kyet/commit/779dabd50327ef70799ec7609721cdda2b16debd) kyet won 141 of 168 comparable serial workloads in each of two builds. With thin LTO the median advantage for a single polynomial on the common Cantor domain was 1.31× in Binary64 and 1.44× in Binary128. The second round above adds one-codegen-unit builds, which improved Binius64, and byte-coordinate adapters that changed the ranking on short domains.
 
 These rows use the **same thin-LTO build for every library**, one thread, the unshifted Plonky3 Cantor domain and the fastest measured peer for the exact operation. Times in µs include all columns. The ratio is the median of 20 within-pair speedups. The [full comparison](final/README.md) includes default builds, both shifts, other bases, all peer choices, outliers, memory boundaries and parallel results.
 
@@ -40,7 +62,7 @@ These rows use the **same thin-LTO build for every library**, one thread, the un
 
 The transform rows use a prepared plan and warm input. Setup, resets and data allocation are outside those timers. Both extension rows include allocation. The peer consumes the message, so a copy from the borrowed input counts. The 168 common workloads exclude four cases on Binius64's own chain with different directions. Selecting the lowest speedup against any matched peer instead of selecting the lowest external time gives 140 wins in both serial builds. Neither selection proves a universal ranking.
 
-## What changed the implementation
+## First-round implementation decisions
 
 | Experiment | Observation and decision |
 | --- | --- |
@@ -76,4 +98,4 @@ python3 -B -m unittest discover -s benches
 
 All checks above passed. The field and transform integration suites also passed in optimized builds on the host with PMULL enabled and disabled. Cross-target checks are compile-only. The [research notes](comparison.md#mathematical-and-implementation-references) distinguish measured implementations from papers, code and documentation inspected only. The finite sweep does not exhaust every algorithm, field, layout, machine or compiler option.
 
-The next experiments with concrete regressions are an inverse-specific packed Binary64 kernel, fusing the Tower128 coordinate maps into the first and last passes, and matching a small-field peer with identical native coordinates. For the GPU, a downstream workload that keeps several operations resident would give a more useful test of amortization.
+Open performance questions include making the Tower128 result stable across profiles, reducing setup cost for one-shot tower calls, improving nonzero shifts and extending the packed path beyond 512 points. The Metal results remain an initial study of a standalone workload. This search is finite. It covers the named algorithms, revisions and hardware, with no universal optimality claim.
