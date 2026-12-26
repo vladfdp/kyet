@@ -11,8 +11,8 @@ use kyet_field::{BinaryField, Tower8, Tower16, TowerButterflies};
 ///
 /// On little-endian AArch64 with NEON, 8 KiB of inline storage serves
 /// all domains and widths for this plan. A vector contains 16 pairs, so
-/// widths divisible by 16 avoid partial vectors. Halves of length 1, 2,
-/// 4 or 8 use two padded 16-element temporaries. Other targets use scalar
+/// widths divisible by 16 avoid partial vectors. A partial vector uses
+/// two padded 16-element temporaries. Other targets use scalar
 /// arithmetic with no additional table. Transforms do not allocate.
 ///
 /// ```
@@ -34,21 +34,22 @@ pub struct TowerBatchNtt<'a, F> {
     products: TowerButterflies,
 }
 
-// Keep short power-of-two stages on the register path, even at width one.
-// Constant lengths let the compiler lower each copy to narrow loads/stores.
+// Pad the last vector to avoid a tail of recursive tower products. Use
+// constant-length copies at power-of-two widths and N = 0 for other tails.
 #[inline]
 fn padded<const N: usize, F: BinaryField>(
     a: &mut [F],
     b: &mut [F],
     apply: impl FnOnce(&mut [F], &mut [F]),
 ) {
+    let len = if N == 0 { a.len() } else { N };
     let mut x = [F::ZERO; 16];
     let mut y = [F::ZERO; 16];
-    x[..N].copy_from_slice(a);
-    y[..N].copy_from_slice(b);
+    x[..len].copy_from_slice(a);
+    y[..len].copy_from_slice(b);
     apply(&mut x, &mut y);
-    a.copy_from_slice(&x[..N]);
-    b.copy_from_slice(&y[..N]);
+    a.copy_from_slice(&x[..len]);
+    b.copy_from_slice(&y[..len]);
 }
 
 impl<F: BinaryField> TowerBatchNtt<'_, F> {
@@ -58,7 +59,7 @@ impl<F: BinaryField> TowerBatchNtt<'_, F> {
         width: usize,
         butterfly: impl Fn(&TowerButterflies, &mut [F], &mut [F], F),
     ) -> Result<(), AdditiveNttError> {
-        self.plan.check(values.len(), width)?;
+        self.plan.check(values, width)?;
         let stages = &self.plan.stages;
         for step in 0..stages.len() {
             let i = if INV { step } else { stages.len() - 1 - step };
@@ -71,15 +72,21 @@ impl<F: BinaryField> TowerBatchNtt<'_, F> {
                 }
                 let (a, b) = block.split_at_mut(half);
                 let apply = |x: &mut [F], y: &mut [F]| butterfly(&self.products, x, y, t);
-                if size_of::<TowerButterflies>() == 0 || half >= 16 {
+                if size_of::<TowerButterflies>() == 0 || half.is_multiple_of(16) {
                     apply(a, b);
                 } else {
-                    match half {
+                    let full = half & !15;
+                    let (left, a) = a.split_at_mut(full);
+                    let (right, b) = b.split_at_mut(full);
+                    if full != 0 {
+                        apply(left, right);
+                    }
+                    match half - full {
                         1 => padded::<1, _>(a, b, apply),
                         2 => padded::<2, _>(a, b, apply),
                         4 => padded::<4, _>(a, b, apply),
                         8 => padded::<8, _>(a, b, apply),
-                        _ => apply(a, b),
+                        _ => padded::<0, _>(a, b, apply),
                     }
                 }
             }

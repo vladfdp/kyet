@@ -4,7 +4,8 @@ use super::{AdditiveNtt, Stage};
 use kyet_field::{BinaryField, Field};
 
 // Keep the last stages on a contiguous tile, including when a block spans
-// multiple polynomials. The tile limit counts elements, not rows.
+// multiple polynomials. Rounding the width down to a power of two
+// targets 4096 elements and keeps a whole row even when it is wider.
 const TILE_LOG: usize = 12;
 
 impl<F: BinaryField> Stage<F> {
@@ -71,16 +72,16 @@ fn column<const INV: bool, E: Field, F: Copy>(
     (*a, *b, *c, *d) = (w, x, y, z);
 }
 
-fn two_stages<const INV: bool, E: Field, F: Field>(
+fn two_stages<const INV: bool, E: Field, F: BinaryField>(
     [a, b, c, d]: [&mut [E]; 4],
     t: [F; 3],
     mul: impl Fn(E, F) -> E + Copy,
+    packed: impl Fn([E; 2], F) -> [E; 2] + Copy,
 ) {
-    let columns = a.iter_mut().zip(b).zip(c).zip(d);
     // On the zero coset three of the four products vanish. Branch once
     // per block on public domain data, outside the arithmetic loop.
     if t[0].is_zero() && t[1].is_zero() {
-        for (((a, b), c), d) in columns {
+        for (((a, b), c), d) in a.iter_mut().zip(b).zip(c).zip(d) {
             let (mut y, mut z) = (*c, *d);
             if INV {
                 pair::<INV, _, _>(&mut y, &mut z, t[2], mul);
@@ -94,8 +95,14 @@ fn two_stages<const INV: bool, E: Field, F: Field>(
             }
             (*c, *d) = (y, z);
         }
+    } else if !INV
+        && F::HAS_SPECIALIZED_MUL_PAIR
+        && size_of::<E>() == size_of::<F>()
+        && a.len().is_multiple_of(4)
+    {
+        paired([a, b, c, d], t, packed);
     } else {
-        for (((a, b), c), d) in columns {
+        for (((a, b), c), d) in a.iter_mut().zip(b).zip(c).zip(d) {
             column::<INV, _, _>([a, b, c, d], t, mul);
         }
     }
@@ -160,6 +167,7 @@ impl<F: BinaryField> AdditiveNtt<F> {
         width: usize,
         range: core::ops::Range<usize>,
         mul: impl Fn(E, F) -> E + Copy,
+        packed: impl Fn([E; 2], F) -> [E; 2] + Copy,
     ) {
         let mut hi = range.end;
         let mut lo = range.start;
@@ -203,9 +211,19 @@ impl<F: BinaryField> AdditiveNtt<F> {
                     t += parent.deltas[k];
                     l += child.deltas[k + 1] + diff;
                 }
-                two_stages::<INV, _, _>(quarters(v), [t, l, l + diff], mul);
+                two_stages::<INV, _, _>(quarters(v), [t, l, l + diff], mul, packed);
             }
         }
+    }
+
+    pub(super) fn native<const INV: bool>(
+        &self,
+        data: &mut [F],
+        start: usize,
+        width: usize,
+        depth: usize,
+    ) {
+        self.run::<INV, _>(data, start, width, depth, F::mul_by_constant, F::mul_pair);
     }
 
     pub(super) fn run<const INV: bool, E: Field>(
@@ -215,11 +233,12 @@ impl<F: BinaryField> AdditiveNtt<F> {
         width: usize,
         depth: usize,
         mul: impl Fn(E, F) -> E + Copy,
+        packed: impl Fn([E; 2], F) -> [E; 2] + Copy,
     ) {
         let tile = depth.min(TILE_LOG.saturating_sub(width.ilog2() as usize));
         let leaf = if width == 1 && tile >= 3 { 3 } else { 0 };
         if !INV {
-            self.layers::<INV, _>(data, start, width, tile..depth, mul);
+            self.layers::<INV, _>(data, start, width, tile..depth, mul, packed);
         }
         // For many small cosets we can advance all twiddle counters together.
         let stride = if tile == depth {
@@ -232,13 +251,13 @@ impl<F: BinaryField> AdditiveNtt<F> {
             if INV && leaf != 0 {
                 leaves::<INV, _, _>(v, row, &self.stages, mul);
             }
-            self.layers::<INV, _>(v, row, width, leaf..tile, mul);
+            self.layers::<INV, _>(v, row, width, leaf..tile, mul, packed);
             if !INV && leaf != 0 {
                 leaves::<INV, _, _>(v, row, &self.stages, mul);
             }
         }
         if INV {
-            self.layers::<INV, _>(data, start, width, tile..depth, mul);
+            self.layers::<INV, _>(data, start, width, tile..depth, mul, packed);
         }
     }
 }
@@ -265,10 +284,10 @@ impl<F: BinaryField + Send + Sync> AdditiveNtt<F> {
 
     fn parallel<const INV: bool>(&self, values: &mut [F]) -> Result<(), super::AdditiveNttError> {
         use rayon::prelude::*;
-        self.check(values.len(), 1)?;
+        self.check(values, 1)?;
         let m = self.stages.len();
         if m < 14 || rayon::current_num_threads() == 1 {
-            self.run::<INV, _>(values, 0, 1, m, BinaryField::mul_by_constant);
+            self.native::<INV>(values, 0, 1, m);
             return Ok(());
         }
         // Split the broadest levels across disjoint column ranges. Once
@@ -282,9 +301,7 @@ impl<F: BinaryField + Send + Sync> AdditiveNtt<F> {
         values
             .par_chunks_mut(1 << stop)
             .enumerate()
-            .for_each(|(i, part)| {
-                self.run::<INV, _>(part, i << stop, 1, stop, BinaryField::mul_by_constant)
-            });
+            .for_each(|(i, part)| self.native::<INV>(part, i << stop, 1, stop));
         if INV {
             self.outer::<INV>(values, stop);
         }
@@ -310,9 +327,52 @@ impl<F: BinaryField + Send + Sync> AdditiveNtt<F> {
                         .zip(c.par_chunks_mut(GRAIN))
                         .zip(d.par_chunks_mut(GRAIN))
                         .for_each(|(((a, b), c), d)| {
-                            two_stages::<INV, _, _>([a, b, c, d], t, BinaryField::mul_by_constant)
+                            two_stages::<INV, _, _>(
+                                [a, b, c, d],
+                                t,
+                                BinaryField::mul_by_constant,
+                                F::mul_pair,
+                            )
                         });
                 });
+        }
+    }
+}
+
+/// Two forward layers across four columns at a time, in independent lane pairs.
+fn paired<E: Field, F: Copy>(
+    [a, b, c, d]: [&mut [E]; 4],
+    [t, l, r]: [F; 3],
+    packed: impl Fn([E; 2], F) -> [E; 2] + Copy,
+) {
+    let step = |a: &mut [E; 2], b: &mut [E; 2], t: F| {
+        let [x, y] = packed(*b, t);
+        a[0] += x;
+        a[1] += y;
+        b[0] += a[0];
+        b[1] += a[1];
+    };
+    for (((a, b), c), d) in a
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(b.as_chunks_mut::<4>().0)
+        .zip(c.as_chunks_mut::<4>().0)
+        .zip(d.as_chunks_mut::<4>().0)
+    {
+        for j in [0, 2] {
+            let load = |s: &[E; 4]| [s[j], s[j + 1]];
+            let (mut w, mut x, mut y, mut z) = (load(a), load(b), load(c), load(d));
+            step(&mut w, &mut y, t);
+            step(&mut x, &mut z, t);
+            step(&mut w, &mut x, l);
+            step(&mut y, &mut z, r);
+            for (dst, result) in [&mut *a, &mut *b, &mut *c, &mut *d]
+                .into_iter()
+                .zip([w, x, y, z])
+            {
+                dst[j..j + 2].copy_from_slice(&result);
+            }
         }
     }
 }

@@ -231,14 +231,8 @@ impl<F: BinaryField> AdditiveNtt<F> {
     /// Requires positive `width` and exactly `size() * width` elements.
     /// Validation errors leave the slice intact. No allocation.
     pub fn forward_batch(&self, values: &mut [F], width: usize) -> Result<(), AdditiveNttError> {
-        self.check(values.len(), width)?;
-        self.run::<false, _>(
-            values,
-            0,
-            width,
-            self.stages.len(),
-            BinaryField::mul_by_constant,
-        );
+        self.check(values, width)?;
+        self.native::<false>(values, 0, width, self.stages.len());
         Ok(())
     }
 
@@ -247,14 +241,8 @@ impl<F: BinaryField> AdditiveNtt<F> {
     /// Requires positive `width` and exactly `size() * width` elements.
     /// Validation errors leave the slice intact. No allocation.
     pub fn inverse_batch(&self, values: &mut [F], width: usize) -> Result<(), AdditiveNttError> {
-        self.check(values.len(), width)?;
-        self.run::<true, _>(
-            values,
-            0,
-            width,
-            self.stages.len(),
-            BinaryField::mul_by_constant,
-        );
+        self.check(values, width)?;
+        self.native::<true>(values, 0, width, self.stages.len());
         Ok(())
     }
 
@@ -266,8 +254,10 @@ impl<F: BinaryField> AdditiveNtt<F> {
         &self,
         values: &mut [E],
     ) -> Result<(), AdditiveNttError> {
-        self.check(values.len(), 1)?;
-        self.run::<false, _>(values, 0, 1, self.stages.len(), E::mul_base);
+        self.check(values, 1)?;
+        self.run::<false, _>(values, 0, 1, self.stages.len(), E::mul_base, |v, t| {
+            v.map(|x| x.mul_base(t))
+        });
         Ok(())
     }
 
@@ -279,19 +269,23 @@ impl<F: BinaryField> AdditiveNtt<F> {
         &self,
         values: &mut [E],
     ) -> Result<(), AdditiveNttError> {
-        self.check(values.len(), 1)?;
-        self.run::<true, _>(values, 0, 1, self.stages.len(), E::mul_base);
+        self.check(values, 1)?;
+        self.run::<true, _>(values, 0, 1, self.stages.len(), E::mul_base, |v, t| {
+            v.map(|x| x.mul_base(t))
+        });
         Ok(())
     }
 
-    fn check(&self, actual: usize, width: usize) -> Result<(), AdditiveNttError> {
+    fn check<E>(&self, values: &[E], width: usize) -> Result<(), AdditiveNttError> {
         if width == 0 {
             return Err(AdditiveNttError::ZeroWidth);
         }
         let expected = self
             .size()
             .checked_mul(width)
+            .filter(|&n| core::alloc::Layout::array::<E>(n).is_ok())
             .ok_or(AdditiveNttError::DomainTooLarge)?;
+        let actual = values.len();
         if actual != expected {
             return Err(AdditiveNttError::LengthMismatch { expected, actual });
         }
@@ -309,18 +303,12 @@ impl<F: BinaryField> AdditiveNtt<F> {
         output: &mut [F],
     ) -> Result<(), AdditiveNttError> {
         let k = coefficients.len();
-        self.check_prefix(k, output.len())?;
+        self.check_prefix(k, output)?;
         // Each skipped high stage would copy its low half into its zero high half.
         for block in output.chunks_exact_mut(k) {
             block.copy_from_slice(coefficients);
         }
-        self.run::<false, _>(
-            output,
-            0,
-            1,
-            k.ilog2() as usize,
-            BinaryField::mul_by_constant,
-        );
+        self.native::<false>(output, 0, 1, k.ilog2() as usize);
         Ok(())
     }
 
@@ -333,7 +321,7 @@ impl<F: BinaryField> AdditiveNtt<F> {
     /// leave the output intact.
     pub fn extend(&self, message: &[F], output: &mut [F]) -> Result<(), AdditiveNttError> {
         let k = message.len();
-        self.check_prefix(k, output.len())?;
+        self.check_prefix(k, output)?;
         output[..k].copy_from_slice(message);
         if k != output.len() {
             let depth = k.ilog2() as usize;
@@ -341,18 +329,18 @@ impl<F: BinaryField> AdditiveNtt<F> {
             let parity = &mut output[k..];
             let (coefficients, rest) = parity.split_at_mut(k);
             coefficients.copy_from_slice(message);
-            self.run::<true, _>(coefficients, 0, 1, depth, BinaryField::mul_by_constant);
+            self.native::<true>(coefficients, 0, 1, depth);
             for block in rest.chunks_exact_mut(k) {
                 block.copy_from_slice(coefficients);
             }
-            self.run::<false, _>(parity, k, 1, depth, BinaryField::mul_by_constant);
+            self.native::<false>(parity, k, 1, depth);
         }
         Ok(())
     }
 
-    fn check_prefix(&self, k: usize, n: usize) -> Result<(), AdditiveNttError> {
-        self.check(n, 1)?;
-        if !k.is_power_of_two() || k > n {
+    fn check_prefix(&self, k: usize, output: &[F]) -> Result<(), AdditiveNttError> {
+        self.check(output, 1)?;
+        if !k.is_power_of_two() || k > output.len() {
             return Err(AdditiveNttError::InvalidPrefix);
         }
         Ok(())

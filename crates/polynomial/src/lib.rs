@@ -18,6 +18,26 @@
 //! For interleaved transforms on public Tower8 or Tower16 domains,
 //! [`TowerBatchNtt`] reuses a byte-field table across calls.
 //!
+//! # Evaluating on a binary subspace
+//!
+//! [`AdditiveNtt::evaluate`] takes ordinary monomial coefficients.
+//! [`AdditiveNtt::forward`] takes coefficients in the plan's normalized basis.
+//! [`AdditiveNtt::extend`] starts with values on the first power-of-two prefix.
+//!
+//! ```
+//! use kyet_field::{Binary64 as F, Field};
+//! use kyet_polynomial::{AdditiveNtt, UnivariateCoefficientPolynomial as Poly};
+//!
+//! let plan = AdditiveNtt::<F>::cantor(3, F::from_bits(27).unwrap()).unwrap();
+//! let p = Poly::from_coefficients(vec![F::ONE, F::ZERO, F::ONE]);
+//! let values = plan.evaluate(&p).unwrap();
+//! let mut encoded = [F::ZERO; 8];
+//! // Four distinct samples determine this quadratic.
+//! plan.extend(&values[..4], &mut encoded).unwrap();
+//! assert_eq!(encoded.as_slice(), values);
+//! assert_eq!(plan.interpolate(values).unwrap(), p);
+//! ```
+//!
 //! # Arithmetic
 //!
 //! Borrow univariate coefficient polynomials to add, subtract or multiply them.

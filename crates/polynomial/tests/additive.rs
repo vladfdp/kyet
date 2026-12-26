@@ -262,6 +262,12 @@ fn failures_precede_writes() {
         );
     }
     assert_eq!(plan.forward_batch(&mut input, 0), Err(Error::ZeroWidth));
+    // The element count fits in usize, but the byte count exceeds isize::MAX.
+    let width = isize::MAX as usize / size_of::<F>() / plan.size() + 1;
+    assert_eq!(
+        plan.forward_batch(&mut input, width),
+        Err(Error::DomainTooLarge)
+    );
     assert_eq!(
         plan.inverse_batch(&mut input, usize::MAX),
         Err(Error::DomainTooLarge)
@@ -458,4 +464,24 @@ fn zero_twiddle_shortcuts_and_translated_zero_blocks() {
             assert_eq!(expected, samples(1 << log));
         }
     }
+}
+
+#[test]
+fn batches_wider_than_a_tile() {
+    let plan = Plan::<F>::cantor(3, f(51)).unwrap();
+    let width = 4097;
+    let input = samples(plan.size() * width);
+    let mut batch = input.clone();
+    plan.forward_batch(&mut batch, width).unwrap();
+    for c in [0, 1, 4095, 4096] {
+        let mut column = input[c..]
+            .iter()
+            .step_by(width)
+            .copied()
+            .collect::<Vec<_>>();
+        plan.forward(&mut column).unwrap();
+        assert!(column.iter().eq(batch[c..].iter().step_by(width)));
+    }
+    plan.inverse_batch(&mut batch, width).unwrap();
+    assert_eq!(batch, input);
 }

@@ -77,6 +77,20 @@ pub trait BinaryField: Field {
         self * factor
     }
 
+    /// Whether this build specializes [`Self::mul_pair`] for the field.
+    ///
+    /// Callers may use this hint to choose a loop layout. The result of a
+    /// multiplication is independent of the hint.
+    const HAS_SPECIALIZED_MUL_PAIR: bool = false;
+
+    /// Multiplies two independent elements by the same factor, preserving their order.
+    ///
+    /// The default applies [`Self::mul_by_constant`] to each element. No allocation.
+    #[inline]
+    fn mul_pair(values: [Self; 2], factor: Self) -> [Self; 2] {
+        values.map(|x| x.mul_by_constant(factor))
+    }
+
     /// Returns `self^(2^power)`. The default uses repeated squaring.
     ///
     /// After [`Self::DEGREE`] squarings every element returns to itself, so

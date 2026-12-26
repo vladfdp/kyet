@@ -65,10 +65,11 @@
 //! assert_eq!(t.to_binary().to_quadratic(), q);
 //! ```
 //!
-//! All conversions are allocation-free. The ordinary methods use fixed
-//! column scans. The `_public` variants index tables by input bytes and
-//! should only be used for public values. Neither path has a constant-time
-//! guarantee. These conventions define numeric coordinates only.
+//! All conversions are allocation-free. Ordinary scalar maps scan fixed
+//! columns. Slice maps such as [`Tower64::to_binary_slice`] can use register
+//! shuffles on little-endian AArch64 with NEON. The `_public` variants index
+//! memory tables by input bytes and should only be used for public values.
+//! No path has a constant-time guarantee. These are numeric coordinates only.
 
 #![no_std]
 #![deny(unsafe_code)]

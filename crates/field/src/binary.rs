@@ -194,6 +194,12 @@ impl Field for Binary64 {
 
 impl BinaryField for Binary64 {
     const DEGREE: usize = 64;
+    const HAS_SPECIALIZED_MUL_PAIR: bool = PMULL;
+
+    #[inline]
+    fn mul_pair(values: [Self; 2], factor: Self) -> [Self; 2] {
+        crate::arithmetic::mul_pair64(values.map(Self::to_bits), factor.0).map(Self)
+    }
 
     /// Squares directly for short runs and composes native maps for longer runs.
     #[inline]

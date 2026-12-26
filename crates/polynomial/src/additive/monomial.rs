@@ -100,7 +100,7 @@ impl<F: BinaryField> AdditiveNtt<F> {
     }
 
     fn change_basis<const UNDO: bool>(&self, values: &mut [F]) -> Result<(), AdditiveNttError> {
-        self.check(values.len(), 1)?;
+        self.check(values, 1)?;
         let m = self.stages.len();
         if self.divisors.is_empty() {
             cantor_convert::<UNDO, _>(values, m);

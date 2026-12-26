@@ -357,3 +357,37 @@ fn cantor_chains_end_at_the_chosen_tower_images() {
             .to_binary(),
     );
 }
+
+#[test]
+fn binary64_paired_products_match_bitwise_reduction() {
+    fn bitwise(mut x: u64, mut y: u64) -> u64 {
+        let mut result = 0;
+        while y != 0 {
+            if y & 1 != 0 {
+                result ^= x;
+            }
+            let carry = x >> 63;
+            x <<= 1;
+            if carry != 0 {
+                x ^= 0x1b;
+            }
+            y >>= 1;
+        }
+        result
+    }
+    let inputs = || {
+        (0..64)
+            .map(|i| 1u64 << i)
+            .chain([0, u64::MAX, 0x33a0_712c_3c92_ef59])
+    };
+    for x in inputs() {
+        for y in inputs() {
+            let pair = [x, x.rotate_left(21) ^ 0x5ca7_b6dd_8ed3_d230];
+            let got = Binary64::mul_pair(
+                pair.map(|v| Binary64::from_bits(v).unwrap()),
+                Binary64::from_bits(y).unwrap(),
+            );
+            assert_eq!(got.map(Binary64::to_bits), pair.map(|v| bitwise(v, y)));
+        }
+    }
+}

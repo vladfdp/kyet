@@ -1,7 +1,7 @@
 //! Reuse polynomial-basis arithmetic for the corresponding tower field.
 
 use super::{AdditiveNtt, AdditiveNttError};
-use kyet_field::{Binary64, Binary128, BinaryField, Tower64, Tower128};
+use kyet_field::{Binary64, Binary128, Tower64, Tower128};
 
 macro_rules! tower_transforms {
     ($binary:ty, $tower:ty) => {
@@ -15,7 +15,8 @@ macro_rules! tower_transforms {
             ///
             /// Both slices must have exactly `size()` elements. Validation errors
             /// leave both intact. Uses the caller's scratch for the converted
-            /// polynomial, with no allocation or input-indexed lookup tables.
+            /// polynomial. Neither coordinate map allocates or reads memory
+            /// at addresses indexed by element values.
             /// The scratch contains the transformed binary values on return.
             pub fn forward_tower(
                 &self,
@@ -68,8 +69,8 @@ macro_rules! tower_transforms {
                 values: &mut [$tower],
                 scratch: &mut [$binary],
             ) -> Result<(), AdditiveNttError> {
-                self.check(values.len(), 1)?;
-                self.check(scratch.len(), 1)?;
+                self.check(values, 1)?;
+                self.check(scratch, 1)?;
                 if PUBLIC {
                     for (out, &v) in scratch.iter_mut().zip(values.iter()) {
                         *out = v.to_binary_public();
@@ -77,13 +78,7 @@ macro_rules! tower_transforms {
                 } else {
                     <$tower>::to_binary_slice(values, scratch).unwrap();
                 }
-                self.run::<INV, _>(
-                    scratch,
-                    0,
-                    1,
-                    self.stages.len(),
-                    BinaryField::mul_by_constant,
-                );
+                self.native::<INV>(scratch, 0, 1, self.stages.len());
                 if PUBLIC {
                     for (out, &v) in values.iter_mut().zip(scratch.iter()) {
                         *out = v.to_tower_public();

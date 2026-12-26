@@ -201,3 +201,45 @@ pub(crate) fn mul_binary128_constant(lhs: u128, rhs: u128) -> u128 {
     }
     mul_binary128(lhs, rhs)
 }
+
+/// Multiplies two polynomial words in parallel, with a common multiplier.
+#[inline]
+#[allow(unsafe_code)]
+pub(crate) fn mul_pair64(x: [u64; 2], factor: u64) -> [u64; 2] {
+    #[cfg(target_arch = "aarch64")]
+    if PMULL {
+        use core::arch::aarch64::*;
+        // The second reduction multiplies a four-bit carry by X^4+X^3+X+1.
+        // Shuffle both corrections in one register. All other bytes index zero.
+        const CORRECTIONS: [u8; 16] = {
+            let mut table = [0; 16];
+            let mut k = 0;
+            while k < 16 {
+                let v = k as u8;
+                table[k] = v ^ (v << 1) ^ (v << 3) ^ (v << 4);
+                k += 1;
+            }
+            table
+        };
+        // SAFETY: The target enables AES and NEON. The input and result
+        // each hold two consecutive u64 lanes, with every bit pattern valid.
+        // The correction table contains exactly 16 readable bytes.
+        unsafe {
+            let v: poly64x2_t = core::mem::transmute(x);
+            let p = vmull_p64(x[0], factor);
+            let q = vmull_high_p64(v, vdupq_n_p64(factor));
+            let c = vdupq_n_p64(0x1b);
+            let m = vmull_high_p64(vreinterpretq_p64_p128(p), c);
+            let n = vmull_high_p64(vreinterpretq_p64_p128(q), c);
+            let low = vzip1q_u64(vreinterpretq_u64_p128(p ^ m), vreinterpretq_u64_p128(q ^ n));
+            let carry = vzip2q_u64(vreinterpretq_u64_p128(m), vreinterpretq_u64_p128(n));
+            let correction =
+                vqtbl1q_u8(vld1q_u8(CORRECTIONS.as_ptr()), vreinterpretq_u8_u64(carry));
+            return core::mem::transmute::<uint64x2_t, [u64; 2]>(veorq_u64(
+                low,
+                vreinterpretq_u64_u8(correction),
+            ));
+        }
+    }
+    x.map(|v| mul_binary64(v, factor))
+}

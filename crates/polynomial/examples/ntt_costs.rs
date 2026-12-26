@@ -162,6 +162,10 @@ fn parallel(reverse: bool) {
 fn main() {
     let reverse = std::env::args().any(|arg| arg == "--reverse");
     println!("workload\tbits\tpoints\tworkers\trepeats\tsample\tbaseline_ns\tcandidate_ns");
+    if std::env::args().any(|arg| arg == "--maps") {
+        tower_maps(reverse);
+        return;
+    }
     if !std::env::args().any(|arg| arg == "--skip-tower") {
         tower(reverse);
     }
@@ -169,4 +173,69 @@ fn main() {
     if !std::env::args().any(|arg| arg == "--skip-parallel") {
         parallel(reverse);
     }
+}
+
+// Compare both conversion directions together, then show how they affect a full NTT.
+fn tower_maps(reverse: bool) {
+    macro_rules! measure {
+        ($base:ty,$tower:ty,$bits:literal) => {{
+            let mut sizes = [8, 12, 16, 20];
+            if reverse {
+                sizes.reverse();
+            }
+            for m in sizes {
+                let plan = AdditiveNtt::<$base>::cantor(m, <$base>::from_bits(0x1234fedc).unwrap())
+                    .unwrap();
+                let input = words()
+                    .take(plan.size())
+                    .map(|x| <$tower>::from_bits(x as _).unwrap())
+                    .collect::<Vec<_>>();
+                let mut a = vec![<$base>::ZERO; plan.size()];
+                let mut b = a.clone();
+                let mut c = Case {
+                    kind: "maps",
+                    bits: $bits,
+                    workers: 1,
+                    reverse,
+                };
+                c.compare(
+                    &input,
+                    |v| {
+                        for (dst, x) in a.iter_mut().zip(v.iter()) {
+                            *dst = x.to_binary();
+                        }
+                        for (dst, x) in v.iter_mut().zip(black_box(&a)) {
+                            *dst = x.to_tower();
+                        }
+                    },
+                    |v| {
+                        <$tower>::to_binary_slice(v, &mut b).unwrap();
+                        <$base>::to_tower_slice(black_box(&b), v).unwrap();
+                    },
+                );
+                c.kind = "tower_bulk";
+                c.compare(
+                    &input,
+                    |v| {
+                        for (dst, x) in a.iter_mut().zip(v.iter()) {
+                            *dst = x.to_binary();
+                        }
+                        plan.forward(&mut a).unwrap();
+                        for (dst, x) in v.iter_mut().zip(&a) {
+                            *dst = x.to_tower();
+                        }
+                    },
+                    |v| plan.forward_tower(v, &mut b).unwrap(),
+                );
+                c.kind = "tower_public";
+                c.compare(
+                    &input,
+                    |v| plan.forward_tower(v, &mut a).unwrap(),
+                    |v| plan.forward_tower_public(v, &mut b).unwrap(),
+                );
+            }
+        }};
+    }
+    measure!(Binary64, Tower64, 64);
+    measure!(Binary128, Tower128, 128);
 }
