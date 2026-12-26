@@ -68,3 +68,6 @@ pub use factor::Factor;
 mod tiles;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod scan;
+mod product_round;
+pub use product_round::product_messages;
+pub mod additive;
