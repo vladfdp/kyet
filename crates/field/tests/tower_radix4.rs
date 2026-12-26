@@ -70,3 +70,59 @@ macro_rules! check {
 
 check!(tower64_pairs, Tower64, forward64, inverse64);
 check!(tower128_pairs, Tower128, forward128, inverse128);
+
+macro_rules! check_tail {
+    ($name:ident,$f:ty,$forward:ident,$inverse:ident) => {
+        #[test]
+        fn $name() {
+            let maps = TowerButterflies::new();
+            let v = Tower8::from_bits(0x10).unwrap().try_inverse().unwrap();
+            let tail = maps.prepare_tail(v);
+            for count in [2, 6, 16, 128] {
+                let byte = |i: usize| (i as u8).wrapping_mul(151);
+                let factors = (0..count)
+                    .map(|j| {
+                        maps.prepare_radix4(
+                            Tower8::ONE,
+                            Tower8::from_bits(byte(j * 2)).unwrap(),
+                            Tower8::from_bits(byte(j * 2 + 1)).unwrap(),
+                        )
+                    })
+                    .collect::<Vec<_>>();
+                let source = (0..4 * count)
+                    .map(|i| {
+                        let x =
+                            (i as u128 + 1).wrapping_mul(0x984f_2de4_8228_5406_7a20_ecc1_2053_91c1);
+                        <$f>::from_bits(x as _).unwrap()
+                    })
+                    .collect::<Vec<_>>();
+                let mut expected = source.clone();
+                for (i, [a, b]) in expected.as_chunks_mut::<2>().0.iter_mut().enumerate() {
+                    let upper = if i >= count { v.to_bits() } else { 0 };
+                    let t = <$f>::from_bits(u16::from_le_bytes([byte(i), upper]) as _).unwrap();
+                    *a = (a.to_binary() + b.to_binary() * t.to_binary()).to_tower();
+                    *b += *a;
+                }
+                let mut data = source.clone();
+                tail.$forward(&mut data, &factors);
+                assert_eq!(data, expected);
+                tail.$inverse(&mut data, &factors);
+                assert_eq!(data, source);
+                let wrong = &factors[1..];
+                assert!(
+                    catch_unwind(AssertUnwindSafe(|| tail.$forward(&mut data, wrong))).is_err()
+                );
+                assert_eq!(data, source);
+            }
+        }
+    };
+}
+
+check_tail!(tail64, Tower64, forward64, inverse64);
+check_tail!(tail128, Tower128, forward128, inverse128);
+
+#[test]
+#[should_panic]
+fn rejects_incompatible_upper_byte() {
+    TowerButterflies::new().prepare_tail(Tower8::ZERO);
+}
