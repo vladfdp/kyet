@@ -215,9 +215,7 @@ impl MetalContext {
             }
             command.commit();
             command.waitUntilCompleted();
-            if command.status() != MTLCommandBufferStatus::Completed {
-                return Err(Error::Execution(format!("{:?}", command.error())));
-            }
+            completed(command.status(), || format!("{:?}", command.error()))?;
             let (start, end) = (command.GPUStartTime(), command.GPUEndTime());
             self.interval = (start > 0.0 && end >= start).then_some(end - start);
             Ok(())
@@ -278,4 +276,30 @@ impl MetalContext {
         let p = self.pipeline(name)?;
         Ok((p.threadExecutionWidth(), p.maxTotalThreadsPerThreadgroup()))
     }
+}
+
+// A terminal error is not permission to read a partially written result.
+fn completed(status: MTLCommandBufferStatus, detail: impl FnOnce() -> String) -> Result<(), Error> {
+    if status == MTLCommandBufferStatus::Completed {
+        Ok(())
+    } else {
+        Err(Error::Execution(detail()))
+    }
+}
+
+#[test]
+fn rejects_partial_and_failed_commands_before_readback() {
+    for status in [
+        MTLCommandBufferStatus::Scheduled,
+        MTLCommandBufferStatus::Error,
+    ] {
+        assert_eq!(
+            completed(status, || "failed command".into()),
+            Err(Error::Execution("failed command".into()))
+        );
+    }
+    assert_eq!(
+        completed(MTLCommandBufferStatus::Completed, || unreachable!()),
+        Ok(())
+    );
 }

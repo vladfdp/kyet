@@ -4,7 +4,9 @@ use kyet_metal::{Kernel, MetalContext};
 use kyet_polynomial::MultilinearEvaluationPolynomial as Table;
 use std::{cell::RefCell, hint::black_box, time::Instant};
 
+mod crossover;
 mod eval;
+mod latency;
 mod maps;
 mod micro;
 
@@ -295,6 +297,12 @@ pub(super) fn run() {
         }
         eprintln!("{name} {geometry:?}");
     }
+    if std::env::args().any(|arg| arg == "--follow-up") {
+        latency::run(&mut gpu);
+        crossover::run(&mut gpu);
+        confirm(&mut gpu);
+        return;
+    }
     micro::run(&mut gpu);
     mixed(&mut gpu);
     maps::run(&mut gpu);
@@ -381,4 +389,77 @@ fn transfers(
         || (gpu.read(&out).unwrap(), None),
         |result| assert_eq!(result, expected),
     );
+}
+
+// Retest both sides of the resident crossover and the original four-table
+// storage control in each direction without pooling separate implementations.
+fn confirm(gpu: &mut MetalContext) {
+    let mut shapes = [
+        (16, 8),
+        (16, 16),
+        (16, 32),
+        (16, 64),
+        (18, 1),
+        (19, 1),
+        (20, 1),
+        (20, 2),
+        (20, 4),
+        (21, 1),
+        (22, 1),
+        (24, 1),
+    ];
+    if reverse() {
+        shapes.reverse()
+    }
+    for (n, b) in shapes {
+        if smoke() && (n, b) != (20, 1) {
+            continue;
+        }
+        let mut inputs = Inputs::new(42);
+        let tables: Vec<_> = (0..b)
+            .map(|_| Table::from_evaluations(inputs.table(1 << n, binary64)).unwrap())
+            .collect();
+        let point = inputs.table(n, quadratic128);
+        eval::run(gpu, n, b, &tables, &point);
+        if matches!((n, b), (20, 1) | (20, 4) | (22, 1) | (24, 1)) {
+            let s = (8 * b) << n;
+            let mut paths = ["cleared", "direct"];
+            if reverse() {
+                paths.reverse()
+            }
+            for path in paths {
+                gpu.clear();
+                let ctx = RefCell::new(&mut *gpu);
+                let out = RefCell::new(None);
+                measure(
+                    &format!("pack/n{n}/b{b}/{path}"),
+                    2 * s,
+                    || {
+                        let mut gpu = ctx.borrow_mut();
+                        let batch = if path == "direct" {
+                            gpu.pack(black_box(&tables))
+                        } else {
+                            gpu.populate(b, 1 << n, |index, row| {
+                                for (dst, x) in
+                                    row.iter_mut().zip(black_box(&tables)[index].evaluations())
+                                {
+                                    *dst = x.to_bits();
+                                }
+                            })
+                        }
+                        .unwrap();
+                        out.replace(Some(batch));
+                        ((), None)
+                    },
+                    |_| {
+                        let batch = out.take().unwrap();
+                        let mut gpu = ctx.borrow_mut();
+                        assert_eq!(gpu.read(&batch).unwrap(), tables);
+                        gpu.release(batch).unwrap();
+                    },
+                );
+            }
+        }
+        gpu.clear();
+    }
 }

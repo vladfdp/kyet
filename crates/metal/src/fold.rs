@@ -60,7 +60,7 @@ pub struct Prepared {
 }
 
 impl MetalContext {
-    /// Binds bit zero of each table using fixed-access arithmetic.
+    /// Binds bit zero of each table using fixed-access spaced-bit Karatsuba.
     ///
     /// The result uses one same-size allocation and half as many entries.
     /// Returns `None` for constants and rejects batches from other contexts.
@@ -69,7 +69,7 @@ impl MetalContext {
         batch: &MetalBatch<Binary64>,
         r: Quadratic128,
     ) -> Result<Option<MetalBatch<Quadratic128>>, Error> {
-        let prepared = self.prepare(Kernel::Ref32, r)?;
+        let prepared = self.prepare(Kernel::Kara, r)?;
         self.fold_prepared_public(batch, &prepared, 1, 1, 1)
     }
 
@@ -102,7 +102,7 @@ impl MetalContext {
     ///
     /// Indexed variants expose the difference of each pair. A public challenge
     /// alone is insufficient. Supply a positive number of SIMD widths per group
-    /// and 1, 2 or 4 outputs per thread. Use one repetition for an ordinary fold.
+    /// and 1, 2 or 4 outputs per thread. Use 1 to 256 repetitions, one for an ordinary fold.
     /// For a dependency chain the two result coordinates become the next pair.
     /// Returns `None` for constants and rejects invalid geometry or context.
     pub fn fold_prepared_public(

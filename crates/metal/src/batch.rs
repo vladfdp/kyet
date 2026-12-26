@@ -92,7 +92,7 @@ impl MetalContext {
         if tables.iter().any(|t| t.evaluations().len() != len) {
             return Err(Error::Shape);
         }
-        self.populate(tables.len(), len, |index, dst| {
+        self.fill_batch(tables.len(), len, |index, dst| {
             for (slot, value) in dst.iter_mut().zip(tables[index].evaluations()) {
                 *slot = value.to_bits();
             }
@@ -109,6 +109,20 @@ impl MetalContext {
         len: usize,
         mut fill: impl FnMut(usize, &mut [u64]),
     ) -> Result<MetalBatch<Binary64>, Error> {
+        // Public callbacks must never see a previous caller's data. The
+        // typed pack path overwrites every word itself and skips this pass.
+        self.fill_batch(count, len, |i, dst| {
+            dst.fill(0);
+            fill(i, dst);
+        })
+    }
+
+    fn fill_batch(
+        &mut self,
+        count: usize,
+        len: usize,
+        mut fill: impl FnMut(usize, &mut [u64]),
+    ) -> Result<MetalBatch<Binary64>, Error> {
         if count == 0 || !len.is_power_of_two() {
             return Err(Error::Shape);
         }
@@ -118,7 +132,6 @@ impl MetalContext {
         }
         let mut buffer = self.take(entries.checked_mul(8).ok_or(Error::Limit)?, false)?;
         for (i, dst) in buffer.words_mut().chunks_exact_mut(len).enumerate() {
-            dst.fill(0);
             fill(i, dst);
         }
         Ok(self.batch(buffer, count, len))

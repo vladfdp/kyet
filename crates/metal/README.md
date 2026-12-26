@@ -62,7 +62,7 @@ Use `release` to return a batch to the pool. The context retains up to four buff
 
 ## Experiments and input visibility
 
-**Use input-indexed tables only for public values.** A public challenge does not make the pair differences public. The ordinary fold and evaluation paths use fixed-access arithmetic. No path promises constant-time execution.
+**Use input-indexed tables only for public values.** A public challenge does not make the pair differences public. The ordinary fold and evaluation paths use fixed-access spaced-bit Karatsuba. No path promises constant-time execution.
 
 - `prepare` and `fold_prepared_public` compare masked shifts using 32-bit or 64-bit limbs, spaced-bit Karatsuba, a fixed scan, SIMD shuffles and four-bit windows. A window has 1, 2, 4, 8 or 16 positional rows of 256 bytes each. A prepared map belongs to its context and can be reused for the same challenge. Query `limits` before choosing SIMD widths per group. Use 1, 2 or 4 outputs per thread and one repetition for an ordinary fold. Higher repetitions form a dependency chain for measurement. Keep window lookups and the SIMD shuffle experiment restricted to public data.
 - `trial` and `trial_owned` take an [`Evaluation`](src/evaluate.rs) configuration. A CPU finish gathers one residual table at a time, adding `16 · 2^remaining` bytes. Borrowed GPU-only trials can compare shared and private scratch with a separate shared result. Fusion requires known coordinates and borrowed storage. Early fusion binds the first two variables together. A tail of up to nine variables reduces one table per threadgroup, subject to pipeline limits. The regions must be disjoint. `stages` consumes a shared batch and reads each intermediate back separately for testing.
