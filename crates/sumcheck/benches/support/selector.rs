@@ -96,8 +96,12 @@ pub(super) fn validate(f: &Fixture, x: &Instance<'_>) {
     proof::<true>(f, x, FAST);
 }
 
+#[path = "fastsel.rs"]
+mod fastsel;
+
 /// Compare all three terminal weight schedules with ordinary ten-column proofs.
 pub fn benchmarks(c: &mut Criterion) {
+    fastsel::benchmarks(c);
     packed_benchmarks(c);
     let (engine, mode) = match std::env::var("KYET_SUMCHECK")
         .as_deref()

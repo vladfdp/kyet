@@ -500,6 +500,10 @@ fn benchmarks(c: &mut Criterion) {
             | "sel_dense"
             | "sel_compact"
             | "sel_packed"
+            | "sel_blocks"
+            | "sel_blocks_simd"
+            | "sel_masks3"
+            | "sel_masks4"
     ) {
         selector::benchmarks(c);
     }
@@ -513,6 +517,10 @@ fn benchmarks(c: &mut Criterion) {
             | "sel_dense"
             | "sel_compact"
             | "sel_packed"
+            | "sel_blocks"
+            | "sel_blocks_simd"
+            | "sel_masks3"
+            | "sel_masks4"
     ) {
         return;
     }

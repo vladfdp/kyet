@@ -373,3 +373,18 @@ Modes `none` and `hint` time the ordinary initial scan, with only the latter pas
 ### Held-out product dispatch
 
 Use `--features kyet-sumcheck/parallel` with `KYET_SUMCHECK=previous` or `selected` and filter `^sumcheck/check_`. Both run one thread. Each fixture resets the same held-out SplitMix64 seed `0x71b4983a26d51ce7`. The previous option explicitly requests a one-worker policy so that it retains ordinary accumulators. The selected option uses the constructor policy with no explicit workers. Both construct the ordinary options and evaluate eligibility. The total stage includes a separate claim scan. The supplied stage passes the known sum to both parties. The prepare stage computes the sum while producing the first message. The seven-variable cases check the lower boundary.
+
+### Selector blocks and delayed parity
+
+Use `^sumcheck/fast_selectors/total/(8|12|16|18)$` for the eight-selector cubic on the same dense inputs as `mixed10`. All modes include obtaining the initial sum, packing and conversion where applicable, prover and verifier work, terminal reconstruction, checking against ten ready independent openings and teardown. Every selected fixture compares full messages and openings to the dense circuit before sampling. The new schedules are benchmark experiments only and keep the public prover and verifier interfaces unchanged.
+
+| Mode | Computation |
+| --- | --- |
+| `reference` | Separate original sum and full convolution |
+| `prepared` | Original ten inputs, constructor-selected preparation |
+| `sel_split`, `sel_simd` | Dense row patterns, split equality weights and deferred or paired direct products |
+| `sel_packed` | Convert all eight inputs to packed bytes, use packed column openings and deferred products |
+| `sel_blocks`, `sel_blocks_simd` | Dense row patterns, blockwise openings and deferred or paired direct products |
+| `sel_masks3`, `sel_masks4` | Blockwise openings and paired products with explicit parity materialization after three or four challenges |
+
+Compare `sel_split` to `sel_blocks` and `sel_simd` to `sel_blocks_simd` for the terminal change. Compare `sel_blocks_simd` to the two mask modes to assess delaying the parity column. The packed control pays the cost of packing inside the timer. The lookup indices depend on witness values and all modes are variable-time.
