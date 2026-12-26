@@ -381,11 +381,17 @@ fn benchmarks(c: &mut Criterion) {
             }
             group.throughput(Throughput::Elements(1 << n));
             if name == "mixed10" {
-                for (id, bytes) in [("adjacent", 0), ("pressure", 32 << 20)] {
+                // Keep the same allocation live for both conditions. A lazy
+                // buffer also avoids the sweep allocation for unrelated cases.
+                let storage = OnceCell::new();
+                const PROBE_BYTES: usize = 32 << 20;
+                for (id, bytes) in [("adjacent", 0), ("pressure", PROBE_BYTES)] {
                     group.bench_function(BenchmarkId::new(id, n), |b| {
                         let x = get();
-                        let sweep = vec![1u8; bytes];
-                        b.iter_custom(|iterations| bind_and_deliver(x, iterations, &sweep));
+                        let buffer = storage.get_or_init(|| vec![1u8; PROBE_BYTES]);
+                        b.iter_custom(|iterations| {
+                            bind_and_deliver(x, iterations, &buffer[..bytes])
+                        });
                     });
                 }
             }
