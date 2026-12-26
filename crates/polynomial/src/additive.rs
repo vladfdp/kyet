@@ -6,9 +6,11 @@ use kyet_field::{Binary64, Binary128, BinaryField, ExtensionField};
 
 mod kernel;
 mod monomial;
+mod prepared_tower;
 mod small;
 mod tower;
 use monomial::Divisor;
+pub use prepared_tower::PreparedTowerNtt;
 pub use small::TowerBatchNtt;
 
 /// An invalid additive domain or transform buffer.

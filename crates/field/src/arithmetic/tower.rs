@@ -2,6 +2,9 @@
 
 use crate::{Field, Tower8, Tower16};
 
+mod packed;
+pub use packed::TowerRadix4;
+
 #[cfg(all(
     target_arch = "aarch64",
     target_feature = "neon",

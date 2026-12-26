@@ -17,6 +17,8 @@
 //!
 //! For interleaved transforms on public Tower8 or Tower16 domains,
 //! [`TowerBatchNtt`] reuses a byte-field table across calls.
+//! For up to 256 points on an unshifted Cantor domain, [`PreparedTowerNtt`]
+//! evaluates and interpolates full Tower64 or Tower128 words without scratch.
 //!
 //! # Evaluating on a binary subspace
 //!
@@ -100,6 +102,7 @@ mod equality;
 mod multilinear;
 mod univariate;
 
+pub use additive::PreparedTowerNtt;
 pub use additive::{AdditiveNtt, AdditiveNttError, TowerBatchNtt};
 pub use equality::{equality_hypercube, evaluate_equality};
 pub use multilinear::{

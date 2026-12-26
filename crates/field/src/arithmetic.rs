@@ -1,7 +1,7 @@
 //! Representation-level binary polynomial arithmetic.
 
 mod tower;
-pub use tower::TowerButterflies;
+pub use tower::{TowerButterflies, TowerRadix4};
 
 /// Polynomial multiplication for compile-time basis construction. The low
 /// terms of the monic degree-N modulus are supplied in `reduction`.
