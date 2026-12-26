@@ -12,7 +12,7 @@ def row:
 [inputs | select(startswith("bits\t") | not) | row | .file=input_filename]
 | group_by(.bits,.points,.shift,.method)
 | if length == 0 then error("no timings") else . end
-| (["bits","points","shifted","method","bytes","samples","setup_ns","kyet_ns","candidate_ns",
+| (["bits","points","shifted","method","bytes","samples","setup_ns","baseline_ns","candidate_ns",
     "speedup","q25","q75","a","b"]|@tsv),
   (.[] |
    (group_by(.file) | sort_by(.[0].file)) as $passes |

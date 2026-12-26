@@ -7,7 +7,7 @@
 use kyet_field::{Binary64, Binary128, BinaryField, Field, Tower8, Tower64, Tower128};
 
 #[path = "neon.rs"]
-mod neon;
+pub(crate) mod neon;
 use neon::Maps;
 
 /// Selects the maximum subfield degree and a byte multiplication layout.

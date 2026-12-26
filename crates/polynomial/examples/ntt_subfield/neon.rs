@@ -5,17 +5,17 @@ use core::arch::aarch64::*;
 
 type V = uint8x16_t;
 #[derive(Clone, Copy)]
-struct Map(V, V);
+pub(crate) struct Map(pub(crate) V, pub(crate) V);
 
 /// Each entry is one fixed Tower8 product on low and high nibbles.
-pub(super) struct Maps {
-    row: Box<[Map; 256]>,
-    z: [u8; 256],
-    trio: Box<[[Map; 3]]>,
+pub(crate) struct Maps {
+    pub(crate) row: Box<[Map; 256]>,
+    pub(crate) z: [u8; 256],
+    pub(crate) trio: Box<[[Map; 3]]>,
 }
 
 #[inline(always)]
-fn xor3(a: V, b: V, c: V) -> V {
+pub(crate) fn xor3(a: V, b: V, c: V) -> V {
     // SAFETY: NEON is enabled for the module. EOR3 also requires SHA3.
     unsafe {
         #[cfg(target_feature = "sha3")]
@@ -31,7 +31,7 @@ fn xor3(a: V, b: V, c: V) -> V {
 
 impl Map {
     #[inline(always)]
-    fn product(self, x: V) -> V {
+    pub(crate) fn product(self, x: V) -> V {
         // SAFETY: NEON is enabled and TBL selects only register lanes.
         unsafe {
             let lo = vandq_u8(x, vdupq_n_u8(15));
@@ -42,7 +42,7 @@ impl Map {
 
     /// Applies two distinct byte maps selected by bit four of each mask byte.
     #[inline(always)]
-    fn two(self, other: Self, x: V, mask: V) -> V {
+    pub(crate) fn two(self, other: Self, x: V, mask: V) -> V {
         // SAFETY: the four tables are initialized registers.
         unsafe {
             let l = vorrq_u8(vandq_u8(x, vdupq_n_u8(15)), mask);
@@ -125,7 +125,7 @@ fn split(a: &mut [u8], b: &mut [u8], p: Map, q: Map, r: Map) {
 
 impl Maps {
     /// Forms 256 maps by extending the 64 products of byte basis vectors.
-    pub(super) fn new(low: &[u8]) -> Self {
+    pub(crate) fn new(low: &[u8]) -> Self {
         let mut table = [[[0u8; 16]; 2]; 256];
         for i in 0..8 {
             let t = Tower8::from_bits(1 << i).unwrap();
@@ -165,7 +165,7 @@ impl Maps {
 
     /// Updates a row whose factors lie in the byte field.
     #[inline(never)]
-    pub(super) fn byte_row(&self, data: &mut [u8], h: usize, base: u8, low: &[u8]) {
+    pub(crate) fn byte_row(&self, data: &mut [u8], h: usize, base: u8, low: &[u8]) {
         for (chunk, &v) in data.chunks_exact_mut(2 * h).zip(low) {
             let (a, b) = chunk.split_at_mut(h);
             let t = base ^ v;
@@ -182,7 +182,7 @@ impl Maps {
 
     /// Multiplication by u+vZ is the symmetric matrix [u,v;v,u+zv].
     #[inline(never)]
-    pub(super) fn word_row(
+    pub(crate) fn word_row(
         &self,
         data: &mut [u8],
         h: usize,
@@ -219,7 +219,7 @@ impl Maps {
 
     /// Expand the symmetric quadratic matrix a second time over byte coordinates.
     #[inline(never)]
-    pub(super) fn double_row(
+    pub(crate) fn double_row(
         &self,
         data: &mut [u8],
         h: usize,
@@ -287,7 +287,7 @@ fn step16(a: uint8x16x2_t, b: uint8x16x2_t, t: [Map; 3]) -> (uint8x16x2_t, uint8
 impl Maps {
     /// Fuses two byte stages across each column of four consecutive quarters.
     #[inline(never)]
-    pub(super) fn byte_pair(
+    pub(crate) fn byte_pair(
         &self,
         data: &mut [u8],
         h: usize,
@@ -322,7 +322,7 @@ impl Maps {
     /// Fuses adjacent degree-sixteen stages. The input and output use LD2 and ST2.
     #[inline(never)]
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn word_pair(
+    pub(crate) fn word_pair(
         &self,
         data: &mut [u8],
         h: usize,
@@ -362,7 +362,7 @@ impl Maps {
 
     /// Split the changing byte multiple from the degree-32 block correction.
     #[inline(never)]
-    pub(super) fn static_row(
+    pub(crate) fn static_row(
         &self,
         data: &mut [u8],
         h: usize,
@@ -400,19 +400,19 @@ impl Maps {
 }
 
 /// All factors in a row share a subfield bound and the same affine offset.
-pub(super) struct ShortRow<'a> {
-    pub(super) data: &'a mut [u8],
-    pub(super) degree: usize,
-    pub(super) base: u32,
-    pub(super) low: &'a [u8],
-    pub(super) high: &'a [u32],
-    pub(super) masked: bool,
+pub(crate) struct ShortRow<'a> {
+    pub(crate) data: &'a mut [u8],
+    pub(crate) degree: usize,
+    pub(crate) base: u32,
+    pub(crate) low: &'a [u8],
+    pub(crate) high: &'a [u32],
+    pub(crate) masked: bool,
 }
 
 impl Maps {
     /// Specializes the final rows by their exact byte width.
     #[inline(never)]
-    pub(super) fn short<const H: usize>(&self, row: ShortRow<'_>) {
+    pub(crate) fn short<const H: usize>(&self, row: ShortRow<'_>) {
         let ShortRow {
             data,
             degree,
@@ -484,7 +484,7 @@ impl Maps {
 
     /// Two final 64-bit butterflies with distinct low-byte factors.
     #[inline(never)]
-    pub(super) fn paired(&self, row: ShortRow<'_>) {
+    pub(crate) fn paired(&self, row: ShortRow<'_>) {
         let ShortRow {
             data,
             base,
@@ -541,7 +541,7 @@ impl Maps {
 
 impl Maps {
     /// Evaluates a zero-shift prefix using preordered parent and child maps.
-    pub(super) fn tiny(&self, data: &mut [u8], mut m: usize, width: usize) {
+    pub(crate) fn tiny(&self, data: &mut [u8], mut m: usize, width: usize) {
         debug_assert!(m <= 8 && width >= 8 && width.is_power_of_two());
         if !m.is_multiple_of(2) {
             let (x, y) = data.split_at_mut(data.len() / 2);
