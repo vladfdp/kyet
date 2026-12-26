@@ -4,6 +4,7 @@ use kyet_metal::{Direction, MetalContext, additive::AdditivePlan, one_product, p
 use kyet_polynomial::{MultilinearEvaluationPolynomial as Table, MultilinearPoly};
 use std::{fmt::Debug, hint::black_box, time::Instant};
 
+mod blocked;
 mod boolean;
 mod confirm;
 mod confirm_dense;
@@ -184,6 +185,9 @@ pub(super) fn run() {
     let mut gpu = MetalContext::new().unwrap();
     eprintln!("MSL 3.0 {:?}", gpu.device_info());
     println!("case\twall_ns\tgpu_ns\tpeak_bytes\tsample");
+    if std::env::args().any(|a| a == "--blocked") {
+        return blocked::run(&mut gpu);
+    }
     if std::env::args().any(|a| a == "--steady") {
         return steady::run(&mut gpu);
     }

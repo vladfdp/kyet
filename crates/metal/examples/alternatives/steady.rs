@@ -28,9 +28,11 @@ fn four_workers(words: &[u32], point: &[Quadratic128]) -> Vec<Quadratic128> {
     output
 }
 
-// Sample zero is the first call after preflight. It counts toward the
-// warm-up budget, and the ordinary TSV summarizer omits it from medians.
-fn sustained(
+/// Times consecutive checked calls after a shared warm-up budget.
+///
+/// Sample zero is the first call after preflight. It counts toward the
+/// budget, and the ordinary TSV summarizer omits it from medians.
+pub(super) fn sustained(
     id: &str,
     peak: usize,
     expected: &[Quadratic128],

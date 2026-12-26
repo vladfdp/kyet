@@ -98,7 +98,7 @@ fn invalid_bitdot_shapes_variants_and_owners_fail_before_dispatch() {
             Err(Error::Context)
         );
     }
-    for variant in [8, usize::MAX] {
+    for variant in [13, usize::MAX] {
         assert_eq!(
             gpu.evaluate_bits_variant(&[0; 64], &factor, variant),
             Err(Error::Shape)

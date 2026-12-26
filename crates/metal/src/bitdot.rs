@@ -48,7 +48,10 @@ impl MetalContext {
     /// rows per SIMD group and variant 5 uses vector loads in one lane per
     /// row. Variant 6 transposes the weight matrix for adjacent loads and
     /// variant 7 transposes its bits to evaluate via population-count parity.
-    /// Both transposes rebuild 16 KiB of pooled storage inside the call.
+    /// Variants 8, 9 and 10 share each transposed mask across 2, 4 and 8 rows.
+    /// Variants 6 through 10 rebuild 16 KiB of pooled storage inside the call.
+    /// Variants 11 and 12 use two lanes per row and share each untransposed
+    /// weight across 2 and 4 rows per lane pair, with no extra buffer.
     ///
     /// Rejects foreign factors, incomplete tables, splits other than ten low
     /// bits, and unknown variants. Returns [`Error::Limit`] above `u32::MAX`
@@ -71,6 +74,11 @@ impl MetalContext {
             5 => ("bitdot_vector", 32),
             6 => ("bitdot_transpose", 1),
             7 => ("bitdot_parity", 1),
+            8 => ("bitdot_block2", 2),
+            9 => ("bitdot_block4", 4),
+            10 => ("bitdot_block8", 8),
+            11 => ("bitdot_panel2", 32),
+            12 => ("bitdot_panel4", 64),
             _ => return Err(Error::Shape),
         };
         let (width, limit) = self.geometry(name)?;
@@ -85,7 +93,7 @@ impl MetalContext {
         for (dst, &[lo, hi]) in input.words_mut().iter_mut().zip(words.as_chunks::<2>().0) {
             *dst = u64::from(lo) | (u64::from(hi) << 32);
         }
-        let transposed = if variant >= 6 {
+        let transposed = if (6..=10).contains(&variant) {
             let mut buffer = self.take(16 * COLUMNS, false)?;
             if variant == 6 {
                 transpose_elements(factor.low.words(), buffer.words_mut());
@@ -104,7 +112,11 @@ impl MetalContext {
                 Some(&dots),
                 Some(transposed.as_ref().unwrap_or(&factor.low)),
             ],
-            params: if variant >= 6 { &[] } else { &shape },
+            params: if matches!(variant, 6 | 7) {
+                &[]
+            } else {
+                &shape
+            },
             threads: LANES * rows.div_ceil(per_group),
             group: LANES,
         }])?;
