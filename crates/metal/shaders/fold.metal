@@ -6,7 +6,7 @@ kernel void NAME(device const uint4* src [[buffer(0)]],device uint4* dst [[buffe
                  constant uint4* p [[buffer(2)]], MAP \
                  uint i [[thread_position_in_grid]], uint lane [[thread_index_in_simdgroup]], \
                  uint grid [[threads_per_grid]]) { \
-    for (uint j=0; j<max(1u,p[1].y); ++j) { \
+    for (uint j=0; j<p[1].y; ++j) { \
         uint offset = i + j * grid; \
         bool active = offset < p[1].x; \
         uint4 ab = active ? src[offset] : uint4(0u); \

@@ -46,3 +46,7 @@ pub mod window;
 pub use fold::{Kernel, Prepared};
 pub mod schedule;
 pub use schedule::Layout;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod evaluate;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+pub use evaluate::Evaluation;
