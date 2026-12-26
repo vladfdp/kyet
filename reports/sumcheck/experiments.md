@@ -423,3 +423,14 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC32.02 | default | Coordinator | SC10B | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-default](038-sc32.md) |
 | SC32.03 | with_claim | Coordinator | SC10B | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-with_claim](038-sc32.md) |
 | SC32.04 | prepared | Coordinator | SC10B | Storage + Benchmarks | verified | eb97bb3 | [checks and sc32-prepared](038-sc32.md) |
+| SC33.01 | reference | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-ref](039-sc33.md) |
+| SC33.02 | prepared | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-prepared](039-sc33.md) |
+| SC33.03 | scale_simd | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_simd](039-sc33.md) |
+| SC33.04 | scale_threads4 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_threads4](039-sc33.md) |
+| SC33.05 | scale_threads8 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_threads8](039-sc33.md) |
+| SC33.06 | scale_masks3 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks3](039-sc33.md) |
+| SC33.07 | scale_masks4 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks4](039-sc33.md) |
+| SC33.08 | scale_masks3_threads4 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks3_threads4](039-sc33.md) |
+| SC33.09 | scale_masks3_threads8 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks3_threads8](039-sc33.md) |
+| SC33.10 | scale_masks4_threads4 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks4_threads4](039-sc33.md) |
+| SC33.11 | scale_masks4_threads8 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks4_threads8](039-sc33.md) |

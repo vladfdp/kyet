@@ -160,3 +160,7 @@ Both Metal first-fold paths lost against the ordinary CPU prover in all 16 compa
 ## 2026-12-26 · SC32
 
 One-pass preparation beat the full two-pass reference and the current two-pass default on all 55 size and circuit pairs in both orders. Median per-case ratios were 1.65× and 1.71× versus reference and 1.41× and 1.42× versus default. At 16 variables the two-base product fell from 2.58–2.72 ms to 337–342 µs. Use preparation when both sum and proof are needed. [Evidence and alternatives](038-sc32.md).
+
+## 2026-12-26 · SC33
+
+Both serial delays beat immediate paired SIMD by over 5% twice on all eight cases at 12 through 20 variables. Both lost twice on both eight-variable cases. At 20 variables with eight selectors, delaying by four challenges reduced 15.75–15.91 ms to 11.98–12.60 ms. At eight variables the same schedule increased 6.57–6.83 µs to 10.40–10.47 µs. Offer the delays explicitly. [Evidence and alternatives](039-sc33.md).

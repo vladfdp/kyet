@@ -1,0 +1,11 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/scale_mixed/total/12	54006.5134	54006.5134	10	10	13.1852	elements
+sumcheck/scale_mixed/total/16	834101.5625	834101.5625	10	10	12.7274	elements
+sumcheck/scale_mixed/total/18	3334479.0000	3334479.0000	10	10	12.7200	elements
+sumcheck/scale_mixed/total/20	13975833.5000	13975833.5000	10	10	13.3284	elements
+sumcheck/scale_mixed/total/8	4743.0995	4743.0995	10	10	18.5277	elements
+sumcheck/scale_mixed10/total/12	541713.5417	541713.5417	10	10	132.2543	elements
+sumcheck/scale_mixed10/total/16	9490666.5000	9495250.0000	9	10	144.8860	elements
+sumcheck/scale_mixed10/total/18	36728937.5000	36728937.5000	10	10	140.1098	elements
+sumcheck/scale_mixed10/total/20	136929979.0000	136929979.0000	10	10	130.5866	elements
+sumcheck/scale_mixed10/total/8	36020.8353	36020.8353	10	10	140.7064	elements
