@@ -11,7 +11,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC12 | Packed bits, delays 0, 2, 4 and full reconstruction | Storage | Equality | [Measured](016-sc12.md) |
 | SC13 | Serial, weighted and factored shared or disjoint claims | Batch | Storage | [Measured](017-sc13.md) |
 | SC14 | Typed slices, deferred reduction and paired carryless products | Products | Storage | In development |
-| SC15 | Optional scoped CPU workers, worker counts and serial cutoffs | Workers | Products | In development |
+| SC15 | Optional scoped CPU workers, worker counts and serial cutoffs | Workers | Products | [Measured](018-sc15.md) |
 | SC16 | Standalone Metal fold integration with CPU outputs and full boundary costs | Device | Products | In development |
 | SC17 | All 768 explicit CPU combinations per selected circuit and follow-up checks | Coordinator | Peers | In development |
 | SC18 | Combine selector columns and recover each input opening at the final point | Coordinator | Peers | In development |

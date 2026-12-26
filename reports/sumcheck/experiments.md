@@ -182,3 +182,14 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC13.01 | reference | Batch | SC10B | Storage + Coordinator | verified | bee1025 | [checks and sc13-ref](017-sc13.md) |
 | SC13.02 | batch | Batch | SC10B | Storage + Coordinator | verified | bee1025 | [checks and sc13-batch](017-sc13.md) |
 | SC13.03 | factored_batch | Batch | SC10B | Storage + Coordinator | verified | bee1025 | [checks and sc13-factored_batch](017-sc13.md) |
+| SC15.01 | reference | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-ref](018-sc15.md) |
+| SC15.02 | default | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-default](018-sc15.md) |
+| SC15.03 | workers2 | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-workers2](018-sc15.md) |
+| SC15.04 | workers4 | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-workers4](018-sc15.md) |
+| SC15.05 | workers8 | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-workers8](018-sc15.md) |
+| SC15.06 | fine4 | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-fine4](018-sc15.md) |
+| SC15.07 | coarse4 | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-coarse4](018-sc15.md) |
+| SC15.08 | prepared | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-prepared](018-sc15.md) |
+| SC15.09 | prepared2 | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-prepared2](018-sc15.md) |
+| SC15.10 | prepared4 | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-prepared4](018-sc15.md) |
+| SC15.11 | prepared8 | Workers | SC10B | Products + Coordinator | verified | d5a4150 | [checks and sc15-prepared8](018-sc15.md) |

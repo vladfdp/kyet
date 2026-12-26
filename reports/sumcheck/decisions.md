@@ -76,3 +76,7 @@ For constrained memory use packed sources and choose how many dense folds to ski
 ## 2026-12-26 · SC13
 
 Use the weighted API for reducing four round sequences to one. Keep serial proofs as the speed control. Both general and factored graphs were slower in every supplied-sum comparison. [Evidence and alternatives](017-sc13.md).
+
+## 2026-12-26 · SC15
+
+Keep threading opt-in. Larger mixed proofs benefited from parallel preparation. Whole-proof speed depends on circuit and input size. The ordinary no_std build stays serial. [Evidence and alternatives](018-sc15.md).
