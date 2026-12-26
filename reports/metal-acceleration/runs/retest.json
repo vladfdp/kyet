@@ -1,0 +1,64 @@
+{
+  "settings": {
+    "Cargo config": [],
+    "Cargo features": [],
+    "Cargo manifests": {
+      "Cargo.toml": "dfff36a102e044ab3f14f717dd68e1b813b5e5a678f92cb2651607c062c3953a",
+      "crates/field/Cargo.toml": "995ee33734f3afa9f75aa51566a9fe66b809351cf017b72872ff743c29eadd8e",
+      "crates/metal/Cargo.toml": "81f175acaf383a3618d58deeafaa6190008648fe7a4260d828130d37096e713b",
+      "crates/polynomial/Cargo.toml": "dc0963ad9bf3306a0b27c83a0e24fd71e8cfa3d18bd272320e7b616013520dbe"
+    },
+    "Cargo.lock": "f923be894090940b76b359d7bd6df95e14c1ea6feaf321ca8f1db721b70e0ce7",
+    "benchmark sources": {
+      "benches/common/mod.rs": "a5486523d3025ce70681d0d587486bcb3fc80868c59420fb41067cc51d48a332",
+      "crates/field/benches/field.rs": "f5b0a485c22a79e83c478acbdd21c5d9e9b6874e4cb0311bc814e83a610dfce8",
+      "crates/metal/benches/metal.rs": "25b592fa84ce072edc5d4dc03b1ff23ba5d54787d3caf554b08ba601c7f013f0",
+      "crates/polynomial/benches/polynomial.rs": "2a1906f5f22b5d6df3be12b17bf463599b79dbe0f1d30a1d6101efb6add536d5"
+    },
+    "build environment": {},
+    "cargo": "cargo 1.92.0 (344c4567c 2025-10-21)",
+    "platform": {
+      "logical_cpus": 8,
+      "native_cpu": "native          - Select the CPU of the current host (currently apple-m1).",
+      "os": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "processor": "arm"
+    },
+    "rustc": "rustc 1.92.0 (ded5c06cf 2025-12-08)\nbinary: rustc\ncommit-hash: ded5c06cf21d2b93bffd5d884aa6e96934ee4234\ncommit-date: 2025-12-08\nhost: aarch64-apple-darwin\nrelease: 1.92.0\nLLVM version: 21.1.3",
+    "matrix sources": {
+      "crates/metal/examples/matrix.rs": "4098afae1c2a98ce449933a34c2661df996a92764399e948483e6282a1569196",
+      "crates/metal/examples/matrix/micro.rs": "a802afd91fa1dc5096fafc9ed761fac0bc30de67ccae5dc0402f00b2b76e0fd4",
+      "crates/metal/examples/matrix/latency.rs": "9e3026cb4919e7744c1dd4bfabf2d3f5b22fb5db52f4f03ce177e4a236681122",
+      "crates/metal/examples/matrix/maps.rs": "d24db6efa9da65e0730c9551cbda24ac00e7ef0747587d411347d32f5c978a68",
+      "crates/metal/examples/matrix/mod.rs": "5c78130ef62d4fda22880cd8109e035adf508532157d952bb6a6865dc754536d",
+      "crates/metal/examples/matrix/eval.rs": "8731f1c793d88ccf10d54ae56f1f4117118cb14d2bc839cdd392db12f6a3c8b3",
+      "crates/metal/examples/matrix/crossover.rs": "1ed938320074b8192f774562e3bfbb876dcefbcd39aa97051d47221a7cfdf665"
+    }
+  },
+  "source": {
+    "revision": "74bcc6d6f396883e19d48f67dc25043aed1487a9",
+    "status": ""
+  },
+  "device": "Apple M1, 7 cores, 8 GiB",
+  "compiler": "macOS 26.6.2 system runtime MSL 3.0",
+  "utc_boundaries": [
+    "Sat Dec 26 02:21:42 UTC 2026",
+    "Sat Dec 26 02:21:49 UTC 2026",
+    "Sat Dec 26 02:21:57 UTC 2026",
+    "Sat Dec 26 02:22:06 UTC 2026",
+    "Sat Dec 26 02:22:14 UTC 2026",
+    "Sat Dec 26 02:22:52 UTC 2026",
+    "Sat Dec 26 02:23:29 UTC 2026",
+    "Sat Dec 26 02:23:36 UTC 2026"
+  ],
+  "seed": 42,
+  "samples": "Matrix setup once. Other IDs 1 warm-up, 5 single-call measurements per direction. Criterion settings in m1-final.json.",
+  "commands": [
+    "target/release/examples/matrix --follow-up > follow-1.tsv",
+    "target/release/examples/matrix --follow-up --reverse > follow-2.tsv",
+    "target/release/examples/matrix --follow-up > follow-3.tsv",
+    "target/release/examples/matrix --follow-up --reverse > follow-4.tsv",
+    "target/release/examples/matrix > final-forward.tsv",
+    "target/release/examples/matrix --reverse > final-reverse.tsv",
+    "python3 benches/record.py --run m1-final --bench metal --warm-up-time 0.2 --measurement-time 0.6 --sample-size 30 --nresamples 10000"
+  ]
+}

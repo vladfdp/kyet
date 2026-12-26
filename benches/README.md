@@ -1,5 +1,7 @@
 # CPU benchmarks
 
+For Apple Silicon device timings and CPU controls see the [Metal benchmark guide](metal-guide.md).
+
 Run from the workspace root with stable Rust and Python 3.10 or later. Cargo uses the optimized bench profile. The benchmark dependencies are crate-local development dependencies.
 
 ```sh

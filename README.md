@@ -2,7 +2,7 @@
 
 kyet is a Rust library for binary-field arithmetic and polynomial operations used in zero-knowledge proof systems. `kyet-field` provides portable CPU arithmetic for binary fields through degree 128. `kyet-polynomial` provides dense univariate and multilinear polynomials in coefficient and evaluation form, with operations such as multilinear folding and evaluation over extension fields.
 
-Both crates support `no_std`. Dense polynomial storage requires `alloc`. Field arithmetic is variable-time.
+Both CPU crates support `no_std`. Dense polynomial storage requires `alloc`. Field arithmetic is variable-time. The optional [`kyet-metal`](crates/metal/README.md) crate provides synchronous batch operations on Apple Silicon Macs.
 
 ## API guide
 
@@ -30,6 +30,6 @@ The [field conversions](crates/field/src/conversions.rs) connect `Binary64` and 
 
 ## Performance
 
-The goal is to give proof-system builders reusable primitives with clear mathematical contracts and predictable memory costs. Near-term work focuses on measuring the runtime and scratch space of multilinear folding and evaluation on the CPU. Those measurements and downstream workloads will guide encoding and possible Metal acceleration.
+The goal is to give proof-system builders reusable primitives with clear mathematical contracts and predictable memory costs. Compare the CPU reference with explicit Metal calls on the intended input layout and batch size. Include packing, weight preparation, synchronization and result storage when the caller pays for them.
 
-See the [CPU benchmark guide](benches/README.md) for per-operation and end-to-end workloads, cross-library comparisons, and saved baselines.
+See the [CPU benchmark guide](benches/README.md) for per-operation and end-to-end workloads, cross-library comparisons, and saved baselines. The [Metal benchmark guide](benches/metal-guide.md) covers device checks, GPU intervals, memory and end-to-end comparisons.
