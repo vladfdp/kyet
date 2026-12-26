@@ -64,3 +64,7 @@ Retain separate folding after the controlled repeat. At 18 variables the fused i
 ## 2026-12-26 · SC10D
 
 Use `Prover::prepare` when producing a statement and proof together. The endpoint sum of a full first message replaces the extra scalar pass. Keep the two-pass controls and the independent verifier obligation. [Evidence and alternatives](014-sc10d.md).
+
+## 2026-12-26 · SC11
+
+For a public equality point and two extension tables, prefer split weights on this machine. Retain the stream for minimal auxiliary storage. [Evidence and alternatives](015-sc11.md).

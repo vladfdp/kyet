@@ -7,7 +7,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | Group | Work and alternatives | Owner | Review | Status |
 | --- | --- | --- | --- | --- |
 | SC10D | Review fixes and first-message sum creation against two-pass controls | Coordinator | Storage and Benchmarks | [Measured](014-sc10d.md) |
-| SC11 | Dense, hinted, split and streaming equality weights | Equality | Benchmarks | Reviewed prototype |
+| SC11 | Dense, hinted, split and streaming equality weights | Equality | Benchmarks | [Measured](015-sc11.md) |
 | SC12 | Packed bits, delays 0, 2, 4 and full reconstruction | Storage | Equality | Reviewed prototype |
 | SC13 | Serial, weighted and factored shared or disjoint claims | Batch | Storage | Reviewed prototype |
 | SC14 | Typed slices, deferred reduction and paired carryless products | Products | Storage | In development |

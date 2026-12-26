@@ -168,3 +168,8 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC10D.02 | default | Coordinator | SC10B | Storage + Benchmarks | verified | 41d5bf4 | [checks and sc10d-default](014-sc10d.md) |
 | SC10D.03 | with_claim | Coordinator | SC10B | Storage + Benchmarks | verified | 41d5bf4 | [checks and sc10d-with_claim](014-sc10d.md) |
 | SC10D.04 | prepared | Coordinator | SC10B | Storage + Benchmarks | verified | 41d5bf4 | [checks and sc10d-prepared](014-sc10d.md) |
+| SC11.01 | reference | Equality | SC10B | Benchmarks + Coordinator | verified | 57142f6 | [checks and sc11-ref](015-sc11.md) |
+| SC11.02 | default | Equality | SC10B | Benchmarks + Coordinator | verified | 57142f6 | [checks and sc11-default](015-sc11.md) |
+| SC11.03 | with_claim | Equality | SC10B | Benchmarks + Coordinator | verified | 57142f6 | [checks and sc11-with_claim](015-sc11.md) |
+| SC11.04 | eq_split | Equality | SC10B | Benchmarks + Coordinator | verified | 57142f6 | [checks and sc11-eq_split](015-sc11.md) |
+| SC11.05 | eq_stream | Equality | SC10B | Benchmarks + Coordinator | verified | 57142f6 | [checks and sc11-eq_stream](015-sc11.md) |
