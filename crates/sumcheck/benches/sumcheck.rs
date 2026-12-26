@@ -485,6 +485,24 @@ fn benchmarks(c: &mut Criterion) {
     if matches!(mode.as_str(), "forms_materialize" | "forms_recompute") {
         return;
     }
+    if matches!(
+        mode.as_str(),
+        "prepared" | "eq_split_prepare" | "eq_stream_prepare"
+    ) {
+        eq::benchmarks(c);
+        if mode != "prepared" {
+            return;
+        }
+    }
+    if matches!(
+        mode.as_str(),
+        "prepared" | "forms_materialize_prepare" | "forms_recompute_prepare"
+    ) {
+        forms::benchmarks(c);
+        if mode != "prepared" {
+            return;
+        }
+    }
     let mut product_set = false;
     for choice in mode.split('+') {
         if direct.is_some() {

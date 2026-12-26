@@ -17,7 +17,9 @@ enum Mode {
     Reference,
     Default,
     Hinted,
+    Prepared,
     Structured(EqualityMode),
+    StructuredPrepared(EqualityMode),
 }
 
 enum State<'a> {
@@ -76,6 +78,10 @@ impl Fixture {
         let dense;
         let columns;
         let (mut prover, sum) = match mode {
+            Mode::StructuredPrepared(method) => {
+                let (sum, p) = EqualityProver::prepare(&self.a, &self.b, &self.z, method).unwrap();
+                (State::Structured(p), sum)
+            }
             Mode::Structured(method) => {
                 let p = EqualityProver::new(&self.a, &self.b, &self.z, method).unwrap();
                 let sum = if supplied {
@@ -85,25 +91,32 @@ impl Fixture {
                 };
                 (State::Structured(p), sum)
             }
-            Mode::Reference | Mode::Default | Mode::Hinted => {
+            Mode::Reference | Mode::Default | Mode::Hinted | Mode::Prepared => {
                 dense = Mle::from_evaluations(equality_hypercube(&self.z).unwrap()).unwrap();
                 columns = [
                     Table::Extension(&self.a),
                     Table::Extension(&self.b),
                     Table::Extension(&dense),
                 ];
-                let sum = if supplied {
-                    black_box(self.sum)
+                let (sum, p) = if matches!(mode, Mode::Prepared) {
+                    Prover::prepare(&self.circuit, n, &columns).unwrap()
                 } else {
-                    initial_claim(&self.circuit, n, &columns).unwrap()
+                    let sum = if supplied {
+                        black_box(self.sum)
+                    } else {
+                        initial_claim(&self.circuit, n, &columns).unwrap()
+                    };
+                    let p = match mode {
+                        Mode::Reference => Prover::reference(&self.circuit, n, &columns),
+                        Mode::Hinted => Prover::with_claim(&self.circuit, n, &columns, sum),
+                        Mode::Default => Prover::new(&self.circuit, n, &columns),
+                        Mode::Structured(_) | Mode::StructuredPrepared(_) | Mode::Prepared => {
+                            unreachable!()
+                        }
+                    }
+                    .unwrap();
+                    (sum, p)
                 };
-                let p = match mode {
-                    Mode::Reference => Prover::reference(&self.circuit, n, &columns),
-                    Mode::Hinted => Prover::with_claim(&self.circuit, n, &columns, sum),
-                    Mode::Default => Prover::new(&self.circuit, n, &columns),
-                    Mode::Structured(_) => unreachable!(),
-                }
-                .unwrap();
                 (State::Dense(p), sum)
             }
         };
@@ -154,6 +167,9 @@ pub fn benchmarks(c: &mut Criterion) {
     {
         "reference" => Mode::Reference,
         "default" => Mode::Default,
+        "prepared" => Mode::Prepared,
+        "eq_split_prepare" => Mode::StructuredPrepared(EqualityMode::Split),
+        "eq_stream_prepare" => Mode::StructuredPrepared(EqualityMode::Stream),
         "with_claim" => Mode::Hinted,
         "eq_split" => Mode::Structured(EqualityMode::Split),
         "eq_stream" => Mode::Structured(EqualityMode::Stream),
@@ -164,6 +180,9 @@ pub fn benchmarks(c: &mut Criterion) {
         let fixture = OnceCell::new();
         group.throughput(Throughput::Elements(1 << n));
         for (stage, supplied) in [("total", false), ("supplied", true)] {
+            if supplied && matches!(mode, Mode::Prepared | Mode::StructuredPrepared(_)) {
+                continue;
+            }
             group.bench_function(BenchmarkId::new(stage, n), |b| {
                 let f = fixture.get_or_init(|| Fixture::checked(n, mode));
                 b.iter(|| black_box(f).proof(mode, supplied, None));

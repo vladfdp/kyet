@@ -31,6 +31,7 @@ pub struct FormProver<'a> {
     working: Option<Vec<Mle<Q>>>,
     point: Vec<Q>,
     sum: Option<Q>,
+    cached: Option<RoundPolynomial<Q>>,
     pending: Option<RoundPolynomial<Q>>,
 }
 
@@ -88,8 +89,47 @@ impl<'a> FormProver<'a> {
             working: None,
             point: Vec::with_capacity(n),
             sum,
+            cached: None,
             pending: None,
         })
+    }
+
+    /// Computes the Boolean sum from the first cubic without a separate claim scan.
+    ///
+    /// Uses the inputs, checks and form storage of [`Self::new`]. After
+    /// any materialization, visits each first-round suffix once and retains
+    /// up to four coefficients until [`Self::round_polynomial`]. A challenge
+    /// before delivery still fails. For zero variables evaluates the checked
+    /// product once and returns a complete prover. The verifier still needs
+    /// the agreed statement and original input openings.
+    pub fn prepare(
+        circuit: &Circuit<Q>,
+        columns: &'a [Mle<B>],
+        groups: [&'a [usize]; 3],
+        mode: FormMode,
+    ) -> Result<(Q, Self), Error> {
+        let mut prover = Self::new(circuit, columns, groups, mode, None)?;
+        let sum = if prover.complete() {
+            let tables = prover.base_columns();
+            let ids = prover.groups.unwrap_or([&[0], &[1], &[2]]);
+            let [a, b, c] = ids.map(|group| {
+                group
+                    .iter()
+                    .fold(B::ZERO, |s, &i| s + tables[i].evaluations()[0])
+            });
+            Q::embed(a * b * c)
+        } else {
+            let first = message(prover.base_columns(), prover.groups, None, Q::embed);
+            // The constant cancels between g(0) and g(1) in characteristic two.
+            let sum = first
+                .coefficients()
+                .iter()
+                .skip(1)
+                .fold(Q::ZERO, |s, &x| s + x);
+            prover.cached = Some(first);
+            sum
+        };
+        Ok((sum, prover))
     }
 
     fn complete(&self) -> bool {
@@ -114,10 +154,10 @@ impl<'a> FormProver<'a> {
         if self.pending.is_some() {
             return Err(Error::PendingRound);
         }
-        let g = match &self.working {
+        let g = self.cached.take().unwrap_or_else(|| match &self.working {
             None => message(self.base_columns(), self.groups, self.sum, Q::embed),
             Some(columns) => message(columns, self.groups, self.sum, core::convert::identity),
-        };
+        });
         self.pending = Some(g.clone());
         Ok(g)
     }

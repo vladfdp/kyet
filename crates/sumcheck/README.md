@@ -117,3 +117,9 @@ Use `FormProver::new(&circuit, &columns, groups, mode, sum)?` with ordered `Bina
 The circuit must have syntactic degree bound three. Each proposed group must be nonempty and list valid IDs. Groups can overlap, and repetitions are retained. The constructor checks formal equality with the original circuit. It returns `Error::Expression` on a mismatch and `Error::ResourceLimit` for more than 16,384 total expanded terms across reachable gates and the proposed product before cancellation. The ordinary prover remains available for circuits outside these limits.
 
 `FormMode::Materialize` builds three base tables, folds those sums, then evaluates each original input at the completed point. `FormMode::Recompute` forms three pairs of endpoints during each suffix visit and folds the originals throughout.
+
+## Preparing the initial sum and first message together
+
+When the producer also computes the initial sum, call `EqualityProver::prepare(&a, &b, &z, mode)?` or `FormProver::prepare(&circuit, &columns, groups, mode)?`. Each returns `(sum, prover)` and performs the checks of its usual constructor. Use `Prover::prepare` for the ordinary dense circuit. The agreed statement and independent terminal opening checks remain the verifier's responsibility.
+
+Deliver the first message with `round_polynomial` as usual. Before delivery, `bind` returns `Error::MissingRound` without consuming the cached coefficients. Bind only after the verifier has accepted the message and the challenge is available. If there are no variables, the initial sum is the product at the single vertex. Call `finish` directly. If the sum is already available, use the ordinary structured constructors and pass `Some(sum)` to the forms constructor. Calling `EqualityProver::sum` still performs a separate scan.

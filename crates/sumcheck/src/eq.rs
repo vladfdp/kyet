@@ -35,6 +35,7 @@ pub struct EqualityProver<'a> {
     point: &'a [Q],
     prefix: Q,
     weights: Weights,
+    cached: Option<RoundPolynomial<Q>>,
     pending: bool,
 }
 
@@ -70,8 +71,39 @@ impl<'a> EqualityProver<'a> {
             point: z,
             prefix: Q::ONE,
             weights,
+            cached: None,
             pending: false,
         })
+    }
+
+    /// Computes the Boolean sum and prepares the first cubic in a single pair scan.
+    ///
+    /// Uses the inputs, checks and weight storage of [`Self::new`]. For a
+    /// nonempty point, holds up to four coefficients until the first call to
+    /// [`Self::round_polynomial`]. Calling [`Self::bind`] before delivery
+    /// still fails. An empty point returns the product of the two constants
+    /// and a complete prover. The verifier still needs the agreed statement.
+    pub fn prepare(
+        a: &'a Mle<Q>,
+        b: &'a Mle<Q>,
+        z: &'a [Q],
+        mode: EqualityMode,
+    ) -> Result<(Q, Self), Error> {
+        let mut prover = Self::new(a, b, z, mode)?;
+        let sum = if z.is_empty() {
+            a.evaluations()[0] * b.evaluations()[0]
+        } else {
+            let first = prover.message(z[0]);
+            // The constant cancels between g(0) and g(1) in characteristic two.
+            let sum = first
+                .coefficients()
+                .iter()
+                .skip(1)
+                .fold(Q::ZERO, |s, &x| s + x);
+            prover.cached = Some(first);
+            sum
+        };
+        Ok((sum, prover))
     }
 
     fn columns(&self) -> [&[Q]; 2] {
@@ -100,8 +132,9 @@ impl<'a> EqualityProver<'a> {
 
     /// Returns the next full cubic in ascending order, with high zeros removed.
     ///
-    /// Scans adjacent pairs once and allocates up to four output coefficients
-    /// plus [`EqualityMode`] scratch. Rejects duplicate or extra messages.
+    /// Delivers a prepared message if available. Otherwise scans adjacent
+    /// pairs once and allocates up to four output coefficients plus
+    /// [`EqualityMode`] scratch. Rejects duplicate or extra messages.
     pub fn round_polynomial(&mut self) -> Result<RoundPolynomial<Q>, Error> {
         let Some(&z) = self.point.first() else {
             return Err(Error::Finished);
@@ -110,8 +143,12 @@ impl<'a> EqualityProver<'a> {
             return Err(Error::PendingRound);
         }
         self.pending = true;
+        Ok(self.cached.take().unwrap_or_else(|| self.message(z)))
+    }
+
+    fn message(&self, z: Q) -> RoundPolynomial<Q> {
         if self.prefix.is_zero() {
-            return Ok(RoundPolynomial::zero());
+            return RoundPolynomial::zero();
         }
         let [a, b] = self.columns();
         let mut pairs = a.as_chunks::<2>().0.iter().zip(b.as_chunks::<2>().0);
@@ -125,12 +162,7 @@ impl<'a> EqualityProver<'a> {
         let [p0, p1, p2] = [zero, zero + one + leading, leading].map(|x| self.prefix * x);
         // In characteristic two eq(z, X) = (1 + z) + X.
         let c = Q::ONE + z;
-        Ok(RoundPolynomial::from_coefficients(vec![
-            c * p0,
-            p0 + c * p1,
-            p1 + c * p2,
-            p2,
-        ]))
+        RoundPolynomial::from_coefficients(vec![c * p0, p0 + c * p1, p1 + c * p2, p2])
     }
 
     /// Binds the next low coordinate after sending its polynomial.
