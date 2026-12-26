@@ -1,14 +1,31 @@
 //! CPU round construction choices.
+mod products;
 mod scratch;
+use products::Products;
 
 use kyet_field::Quadratic128 as Q;
 
 use crate::{Circuit, RoundPolynomial, round::Round};
 use scratch::Scheduled;
 
+/// Requested algorithm for an entire product at the output.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ProductKernel {
+    /// Use the general gate evaluator.
+    #[default]
+    Schoolbook,
+    /// Accumulate both endpoints and the leading coefficient of two affine factors.
+    QuadraticThree,
+    /// Accumulate only constant and leading coefficients, using a known sum.
+    QuadraticClaim,
+}
+
 /// Explicit CPU choices. The default computes all coefficients by convolution.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
+    /// Try a direct kernel first. Other shapes and missing sums fall back to
+    /// the general evaluator with the remaining options.
+    pub product: ProductKernel,
     /// Visit reachable gates in postorder and reuse storage after each last read.
     pub schedule: bool,
     /// Schedule gates and skip unneeded linear coefficients when a sum is known.
@@ -19,17 +36,21 @@ pub struct Options {
 
 impl Options {
     pub(crate) fn needs_claim(self) -> bool {
-        self.prune
+        self.prune || self.product == ProductKernel::QuadraticClaim
     }
 }
 
 pub(crate) enum Accumulator<'a> {
     Full(Round<'a, Q>),
     Scheduled(Scheduled<'a>),
+    Product(Products),
 }
 
 impl<'a> Accumulator<'a> {
     pub(crate) fn new(circuit: &'a Circuit<Q>, options: Options, claim: Option<Q>) -> Self {
+        if let Some(kernel) = Products::new(circuit, options.product, claim) {
+            return Self::Product(kernel);
+        }
         if options.schedule || options.prune {
             let sum = if options.prune { claim } else { None };
             Self::Scheduled(Scheduled::new(circuit, sum))
@@ -41,6 +62,7 @@ impl<'a> Accumulator<'a> {
     #[inline]
     pub(crate) fn push(&mut self, pairs: &[(Q, Q)]) {
         match self {
+            Self::Product(r) => r.push(pairs),
             Self::Full(r) => r.push(pairs),
             Self::Scheduled(r) => r.push(pairs),
         }
@@ -48,6 +70,7 @@ impl<'a> Accumulator<'a> {
 
     pub(crate) fn finish(self) -> RoundPolynomial<Q> {
         match self {
+            Self::Product(r) => r.finish(),
             Self::Full(r) => r.finish(),
             Self::Scheduled(r) => r.finish(),
         }

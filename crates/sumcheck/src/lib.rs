@@ -31,7 +31,7 @@ pub use claim::{EvaluationClaim, initial_claim};
 pub use error::Error;
 pub use expression::{Circuit, Gate};
 pub use inputs::Table;
-pub use kernels::Options;
+pub use kernels::{Options, ProductKernel};
 pub use prover::Prover;
 pub use verifier::Verifier;
 

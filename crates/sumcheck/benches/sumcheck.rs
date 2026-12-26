@@ -10,7 +10,8 @@ use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, 
 use kyet_field::{Binary64 as B, ExtensionField, F2, Field, Quadratic128 as Q};
 use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, MultilinearPoly};
 use kyet_sumcheck::{
-    Circuit, EvaluationClaim, Gate::*, Options, Prover, Table, Verifier, initial_claim,
+    Circuit, EvaluationClaim, Gate::*, Options, ProductKernel, Prover, Table, Verifier,
+    initial_claim,
 };
 
 const WORKLOADS: &[&str] = &[
@@ -261,6 +262,8 @@ fn benchmarks(c: &mut Criterion) {
         .unwrap_or("reference")
     {
         "reference" => {}
+        "q3" => options.product = ProductKernel::QuadraticThree,
+        "q2" => options.product = ProductKernel::QuadraticClaim,
         "schedule" => options.schedule = true,
         "prune" => options.prune = true,
         other => panic!("unknown sumcheck configuration {other}"),
