@@ -20,6 +20,7 @@ extern crate alloc;
 
 mod claim;
 mod compressed;
+mod eq;
 mod error;
 mod expression;
 mod inputs;
@@ -30,6 +31,7 @@ mod verifier;
 
 pub use claim::{EvaluationClaim, initial_claim};
 pub use compressed::CompressedRound;
+pub use eq::{EqualityMode, EqualityProver};
 pub use error::Error;
 pub use expression::{Circuit, Gate};
 pub use inputs::Table;

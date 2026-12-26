@@ -2,6 +2,8 @@
 #[allow(dead_code)]
 #[path = "../../../benches/common/mod.rs"]
 mod common;
+#[path = "support/eq.rs"]
+mod eq;
 
 use std::{cell::OnceCell, hint::black_box};
 
@@ -336,6 +338,15 @@ fn benchmarks(c: &mut Criterion) {
     let mut compressed = false;
     let widths = width_diagnostics_enabled();
     let mode = std::env::var("KYET_SUMCHECK").unwrap_or_else(|_| "reference".into());
+    if matches!(
+        mode.as_str(),
+        "reference" | "default" | "with_claim" | "eq_split" | "eq_stream"
+    ) {
+        eq::benchmarks(c);
+    }
+    if matches!(mode.as_str(), "eq_split" | "eq_stream") {
+        return;
+    }
     let mut product_set = false;
     for choice in mode.split('+') {
         if matches!(choice, "q3" | "q2" | "c7" | "alpha" | "interpolate") {
