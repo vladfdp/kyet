@@ -50,3 +50,7 @@ Select direct roots, native arithmetic on eligible first messages and equal-oper
 ## 2026-12-26 · SC09B
 
 Keep the separate fold. Fusion slowed every bind-plus-delivery trial on mixed10 in both memory conditions, and seven of eight whole proofs. An allocation difference between conditions prompted a second controlled experiment. [Evidence and alternatives](012-sc09b.md).
+
+## 2026-12-26 · SC09C
+
+Retain separate folding after the controlled repeat. At 18 variables the fused interval was slower by 2.2% to 5.8% with equal probe storage. All 16 matched comparisons favored separate calls. [Evidence and alternatives](013-sc09c.md).

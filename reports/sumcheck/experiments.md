@@ -160,3 +160,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC09B.07 | default adjacent | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-default](012-sc09b.md) |
 | SC09B.08 | default pressure | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-default](012-sc09b.md) |
 | SC09B.09 | default total | Coordinator | SC09 + SC10B | Oracle + Tables | verified | 83247d7 | [checks and sc09b-default](012-sc09b.md) |
+| SC09C.01 | reference adjacent | Coordinator | SC09 + SC10B | Oracle + Tables | verified | cf6fcbf | [checks and sc09c-ref-adjacent](013-sc09c.md) |
+| SC09C.02 | fused adjacent | Coordinator | SC09 + SC10B | Oracle + Tables | verified | cf6fcbf | [checks and sc09c-fused-adjacent](013-sc09c.md) |
+| SC09C.03 | reference pressure | Coordinator | SC09 + SC10B | Oracle + Tables | verified | cf6fcbf | [checks and sc09c-ref-pressure](013-sc09c.md) |
+| SC09C.04 | fused pressure | Coordinator | SC09 + SC10B | Oracle + Tables | verified | cf6fcbf | [checks and sc09c-fused-pressure](013-sc09c.md) |

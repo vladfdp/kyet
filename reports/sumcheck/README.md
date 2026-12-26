@@ -18,5 +18,6 @@
 | SC10A | `638de8798ed595c749843e88d65f0931162bb265` | [Combined kernels and message formats](010-sc10a.md) | 50 runs, checks passed |
 | SC10B | `1f38729bed74cd2bc75d1e1f05b1724d5e09d97c` | [Measured CPU defaults](011-sc10b.md) | 6 runs, checks passed |
 | SC09B | `83247d79632f1f2ea30c8592b1c416e6dfc57f9f` | [Fusion across a memory-intensive pause](012-sc09b.md) | 6 runs, checks passed |
+| SC09C | `cf6fcbfa1b539e3f4a67f29bb95323ceb65d1e40` | [Matched allocation and reversed cache conditions](013-sc09c.md) | 8 runs, checks passed |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. Remaining work is listed in the tracker.

@@ -1,0 +1,5 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/mixed10/pressure/12	160343.8333	160343.8333	10	10	39.1464	elements
+sumcheck/mixed10/pressure/16	2622062.5000	2622062.5000	10	10	40.0095	elements
+sumcheck/mixed10/pressure/18	10604771.0000	10604771.0000	10	10	40.4540	elements
+sumcheck/mixed10/pressure/8	10185.6500	10183.5000	9	10	39.7793	elements
