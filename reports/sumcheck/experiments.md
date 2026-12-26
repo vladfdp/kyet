@@ -80,16 +80,16 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC06.03 | repeated factors | Circuit | SC03 | Tables | verified | c665214 | [checks + sc06-ref series](006-sc06.md) |
 | SC06.04 | cancellation | Circuit | SC03 | Tables | verified | c665214 | [checks + sc06-ref series](006-sc06.md) |
 | SC06.05 | off-cube coefficients | Circuit | SC03 | Tables | verified | c665214 | [checks + sc06-ref series](006-sc06.md) |
-| SC07.01 | normalized full | Coordinator | SC02 | Oracle | pending | — | — |
-| SC07.02 | fixed full element count | Coordinator | SC02 | Oracle | pending | — | — |
-| SC07.03 | compressed | Coordinator | SC02 | Oracle | pending | — | — |
-| SC07.04 | degree zero | Coordinator | SC02 | Oracle | pending | — | — |
-| SC07.05 | degree one | Coordinator | SC02 | Oracle | pending | — | — |
-| SC07.06 | zero padding | Coordinator | SC02 | Oracle | pending | — | — |
-| SC07.07 | cancellation | Coordinator | SC02 | Oracle | pending | — | — |
-| SC07.08 | bad widths | Coordinator | SC02 | Oracle | pending | — | — |
-| SC07.09 | wrong claim | Coordinator | SC02 | Oracle | pending | — | — |
-| SC07.10 | terminal tampering | Coordinator | SC02 | Oracle | pending | — | — |
+| SC07.01 | normalized full | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
+| SC07.02 | fixed full element count | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
+| SC07.03 | compressed | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
+| SC07.04 | degree zero | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
+| SC07.05 | degree one | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
+| SC07.06 | zero padding | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
+| SC07.07 | cancellation | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
+| SC07.08 | bad widths | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
+| SC07.09 | wrong claim | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
+| SC07.10 | terminal tampering | Coordinator | SC02 | Oracle | verified | 5f0eef4 | [checks + sc07-ref series](007-sc07.md) |
 | SC08.01 | widened pairs | Tables | SC02 | Circuit | pending | — | — |
 | SC08.02 | bit selection | Tables | SC02 | Circuit | pending | — | — |
 | SC08.03 | base product | Tables | SC02 | Circuit | pending | — | — |

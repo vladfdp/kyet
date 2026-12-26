@@ -26,3 +26,7 @@ Prefer seven products for a direct cubic given the sum. At 16 variables it cut e
 ## 2026-12-26 · SC06
 
 Use index doubling for internal equal-ID products. Keep the two-product kernel ahead of generic squaring for a direct square when the sum is known. At 16 variables squaring improved the root by 1.57× and 1.58×, versus 1.94× and 2.05× for the direct kernel. [Evidence and alternatives](006-sc06.md).
+
+## 2026-12-26 · SC07
+
+Keep full normalized coefficients as the default. Compression saves one element per positive-degree round against fixed widths. The 18-variable mixed proof sends 54 instead of 72 elements, a 288-byte payload reduction assuming 16 bytes per element. Median total ratios were 0.999× and 0.998×. There is no wire format. [Evidence and alternatives](007-sc07.md).
