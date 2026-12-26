@@ -78,3 +78,25 @@ fn quadratic_claim_is_confined_to_the_root() {
     check_power(&square, prune);
     false_sum(&scaled, prune, true);
 }
+
+#[test]
+fn cubic_reconstruction_and_degree_fallbacks() {
+    let cube = Circuit::new(1, vec![Input(0), Mul(0, 0), Mul(0, 1)], 2).unwrap();
+    let shared = Circuit::new(1, vec![Input(0), Mul(0, 0), Mul(1, 0), Add(1, 2)], 3).unwrap();
+    for product in [QuadraticClaim, CubicClaim, CubicAlpha, Interpolate] {
+        let options = Options {
+            product,
+            ..Default::default()
+        };
+        check_power(&cube, options);
+        false_sum(&cube, options, matches!(product, CubicClaim | CubicAlpha));
+        false_sum(&shared, options, false);
+    }
+    let options = Options {
+        product: Interpolate,
+        ..Default::default()
+    };
+    let excess = Circuit::from_products(1, &[(O, &[0; 17])]).unwrap();
+    check_power(&excess, options);
+    false_sum(&excess, options, false);
+}

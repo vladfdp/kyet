@@ -264,6 +264,9 @@ fn benchmarks(c: &mut Criterion) {
         "reference" => {}
         "q3" => options.product = ProductKernel::QuadraticThree,
         "q2" => options.product = ProductKernel::QuadraticClaim,
+        "c7" => options.product = ProductKernel::CubicClaim,
+        "alpha" => options.product = ProductKernel::CubicAlpha,
+        "interpolate" => options.product = ProductKernel::Interpolate,
         "schedule" => options.schedule = true,
         "prune" => options.prune = true,
         other => panic!("unknown sumcheck configuration {other}"),

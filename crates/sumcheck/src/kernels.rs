@@ -18,6 +18,14 @@ pub enum ProductKernel {
     QuadraticThree,
     /// Accumulate only constant and leading coefficients, using a known sum.
     QuadraticClaim,
+    /// Recover the root linear term of three affine factors from a known sum.
+    CubicClaim,
+    /// Evaluate three affine factors at the embedded degree-64 generator
+    /// and interpolate with the known sum, constant and leading coefficient.
+    CubicAlpha,
+    /// For degrees 4 through 16, evaluate the circuit on distinct basis
+    /// words and use Newton interpolation, without requiring the sum.
+    Interpolate,
 }
 
 /// Explicit CPU choices. The default computes all coefficients by convolution.
@@ -36,14 +44,20 @@ pub struct Options {
 
 impl Options {
     pub(crate) fn needs_claim(self) -> bool {
-        self.prune || self.product == ProductKernel::QuadraticClaim
+        self.prune
+            || matches!(
+                self.product,
+                ProductKernel::QuadraticClaim
+                    | ProductKernel::CubicClaim
+                    | ProductKernel::CubicAlpha
+            )
     }
 }
 
 pub(crate) enum Accumulator<'a> {
     Full(Round<'a, Q>),
     Scheduled(Scheduled<'a>),
-    Product(Products),
+    Product(Products<'a>),
 }
 
 impl<'a> Accumulator<'a> {
