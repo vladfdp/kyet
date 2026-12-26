@@ -5,6 +5,9 @@ edition.workspace = true
 version.workspace = true
 publish = false
 
+[features]
+parallel = []
+
 [dependencies]
 kyet-field = { path = "../field" }
 kyet-polynomial = { path = "../polynomial" }

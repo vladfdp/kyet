@@ -132,9 +132,18 @@ pub(crate) fn compute(
     if tables.is_empty() && entries > 2 {
         return RoundPolynomial::zero();
     }
+    RoundPolynomial::from_coefficients(compute_range(circuit, tables, 0..entries))
+}
+
+/// Returns untrimmed coefficients for an even-aligned range of input pairs.
+pub(crate) fn compute_range(
+    circuit: &Circuit<Q>,
+    tables: &[Table<'_>],
+    entries: core::ops::Range<usize>,
+) -> Vec<Q> {
     let mut buffers = Poly::plan(circuit, tables);
     let mut sum = vec![Q::ZERO; circuit.degree_bound() + 1];
-    for i in (0..entries).step_by(2) {
+    for i in entries.step_by(2) {
         for (id, &gate) in circuit.gates().iter().enumerate() {
             let (prior, rest) = buffers.split_at_mut(id);
             let dest = &mut rest[0];
@@ -147,7 +156,7 @@ pub(crate) fn compute(
         }
         buffers[circuit.output()].accumulate(&mut sum);
     }
-    RoundPolynomial::from_coefficients(sum)
+    sum
 }
 
 #[cfg(test)]

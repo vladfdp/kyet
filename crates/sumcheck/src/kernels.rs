@@ -139,6 +139,17 @@ impl<'a> Accumulator<'a> {
         }
     }
 
+    /// Combines disjoint suffix ranges before any global claim reconstruction.
+    #[cfg(feature = "parallel")]
+    pub(crate) fn merge(&mut self, other: Self) {
+        match (self, other) {
+            (Self::Full(a), Self::Full(b)) => a.merge(b),
+            (Self::Scheduled(a), Self::Scheduled(b)) => a.merge(b),
+            (Self::Product(a), Self::Product(b)) => a.merge(b),
+            _ => unreachable!("all workers use the same accumulator"),
+        }
+    }
+
     pub(crate) fn finish(self) -> RoundPolynomial<Q> {
         match self {
             Self::Product(r) => r.finish(),

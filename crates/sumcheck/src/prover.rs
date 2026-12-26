@@ -8,6 +8,10 @@ use crate::{
     kernels::{Accumulator, Options},
 };
 
+#[cfg(feature = "parallel")]
+#[path = "parallel.rs"]
+mod parallel;
+
 /// An interactive sumcheck prover over borrowed input tables.
 ///
 /// Call [`Self::round_polynomial`] once before each [`Self::bind`].
@@ -22,6 +26,8 @@ pub struct Prover<'a> {
     claim: Option<Q>,
     pending: Pending,
     cached: Option<RoundPolynomial<Q>>,
+    #[cfg(feature = "parallel")]
+    workers: parallel::Workers,
 }
 
 enum Pending {
@@ -38,20 +44,20 @@ enum Tables<'a> {
 
 impl Tables<'_> {
     /// Supplies all columns of one suffix at a time, in input ID order.
-    fn scan(&self, entries: usize, mut push: impl FnMut(&[(Q, Q)])) {
+    fn scan(&self, entries: core::ops::Range<usize>, mut push: impl FnMut(&[(Q, Q)])) {
         fn visit<T>(
             columns: &[T],
-            entries: usize,
+            entries: core::ops::Range<usize>,
             mut pair: impl FnMut(&T, usize) -> (Q, Q),
             push: &mut impl FnMut(&[(Q, Q)]),
         ) {
             // With no inputs a constant repeats an even number of times
             // until the last round, cancelling in characteristic two.
-            if columns.is_empty() && entries > 2 {
+            if columns.is_empty() && entries.len() > 2 {
                 return;
             }
             let mut pairs = vec![(Q::ZERO, Q::ZERO); columns.len()];
-            for i in (0..entries).step_by(2) {
+            for i in entries.step_by(2) {
                 for (slot, column) in pairs.iter_mut().zip(columns) {
                     *slot = pair(column, i);
                 }
@@ -113,21 +119,27 @@ impl<'a> Prover<'a> {
         num_vars: usize,
         tables: &'a [Table<'a>],
     ) -> Result<(Q, Self), Error> {
-        let mut prover = Self::new(circuit, num_vars, tables)?;
-        let sum = if num_vars == 0 {
-            crate::initial_claim(circuit, num_vars, tables)?
+        Self::new(circuit, num_vars, tables)?.prepare_first()
+    }
+
+    fn prepare_first(mut self) -> Result<(Q, Self), Error> {
+        let sum = if self.remaining == 0 {
+            let Tables::Initial(tables) = &self.tables else {
+                unreachable!("only a fresh prover can prepare its first round");
+            };
+            crate::initial_claim(self.circuit, 0, tables)?
         } else {
-            let message = prover.compute_message();
+            let message = self.compute_message();
             // The constant cancels between g(0) and g(1) in characteristic two.
             let sum = message
                 .coefficients()
                 .iter()
                 .skip(1)
                 .fold(Q::ZERO, |s, &x| s + x);
-            prover.cached = Some(message);
+            self.cached = Some(message);
             sum
         };
-        Ok((sum, prover))
+        Ok((sum, self))
     }
 
     /// Starts with the selected kernels and a known, correct Boolean sum.
@@ -191,6 +203,8 @@ impl<'a> Prover<'a> {
             claim,
             pending: Pending::Ready,
             cached: None,
+            #[cfg(feature = "parallel")]
+            workers: parallel::Workers::SERIAL,
         })
     }
 
@@ -219,13 +233,17 @@ impl<'a> Prover<'a> {
 
     fn compute_message(&self) -> RoundPolynomial<Q> {
         let entries = 1 << self.remaining;
+        #[cfg(feature = "parallel")]
+        if let Some(message) = self.parallel_message(entries) {
+            return message;
+        }
         match &self.tables {
             Tables::Initial(columns) if self.options.native => {
                 crate::kernels::mixed::compute(self.circuit, columns, entries)
             }
             tables => {
                 let mut round = Accumulator::new(self.circuit, self.options, self.claim);
-                tables.scan(entries, |pairs| round.push(pairs));
+                tables.scan(0..entries, |pairs| round.push(pairs));
                 round.finish()
             }
         }
@@ -250,21 +268,29 @@ impl<'a> Prover<'a> {
         if self.options.fuse {
             self.bind_fused(r);
         } else {
-            match &mut self.tables {
-                Tables::Fused(_) => unreachable!("options are fixed at construction"),
-                Tables::Initial(tables) => {
-                    self.tables = Tables::Uniform(tables.iter().map(|t| t.first_fold(r)).collect());
-                }
-                Tables::Uniform(tables) => {
-                    for t in tables {
-                        t.fold_in_place(r)
-                            .expect("a remaining variable implies at least two entries");
-                    }
-                }
-            }
+            self.bind_separate(r);
         }
         self.remaining -= 1;
         Ok(())
+    }
+
+    fn bind_separate(&mut self, r: Q) {
+        #[cfg(feature = "parallel")]
+        if self.parallel_fold(r) {
+            return;
+        }
+        match &mut self.tables {
+            Tables::Fused(_) => unreachable!("options are fixed at construction"),
+            Tables::Initial(tables) => {
+                self.tables = Tables::Uniform(tables.iter().map(|t| t.first_fold(r)).collect());
+            }
+            Tables::Uniform(tables) => {
+                for t in tables {
+                    t.fold_in_place(r)
+                        .expect("a remaining variable implies at least two entries");
+                }
+            }
+        }
     }
 
     // A cached polynomial stays private until the caller requests the message.

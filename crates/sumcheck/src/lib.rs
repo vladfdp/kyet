@@ -17,6 +17,8 @@
 #![no_std]
 
 extern crate alloc;
+#[cfg(feature = "parallel")]
+extern crate std;
 
 mod batch;
 mod claim;

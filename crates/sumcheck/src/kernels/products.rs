@@ -76,6 +76,28 @@ impl<'a> Products<'a> {
         }
     }
 
+    #[cfg(feature = "parallel")]
+    pub(crate) fn merge(&mut self, other: Self) {
+        match (&mut self.0, other.0) {
+            (Kernel::Two(a), Kernel::Two(b)) => {
+                a.at_zero += b.at_zero;
+                a.at_one += b.at_one;
+                a.leading += b.leading;
+            }
+            (Kernel::Three(a), Kernel::Three(b)) => {
+                a.at_zero += b.at_zero;
+                a.middle += b.middle;
+                a.leading += b.leading;
+            }
+            (Kernel::Higher(a), Kernel::Higher(b)) => {
+                for (sum, part) in a.values.iter_mut().zip(b.values) {
+                    *sum += part;
+                }
+            }
+            _ => unreachable!("all workers use the same product kernel"),
+        }
+    }
+
     pub(crate) fn finish(self) -> RoundPolynomial<Q> {
         match self.0 {
             Kernel::Two(k) => k.finish(),

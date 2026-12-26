@@ -188,6 +188,13 @@ impl<'a> Scheduled<'a> {
         }
     }
 
+    #[cfg(feature = "parallel")]
+    pub(crate) fn merge(&mut self, other: Self) {
+        for (sum, part) in self.sum.iter_mut().zip(other.sum) {
+            *sum += part;
+        }
+    }
+
     pub(crate) fn finish(mut self) -> RoundPolynomial<Q> {
         // Only the aggregate root is constrained by the running claim.
         if self.sum.len() > 1

@@ -1,4 +1,4 @@
-//! Seeded, single-thread interactive sumcheck workloads.
+//! Seeded interactive sumcheck workloads.
 #[path = "support/batch.rs"]
 mod batch;
 #[allow(dead_code)]
@@ -200,7 +200,24 @@ enum Engine {
     Default,
     WithClaim,
     Prepared,
+    #[cfg(feature = "parallel")]
+    Workers {
+        count: usize,
+        cutoff: usize,
+        prepare: bool,
+    },
     Explicit(Options),
+}
+
+impl Engine {
+    fn prepares(self) -> bool {
+        match self {
+            Self::Prepared => true,
+            #[cfg(feature = "parallel")]
+            Self::Workers { prepare, .. } => prepare,
+            _ => false,
+        }
+    }
 }
 
 type State<'a> = (Prover<'a>, Verifier<Q>);
@@ -254,6 +271,23 @@ impl<'a> Instance<'a> {
         let n = self.point.len();
         (
             match self.engine {
+                #[cfg(feature = "parallel")]
+                Engine::Workers {
+                    count,
+                    cutoff,
+                    prepare,
+                } => {
+                    if prepare {
+                        let (computed, p) =
+                            Prover::prepare_parallel(self.circuit, n, &self.tables, count).unwrap();
+                        assert_eq!(computed, sum);
+                        Ok(p)
+                    } else {
+                        Prover::new(self.circuit, n, &self.tables)
+                            .unwrap()
+                            .with_worker_cutoff(count, cutoff)
+                    }
+                }
                 Engine::Prepared => {
                     let (computed, p) = Prover::prepare(self.circuit, n, &self.tables).unwrap();
                     assert_eq!(computed, sum);
@@ -366,11 +400,27 @@ fn benchmarks(c: &mut Criterion) {
     if matches!(mode.as_str(), "batch" | "factored_batch") {
         return;
     }
+    #[cfg(feature = "parallel")]
+    let workers = match mode.as_str() {
+        "workers2" => Some((2, 2048, false)),
+        "workers4" => Some((4, 2048, false)),
+        "workers8" => Some((8, 2048, false)),
+        "fine4" => Some((4, 256, false)),
+        "coarse4" => Some((4, 8192, false)),
+        "prepared2" => Some((2, 2048, true)),
+        "prepared4" => Some((4, 2048, true)),
+        "prepared8" => Some((8, 2048, true)),
+        _ => None,
+    };
     let mut product_set = false;
     for choice in mode.split('+') {
         if matches!(choice, "q3" | "q2" | "c7" | "alpha" | "interpolate") {
             assert!(!product_set, "specify a single product kernel");
             product_set = true;
+        }
+        #[cfg(feature = "parallel")]
+        if workers.is_some() {
+            break;
         }
         match choice {
             "reference" | "default" | "prepared" | "with_claim" if mode == choice => {}
@@ -393,6 +443,15 @@ fn benchmarks(c: &mut Criterion) {
         "default" => Engine::Default,
         "prepared" => Engine::Prepared,
         "with_claim" => Engine::WithClaim,
+        #[cfg(feature = "parallel")]
+        _ if workers.is_some() => {
+            let (count, cutoff, prepare) = workers.unwrap();
+            Engine::Workers {
+                count,
+                cutoff,
+                prepare,
+            }
+        }
         _ => Engine::Explicit(options),
     };
     for &name in WORKLOADS {
@@ -417,7 +476,7 @@ fn benchmarks(c: &mut Criterion) {
                 print_widths(name, get());
             }
             group.throughput(Throughput::Elements(1 << n));
-            if name == "mixed10" && !matches!(engine, Engine::Prepared) {
+            if name == "mixed10" && !engine.prepares() {
                 // Keep the same allocation live for both conditions. A lazy
                 // buffer also avoids the sweep allocation for unrelated cases.
                 let storage = OnceCell::new();
@@ -436,7 +495,7 @@ fn benchmarks(c: &mut Criterion) {
                 "claim", "first", "bind", "later", "supplied", "total", "convert", "delivery",
                 "terminal",
             ] {
-                if matches!(engine, Engine::Prepared) && stage != "total" {
+                if engine.prepares() && stage != "total" {
                     continue;
                 }
                 if matches!(stage, "delivery" | "terminal") {
@@ -472,9 +531,7 @@ fn benchmarks(c: &mut Criterion) {
                             BatchSize::PerIteration,
                         ),
                         "supplied" => b.iter(|| x.proof(black_box(x.sum))),
-                        "total" if matches!(engine, Engine::Prepared) => {
-                            b.iter(|| x.proof(black_box(x.sum)))
-                        }
+                        "total" if engine.prepares() => b.iter(|| x.proof(black_box(x.sum))),
                         "total" => b.iter(|| x.proof(claim())),
                         "convert" => b.iter(|| {
                             for table in black_box(&x.tables) {

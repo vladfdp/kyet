@@ -78,6 +78,13 @@ impl<'a, F: BinaryField> Round<'a, F> {
         }
     }
 
+    #[cfg(feature = "parallel")]
+    pub(crate) fn merge(&mut self, other: Self) {
+        for (sum, part) in self.sum.iter_mut().zip(other.sum) {
+            *sum += part;
+        }
+    }
+
     pub(crate) fn finish(self) -> RoundPolynomial<F> {
         RoundPolynomial::from_coefficients(self.sum)
     }
