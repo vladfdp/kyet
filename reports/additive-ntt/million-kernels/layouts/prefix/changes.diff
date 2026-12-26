@@ -1,0 +1,72 @@
+--- a/poly/additive/binary.rs
++++ b/poly/additive/binary.rs
+@@ -48 +48 @@
+-        let mut current = [parent.offset, child.offset];
++        let mut current = [F::ZERO; 2];
+@@ -79 +79 @@
+-    fn at(&self, index: usize) -> [F; 2] {
++    fn at(&self, index: usize, [a,b]:[F;2]) -> [F; 2] {
+@@ -83 +83 @@
+-            [t, l]
++            [t+a, l+b]
+@@ -86 +86 @@
+-            [t + p, l + q]
++            [t + p+a, l + q+b]
+@@ -95,0 +96 @@
++        offset:[F;2],
+@@ -102 +103 @@
+-            apply(data, &self.low[first..][..count], [F::ZERO; 2], delta);
++            apply(data, &self.low[first..][..count], offset, delta);
+@@ -111 +112,2 @@
+-            apply(slice, factors, self.high[first / n + i], delta);
++            let [p,q]=self.high[first/n+i];
++            apply(slice,factors,[p+offset[0],q+offset[1]],delta);
+@@ -117,0 +120,3 @@
++        // The directions at every Cantor level are a prefix of those at
++        // level zero. Only the image of the affine shift changes.
++        let count = if plan.divisors.is_empty() {1} else {plan.stages.len()/2};
+@@ -120,0 +126 @@
++            .take(count)
+@@ -124,0 +131,6 @@
++    }
++
++    fn row(&self,i:usize)->(&Factors<F>,[F;2],F){
++        let stages=&self.plan.stages[2*i..];
++        let index=if self.rows.len()==1{0}else{i};
++        (&self.rows[index],[stages[1].offset,stages[0].offset],stages[0].deltas[0])
+@@ -155 +167,2 @@
+-            self.rows[i].layer(slice, start, h, self.plan.stages[2 * i].deltas[0], apply);
++            let (factors,offset,delta)=self.row(i);
++            factors.layer(slice,start,h,offset,delta,apply);
+@@ -194 +207 @@
+-        self.layers::<INV>(data, 0, width, self.rows.len(), apply);
++        self.layers::<INV>(data, 0, width, self.plan.stages.len()/2, apply);
+@@ -219,3 +232,2 @@
+-        let stop = self
+-            .rows
+-            .len()
++        let levels=self.plan.stages.len()/2;
++        let stop = levels
+@@ -234 +246 @@
+-            let delta = self.plan.stages[2 * i].deltas[0];
++            let (factors,offset,delta)=self.row(i);
+@@ -237 +249 @@
+-                let map = self.rows[i].at(j);
++                let map = factors.at(j,offset);
+@@ -253 +265 @@
+-            for i in (stop..self.rows.len()).rev() {
++            for i in (stop..levels).rev() {
+@@ -264 +276 @@
+-            for i in stop..self.rows.len() {
++            for i in stop..levels {
+@@ -367,5 +379,5 @@
+-                assert_eq!(row.at(index), [x.square() + x, x]);
+-            }
+-        }
+-    }
+-}
++                assert_eq!(row.at(index,prepared.row(0).1), [x.square() + x, x]);
++            }
++        }
++    }
++}
