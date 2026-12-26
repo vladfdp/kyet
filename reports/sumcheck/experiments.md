@@ -164,3 +164,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC09C.02 | fused adjacent | Coordinator | SC09 + SC10B | Oracle + Tables | verified | cf6fcbf | [checks and sc09c-fused-adjacent](013-sc09c.md) |
 | SC09C.03 | reference pressure | Coordinator | SC09 + SC10B | Oracle + Tables | verified | cf6fcbf | [checks and sc09c-ref-pressure](013-sc09c.md) |
 | SC09C.04 | fused pressure | Coordinator | SC09 + SC10B | Oracle + Tables | verified | cf6fcbf | [checks and sc09c-fused-pressure](013-sc09c.md) |
+| SC10D.01 | reference | Coordinator | SC10B | Storage + Benchmarks | verified | 41d5bf4 | [checks and sc10d-ref](014-sc10d.md) |
+| SC10D.02 | default | Coordinator | SC10B | Storage + Benchmarks | verified | 41d5bf4 | [checks and sc10d-default](014-sc10d.md) |
+| SC10D.03 | with_claim | Coordinator | SC10B | Storage + Benchmarks | verified | 41d5bf4 | [checks and sc10d-with_claim](014-sc10d.md) |
+| SC10D.04 | prepared | Coordinator | SC10B | Storage + Benchmarks | verified | 41d5bf4 | [checks and sc10d-prepared](014-sc10d.md) |
