@@ -20,6 +20,14 @@ mod leaf;
     target_feature = "neon"
 ))]
 #[allow(dead_code)]
+#[path = "../../../../../crates/polynomial/examples/ntt_bands/straight.rs"]
+mod straight;
+#[cfg(all(
+    target_arch = "aarch64",
+    target_endian = "little",
+    target_feature = "neon"
+))]
+#[allow(dead_code)]
 #[path = "../../../../../crates/polynomial/examples/ntt_subfield/kernel.rs"]
 mod subfield;
 
@@ -95,6 +103,27 @@ macro_rules! add {
                     _runners.push(Runner::local("leaf", move |values| {
                         short.forward_tower(values)
                     }));
+                    if _shape.log_rows <= 5 {
+                        let direct = straight::$plan::new(_shape.log_rows, _shift);
+                        _runners.push(Runner::local("straight", move |values| {
+                            direct.forward_tower(values)
+                        }));
+                        // Dispatch once while building the runner. The caller
+                        // of each timed method knows the domain size statically.
+                        let fixed = straight::$plan::new(_shape.log_rows, _shift);
+                        macro_rules! known {
+                            ($m:literal) => {
+                                Runner::local("static", move |values| fixed.fixed::<$m>(values))
+                            };
+                        }
+                        _runners.push(match _shape.log_rows {
+                            2 => known!(2),
+                            3 => known!(3),
+                            4 => known!(4),
+                            5 => known!(5),
+                            _ => unreachable!(),
+                        });
+                    }
                 }
             }
         }
