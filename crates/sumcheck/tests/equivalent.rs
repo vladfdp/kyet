@@ -3,7 +3,7 @@
 mod oracle;
 
 use kyet_field::{F2, Field, Quadratic128 as Q};
-use kyet_polynomial::MultilinearEvaluationPolynomial as Mle;
+use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, UnivariatePoly};
 use kyet_sumcheck::{Circuit, Gate::*, Prover, RoundPolynomial, Table, Verifier, initial_claim};
 use oracle::{base, indexed, q, remaining, values};
 
@@ -24,6 +24,11 @@ fn transcript(c: &Circuit<Q>, tables: &[Table<'_>], terms: &[(Q, &[usize])]) -> 
     let mut rounds = Vec::new();
     for (i, &r) in point.iter().enumerate() {
         let g = p.round_polynomial().unwrap();
+        for j in 0..=c.degree_bound() {
+            let mut prefix = point;
+            prefix[i] = q(j as u64, 0);
+            assert_eq!(g.evaluate(prefix[i]), expected(&prefix[..=i]));
+        }
         v.receive_round(g.clone()).unwrap();
         v.bind(r).unwrap();
         p.bind(r).unwrap();

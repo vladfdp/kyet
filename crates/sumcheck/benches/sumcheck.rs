@@ -273,23 +273,28 @@ fn benchmarks(c: &mut Criterion) {
     let mut options = Options::default();
     let mut compressed = false;
     let widths = width_diagnostics_enabled();
-    match std::env::var("KYET_SUMCHECK")
-        .as_deref()
-        .unwrap_or("reference")
-    {
-        "reference" => {}
-        "compressed" => compressed = true,
-        "q3" => options.product = ProductKernel::QuadraticThree,
-        "q2" => options.product = ProductKernel::QuadraticClaim,
-        "c7" => options.product = ProductKernel::CubicClaim,
-        "alpha" => options.product = ProductKernel::CubicAlpha,
-        "interpolate" => options.product = ProductKernel::Interpolate,
-        "squares" => options.squares = true,
-        "native" => options.native = true,
-        "fused" => options.fuse = true,
-        "schedule" => options.schedule = true,
-        "prune" => options.prune = true,
-        other => panic!("unknown sumcheck configuration {other}"),
+    let mode = std::env::var("KYET_SUMCHECK").unwrap_or_else(|_| "reference".into());
+    let mut product_set = false;
+    for choice in mode.split('+') {
+        if matches!(choice, "q3" | "q2" | "c7" | "alpha" | "interpolate") {
+            assert!(!product_set, "specify a single product kernel");
+            product_set = true;
+        }
+        match choice {
+            "reference" if mode == "reference" => {}
+            "compressed" => compressed = true,
+            "q3" => options.product = ProductKernel::QuadraticThree,
+            "q2" => options.product = ProductKernel::QuadraticClaim,
+            "c7" => options.product = ProductKernel::CubicClaim,
+            "alpha" => options.product = ProductKernel::CubicAlpha,
+            "interpolate" => options.product = ProductKernel::Interpolate,
+            "squares" => options.squares = true,
+            "native" => options.native = true,
+            "fused" => options.fuse = true,
+            "schedule" => options.schedule = true,
+            "prune" => options.prune = true,
+            other => panic!("unknown sumcheck configuration {other}"),
+        }
     }
     for &name in WORKLOADS {
         let mut group = common::flat_group(c, format!("sumcheck/{name}"));
