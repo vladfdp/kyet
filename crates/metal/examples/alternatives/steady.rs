@@ -32,11 +32,11 @@ fn four_workers(words: &[u32], point: &[Quadratic128]) -> Vec<Quadratic128> {
 ///
 /// Sample zero is the first call after preflight. It counts toward the
 /// budget, and the ordinary TSV summarizer omits it from medians.
-pub(super) fn sustained(
+pub(super) fn sustained<T: PartialEq + Debug>(
     id: &str,
     peak: usize,
-    expected: &[Quadratic128],
-    mut work: impl FnMut() -> (Vec<Quadratic128>, Option<f64>),
+    expected: &[T],
+    mut work: impl FnMut() -> (Vec<T>, Option<f64>),
 ) {
     assert_eq!(black_box(work()).0.as_slice(), expected, "{id} preflight");
     if smoke() {

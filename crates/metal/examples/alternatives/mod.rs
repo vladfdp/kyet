@@ -9,6 +9,7 @@ mod boolean;
 mod confirm;
 mod confirm_dense;
 mod interleave;
+mod resident;
 mod steady;
 mod transforms;
 mod tune;
@@ -185,6 +186,9 @@ pub(super) fn run() {
     let mut gpu = MetalContext::new().unwrap();
     eprintln!("MSL 3.0 {:?}", gpu.device_info());
     println!("case\twall_ns\tgpu_ns\tpeak_bytes\tsample");
+    if std::env::args().any(|a| a == "--resident") {
+        return resident::run(&mut gpu);
+    }
     if std::env::args().any(|a| a == "--blocked") {
         return blocked::run(&mut gpu);
     }

@@ -88,11 +88,8 @@ impl MetalContext {
 
         // Every row contains 32 words. Even the padded grid is at most
         // words.len() threads and all input subscripts fit in a shader uint.
-        let mut input = self.take(4 * words.len(), false)?;
+        let input = self.copy_bit_rows(words)?;
         let dots = self.take(16 * rows, false)?;
-        for (dst, &[lo, hi]) in input.words_mut().iter_mut().zip(words.as_chunks::<2>().0) {
-            *dst = u64::from(lo) | (u64::from(hi) << 32);
-        }
         let transposed = if (6..=10).contains(&variant) {
             let mut buffer = self.take(16 * COLUMNS, false)?;
             if variant == 6 {

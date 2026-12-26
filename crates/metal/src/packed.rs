@@ -219,11 +219,8 @@ impl MetalContext {
 
         // Every table has a whole number of 32-word groups. The largest
         // shader index is words.len() - 1, and all byte counts fit usize.
-        let mut input = self.take(4 * words.len(), false)?;
+        let input = self.copy_bit_rows(words)?;
         let dots = self.take(16 * (words.len() / WORDS_PER_ROW), false)?;
-        for (dst, &[lo, hi]) in input.words_mut().iter_mut().zip(words.as_chunks::<2>().0) {
-            *dst = u64::from(lo) | (u64::from(hi) << 32);
-        }
         self.submit(&[Job {
             name: "packed_dot",
             buffers: [Some(&input), Some(&dots), Some(&factor.low)],

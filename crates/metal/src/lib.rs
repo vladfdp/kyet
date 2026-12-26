@@ -76,7 +76,11 @@ mod dot;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod packed;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod resident;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use packed::evaluate_packed_cpu;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+pub use resident::PackedTables;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod scales;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
