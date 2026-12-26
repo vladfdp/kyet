@@ -198,7 +198,7 @@ support parallel column folds with the optional worker feature.
 
 ## Product selection
 
-The default selects `Direct::Simd` for a measured family of product roots on macOS builds targeting Apple AArch64 with AES and NEON. These are the field implementation's target-wide PMULL conditions with the additional macOS restriction. The decision uses the compile target. No runtime CPU detection, unsafe code or allocation is added. Measurements on one Apple M1 do not establish the performance of every compatible processor.
+The default selects `Direct::Simd` for a measured family of product roots on macOS builds targeting Apple AArch64 with AES and NEON. These are the field implementation's target-wide PMULL conditions with the additional macOS restriction. The selection logic uses the compile target and requires no runtime CPU detection, unsafe code or allocation. The selected field kernel uses target-gated unsafe PMULL intrinsics in `Binary64ProductSum::add_pair`. Measurements on one Apple M1 do not establish the performance of every compatible processor.
 
 The rule applies to `Prover::new`, `Prover::prepare` and `Prover::with_claim`. The original tables must have at least eight variables. The threshold is the smallest size tested with the paired kernel. The same schedule continues as the tables shrink. It applies only if the designated output is an unscaled product of input gates in one of these field combinations.
 

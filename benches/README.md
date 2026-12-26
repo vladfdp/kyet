@@ -580,3 +580,45 @@ for mode in worker_grid worker_grid_rev; do
         --features parallel --bench sumcheck -- --test "$filter"
 done
 ```
+
+### Confirming worker settings at 20 variables
+
+With `kyet-sumcheck/parallel` enabled, use `KYET_SUMCHECK=confirm_grid`
+and `KYET_SUMCHECK=confirm_grid_rev`. These modes repeat the worker grid
+at 20 variables and reset SplitMix64 to `0x4a98213dfeb50ca7` per shape.
+All methods and both orders share the same columns and challenge point
+within a shape. Different shapes can share random prefixes.
+
+The harness registers all 954 cases per order under
+`^sumcheck/confirm_grid/`. For the confirmation run, freeze the selected
+IDs before measuring the new fixtures. For each shape and method, include
+the three leading worker settings from the 18-variable screen, the serial
+control `w01_m2048` and the four-worker control `w04_m2048`. Include each
+ID only once. Apply the same anchored filter in both orders. For example,
+`sumcheck/confirm_grid/mixed/masks3_w04_m2048/20` selects four workers
+with a minimum of 2,048 pairs. Compare each selected setting with the
+controls for its own shape and method at 20 variables.
+
+The same proof loop checks every selected configuration against one
+full-convolution trace per shape before timing. Each timed proof checks
+the sum, full challenge point, all ordered original openings and original
+terminal relation. The `mixed10` proof includes grouping and restoring
+the eight selector openings. Its untimed reference proof still needs
+112 MiB of table payload. The reference folds are dropped before candidate
+proofs. The retained trace has at most 1,280 bytes of coefficient payload.
+
+The first scan has 524,288 pairs, so even a minimum of 16,384 allows
+the full requested limit of 16. Settings with identical range counts
+on the smaller screen can therefore do different work here. The larger
+cube and the new witness both change between stages.
+
+To check the two controls on a single shape in both orders without
+recording timings, run
+
+```sh
+filter='^sumcheck/confirm_grid/product/simd_(w01|w04)_m2048/20$'
+for mode in confirm_grid confirm_grid_rev; do
+    KYET_SUMCHECK="$mode" cargo bench --locked -p kyet-sumcheck \
+        --features parallel --bench sumcheck -- --test "$filter"
+done
+```

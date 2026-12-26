@@ -451,6 +451,10 @@ fn benchmarks(c: &mut Criterion) {
             scale::worker_grid(c, mode == "worker_grid_rev");
             return;
         }
+        if matches!(mode.as_str(), "confirm_grid" | "confirm_grid_rev") {
+            scale::confirm_grid(c, mode == "confirm_grid_rev");
+            return;
+        }
         scale::benchmarks(c);
         if mode.starts_with("scale_") {
             return;

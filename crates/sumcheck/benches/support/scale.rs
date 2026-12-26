@@ -15,6 +15,7 @@ use kyet_sumcheck::{SelectorGroup, SelectorWeights};
 const SEED: u64 = 0x6a09_e667_c39d_52f1;
 const MIN_PAIRS: usize = 2048;
 const GRID_SEED: u64 = 0x9372_068b_4fd1_a5ce;
+const CONFIRM_SEED: u64 = 0x4a98_213d_feb5_0ca7;
 
 #[derive(Clone, Copy)]
 struct Workers {
@@ -221,7 +222,15 @@ pub(crate) fn benchmarks(c: &mut Criterion) {
 
 /// Sweeps full proofs in either order with one reference trace per selected shape.
 pub fn worker_grid(c: &mut Criterion, reverse: bool) {
-    let n = 18;
+    grid(c, reverse, "worker_grid", 18, GRID_SEED);
+}
+
+/// Repeats selected worker configurations on a fresh 20-variable fixture.
+pub fn confirm_grid(c: &mut Criterion, reverse: bool) {
+    grid(c, reverse, "confirm_grid", 20, CONFIRM_SEED);
+}
+
+fn grid(c: &mut Criterion, reverse: bool, suite: &str, n: usize, seed: u64) {
     let mut shapes = ["product", "cubic", "mixed", "extension", "mixed10"];
     let mut cases = Vec::new();
     for (name, delay) in [
@@ -252,7 +261,7 @@ pub fn worker_grid(c: &mut Criterion, reverse: bool) {
     for shape in shapes {
         let fixture = OnceCell::new();
         let reference = OnceCell::new();
-        let mut group = flat_group(c, format!("sumcheck/worker_grid/{shape}"));
+        let mut group = flat_group(c, format!("sumcheck/{suite}/{shape}"));
         group.throughput(Throughput::Elements(1 << n));
         for (id, method) in &cases {
             let method = *method;
@@ -261,7 +270,7 @@ pub fn worker_grid(c: &mut Criterion, reverse: bool) {
             }
             let checked = OnceCell::new();
             group.bench_function(BenchmarkId::new(id, n), |b| {
-                let f = fixture.get_or_init(|| Fixture::seeded(shape, n, GRID_SEED));
+                let f = fixture.get_or_init(|| Fixture::seeded(shape, n, seed));
                 let (sample, trace) = reference.get_or_init(|| Sample::reference(f));
                 checked.get_or_init(|| sample.proof(method, |i, g| assert_eq!(g, &trace[i])));
                 b.iter(|| black_box(sample).proof(method, |_, _| {}));
