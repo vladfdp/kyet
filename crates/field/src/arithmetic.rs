@@ -163,3 +163,38 @@ fn reduce128(low: u128, cross: u128, high: u128) -> u128 {
     let folded = high ^ (high >> 127) ^ (high >> 126) ^ (high >> 121);
     low ^ folded ^ (folded << 1) ^ (folded << 2) ^ (folded << 7)
 }
+
+/// Multiplies by a reusable factor modulo the Binary128 polynomial.
+#[inline]
+#[allow(unsafe_code)]
+pub(crate) fn mul_binary128_constant(lhs: u128, rhs: u128) -> u128 {
+    #[cfg(target_arch = "aarch64")]
+    if PMULL {
+        use core::arch::aarch64::*;
+        // SAFETY: AES and NEON are enabled throughout this target.
+        unsafe {
+            let high = |a, b| {
+                vreinterpretq_u64_p128(vmull_high_p64(
+                    vreinterpretq_p64_u64(a),
+                    vreinterpretq_p64_u64(b),
+                ))
+            };
+            let low = |a, b| {
+                vreinterpretq_u64_p128(vmull_p64(vgetq_lane_u64::<0>(a), vgetq_lane_u64::<0>(b)))
+            };
+            let times_x64 =
+                |pair| veorq_u64(vextq_u64::<1>(pair, pair), high(pair, vdupq_n_u64(0x86)));
+            let a = vreinterpretq_u64_p128(lhs);
+            let b = vreinterpretq_u64_p128(rhs);
+            // For T = X^64, form the columns b and T*b. Each depends only
+            // on the factor. Transpose them so PMULL and PMULL2 can form
+            // both limb dot products without a data-dependent shuffle.
+            let shifted = times_x64(b);
+            let u = vzip1q_u64(b, shifted);
+            let v = vzip2q_u64(b, shifted);
+            let dot = |x| veorq_u64(low(a, x), high(a, x));
+            return vreinterpretq_p128_u64(veorq_u64(dot(u), times_x64(dot(v))));
+        }
+    }
+    mul_binary128(lhs, rhs)
+}

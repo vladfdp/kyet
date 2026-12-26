@@ -268,7 +268,7 @@ impl<F: BinaryField + Send + Sync> AdditiveNtt<F> {
         self.check(values.len(), 1)?;
         let m = self.stages.len();
         if m < 14 || rayon::current_num_threads() == 1 {
-            self.run::<INV, _>(values, 0, 1, m, |a, b| a * b);
+            self.run::<INV, _>(values, 0, 1, m, BinaryField::mul_by_constant);
             return Ok(());
         }
         // Split the broadest levels across disjoint column ranges. Once
@@ -282,7 +282,9 @@ impl<F: BinaryField + Send + Sync> AdditiveNtt<F> {
         values
             .par_chunks_mut(1 << stop)
             .enumerate()
-            .for_each(|(i, part)| self.run::<INV, _>(part, i << stop, 1, stop, |a, b| a * b));
+            .for_each(|(i, part)| {
+                self.run::<INV, _>(part, i << stop, 1, stop, BinaryField::mul_by_constant)
+            });
         if INV {
             self.outer::<INV>(values, stop);
         }
@@ -308,7 +310,7 @@ impl<F: BinaryField + Send + Sync> AdditiveNtt<F> {
                         .zip(c.par_chunks_mut(GRAIN))
                         .zip(d.par_chunks_mut(GRAIN))
                         .for_each(|(((a, b), c), d)| {
-                            two_stages::<INV, _, _>([a, b, c, d], t, |x, y| x * y)
+                            two_stages::<INV, _, _>([a, b, c, d], t, BinaryField::mul_by_constant)
                         });
                 });
         }

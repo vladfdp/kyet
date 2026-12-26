@@ -67,6 +67,16 @@ pub trait BinaryField: Field {
     /// The positive dimension over `GF(2)`. The field has `2^DEGREE` elements.
     const DEGREE: usize;
 
+    /// Returns `self * factor` for a factor shared across a loop.
+    ///
+    /// The factor may be a runtime value. Implementations can expose
+    /// factor-only work for the compiler to move outside the loop.
+    /// The default uses ordinary multiplication. No allocation.
+    #[inline]
+    fn mul_by_constant(self, factor: Self) -> Self {
+        self * factor
+    }
+
     /// Returns `self^(2^power)`. The default uses repeated squaring.
     ///
     /// After [`Self::DEGREE`] squarings every element returns to itself, so

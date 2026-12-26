@@ -1,7 +1,7 @@
 //! Reuse polynomial-basis arithmetic for the corresponding tower field.
 
 use super::{AdditiveNtt, AdditiveNttError};
-use kyet_field::{Binary64, Binary128, Tower64, Tower128};
+use kyet_field::{Binary64, Binary128, BinaryField, Tower64, Tower128};
 
 macro_rules! tower_transforms {
     ($binary:ty, $tower:ty) => {
@@ -47,7 +47,13 @@ macro_rules! tower_transforms {
                 for (out, &v) in scratch.iter_mut().zip(values.iter()) {
                     *out = v.to_binary();
                 }
-                self.run::<INV, _>(scratch, 0, 1, self.stages.len(), |a, b| a * b);
+                self.run::<INV, _>(
+                    scratch,
+                    0,
+                    1,
+                    self.stages.len(),
+                    BinaryField::mul_by_constant,
+                );
                 for (out, &v) in values.iter_mut().zip(scratch.iter()) {
                     *out = v.to_tower();
                 }

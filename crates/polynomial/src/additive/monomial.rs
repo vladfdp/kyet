@@ -102,13 +102,13 @@ impl<F: BinaryField> AdditiveNtt<F> {
     fn change_basis<const UNDO: bool>(&self, values: &mut [F]) -> Result<(), AdditiveNttError> {
         self.check(values.len(), 1)?;
         let m = self.stages.len();
-        if self.stages.iter().all(|s| s.divisor.d.is_one()) {
+        if self.divisors.is_empty() {
             cantor_convert::<UNDO, _>(values, m);
             return Ok(());
         }
         for step in 0..m {
             let i = if UNDO { step } else { m - 1 - step };
-            let divisor = &self.stages[i].divisor;
+            let divisor = &self.divisors[i];
             for block in values.chunks_exact_mut(2 << i) {
                 divisor.split::<UNDO>(block);
             }

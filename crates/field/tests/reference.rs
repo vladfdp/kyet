@@ -301,3 +301,59 @@ fn tower_layers_match_the_comppoly_recurrence() {
     assert_eq!(tower * tower.try_inverse().unwrap(), Tower128::ONE);
     assert_eq!(Tower128::ZERO.try_inverse(), None);
 }
+
+#[test]
+fn binary128_fixed_factor_products_match_bitwise_reduction() {
+    // Shift one monomial at a time, independently of both product reducers.
+    fn bitwise(mut x: u128, mut y: u128) -> u128 {
+        let mut result = 0;
+        while y != 0 {
+            if y & 1 != 0 {
+                result ^= x;
+            }
+            let carry = x >> 127;
+            x <<= 1;
+            if carry != 0 {
+                x ^= 0x87;
+            }
+            y >>= 1;
+        }
+        result
+    }
+    let inputs = || {
+        (0..128).map(|i| 1u128 << i).chain([
+            0,
+            u128::MAX,
+            0x829e_0060_559e_ed39_50fe_1898_7d2a_b53d,
+        ])
+    };
+    for x in inputs() {
+        for y in inputs() {
+            let a = Binary128::from_bits(x).unwrap();
+            let b = Binary128::from_bits(y).unwrap();
+            assert_eq!(a.mul_by_constant(b).to_bits(), bitwise(x, y));
+        }
+    }
+}
+
+#[test]
+fn cantor_chains_end_at_the_chosen_tower_images() {
+    fn check<F: BinaryField>(basis: &[F], last: F) {
+        assert_eq!(basis.len(), F::DEGREE);
+        assert_eq!(basis[0], F::ONE);
+        assert_eq!(basis[F::DEGREE - 1], last);
+        for pair in basis.windows(2) {
+            assert_eq!(pair[0], pair[1].square() + pair[1]);
+        }
+    }
+    check(
+        &Binary64::CANTOR_BASIS,
+        Tower64::from_bits(0xb70c3fecc1c7c4cc).unwrap().to_binary(),
+    );
+    check(
+        &Binary128::CANTOR_BASIS,
+        Tower128::from_bits(0xc1c7c4ccd801fe2b6b65f1fbd173938c)
+            .unwrap()
+            .to_binary(),
+    );
+}

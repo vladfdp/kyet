@@ -2,7 +2,7 @@
 
 use alloc::vec::Vec;
 use core::fmt;
-use kyet_field::{Binary64, Binary128, BinaryField, ExtensionField, Field};
+use kyet_field::{Binary64, Binary128, BinaryField, ExtensionField};
 
 mod kernel;
 mod monomial;
@@ -87,6 +87,8 @@ pub struct AdditiveNtt<F> {
     basis: Vec<F>,
     shift: F,
     stages: Vec<Stage<F>>,
+    // Empty on Cantor domains, where conversion uses only binomials.
+    divisors: Vec<Divisor<F>>,
 }
 
 #[derive(Clone, Debug)]
@@ -94,7 +96,6 @@ struct Stage<F> {
     // w_i(shift) and the changes to the twiddle when a block counter increments.
     offset: F,
     deltas: Vec<F>,
-    divisor: Divisor<F>,
 }
 
 impl<F: BinaryField> AdditiveNtt<F> {
@@ -112,11 +113,41 @@ impl<F: BinaryField> AdditiveNtt<F> {
             return Err(AdditiveNttError::DomainTooLarge);
         }
 
+        if basis.first() == Some(&F::ONE) && basis.windows(2).all(|p| p[1].square() + p[1] == p[0])
+        {
+            // On a Cantor chain, s_i(basis[j]) = basis[j-i] for j >= i.
+            // In particular every pivot is one, proving independence.
+            let mut deltas = Vec::with_capacity(m - 1);
+            let mut sum = F::ZERO;
+            for &b in &basis[1..] {
+                sum += b;
+                deltas.push(sum);
+            }
+            let mut offset = shift;
+            let stages = (0..m)
+                .map(|i| {
+                    let stage = Stage {
+                        offset,
+                        deltas: deltas[..m - 1 - i].to_vec(),
+                    };
+                    offset = offset.square() + offset;
+                    stage
+                })
+                .collect();
+            return Ok(Self {
+                basis: basis.to_vec(),
+                shift,
+                stages,
+                divisors: Vec::new(),
+            });
+        }
+
         // At entry to layer i, images[j] = s_i(basis[j]) for j >= i.
         // In characteristic two s_(i+1) = s_i² + s_i(basis[i]) s_i.
         let mut images = basis.to_vec();
         let mut origin = shift;
         let mut stages = Vec::with_capacity(m);
+        let mut divisors = Vec::with_capacity(m);
         let mut linearized = alloc::vec![F::ONE];
         for i in 0..m {
             let d = images[i];
@@ -134,11 +165,10 @@ impl<F: BinaryField> AdditiveNtt<F> {
                 deltas.push(sum);
                 *v *= *v + d;
             }
-            let divisor = Divisor::next(&mut linearized, d, inv);
+            divisors.push(Divisor::next(&mut linearized, d, inv));
             stages.push(Stage {
                 offset: origin * inv,
                 deltas,
-                divisor,
             });
             origin *= origin + d;
         }
@@ -146,6 +176,7 @@ impl<F: BinaryField> AdditiveNtt<F> {
             basis: basis.to_vec(),
             shift,
             stages,
+            divisors,
         })
     }
 
@@ -199,7 +230,13 @@ impl<F: BinaryField> AdditiveNtt<F> {
     /// Validation errors leave the slice intact. No allocation.
     pub fn forward_batch(&self, values: &mut [F], width: usize) -> Result<(), AdditiveNttError> {
         self.check(values.len(), width)?;
-        self.run::<false, _>(values, 0, width, self.stages.len(), |a, b| a * b);
+        self.run::<false, _>(
+            values,
+            0,
+            width,
+            self.stages.len(),
+            BinaryField::mul_by_constant,
+        );
         Ok(())
     }
 
@@ -209,7 +246,13 @@ impl<F: BinaryField> AdditiveNtt<F> {
     /// Validation errors leave the slice intact. No allocation.
     pub fn inverse_batch(&self, values: &mut [F], width: usize) -> Result<(), AdditiveNttError> {
         self.check(values.len(), width)?;
-        self.run::<true, _>(values, 0, width, self.stages.len(), |a, b| a * b);
+        self.run::<true, _>(
+            values,
+            0,
+            width,
+            self.stages.len(),
+            BinaryField::mul_by_constant,
+        );
         Ok(())
     }
 
@@ -269,7 +312,13 @@ impl<F: BinaryField> AdditiveNtt<F> {
         for block in output.chunks_exact_mut(k) {
             block.copy_from_slice(coefficients);
         }
-        self.run::<false, _>(output, 0, 1, k.ilog2() as usize, |a, b| a * b);
+        self.run::<false, _>(
+            output,
+            0,
+            1,
+            k.ilog2() as usize,
+            BinaryField::mul_by_constant,
+        );
         Ok(())
     }
 
@@ -290,11 +339,11 @@ impl<F: BinaryField> AdditiveNtt<F> {
             let parity = &mut output[k..];
             let (coefficients, rest) = parity.split_at_mut(k);
             coefficients.copy_from_slice(message);
-            self.run::<true, _>(coefficients, 0, 1, depth, |a, b| a * b);
+            self.run::<true, _>(coefficients, 0, 1, depth, BinaryField::mul_by_constant);
             for block in rest.chunks_exact_mut(k) {
                 block.copy_from_slice(coefficients);
             }
-            self.run::<false, _>(parity, k, 1, depth, |a, b| a * b);
+            self.run::<false, _>(parity, k, 1, depth, BinaryField::mul_by_constant);
         }
         Ok(())
     }
@@ -309,7 +358,7 @@ impl<F: BinaryField> AdditiveNtt<F> {
 }
 
 macro_rules! cantor {
-    ($field:ty, $last:expr) => {
+    ($field:ty) => {
         impl AdditiveNtt<$field> {
             /// Builds a plan on the first `log_size` Plonky3-compatible Cantor directions.
             ///
@@ -321,19 +370,11 @@ macro_rules! cantor {
                 if log_size > <$field>::DEGREE {
                     return Err(AdditiveNttError::DomainTooLarge);
                 }
-                let mut v = <$field>::from_bits($last).unwrap();
-                let mut basis = [<$field>::ZERO; <$field>::DEGREE];
-                for b in basis.iter_mut().rev() {
-                    *b = v;
-                    v = v.square() + v;
-                }
-                Self::new(&basis[..log_size], shift)
+                Self::new(&<$field>::CANTOR_BASIS[..log_size], shift)
             }
         }
     };
 }
 
-// Images of Plonky3's final tower directions under kyet's chosen isomorphisms.
-// https://github.com/Plonky3/Plonky3/blob/0d803737b681774186cd283b1fd2d8e493655c82/binary-field/src/cantor.rs
-cantor!(Binary64, 0xc517_e9c6_e21d_af4c);
-cantor!(Binary128, 0x2290_948e_a63c_1979_f88d_ad55_9b9f_e35a);
+cantor!(Binary64);
+cantor!(Binary128);

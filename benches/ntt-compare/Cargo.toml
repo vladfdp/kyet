@@ -1,0 +1,20 @@
+[workspace]
+
+[package]
+name = "kyet-ntt-compare"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+parallel = ["dep:rayon", "kyet-polynomial/parallel", "p3-binary-dft/parallel"]
+
+[dependencies]
+rayon = { version = "1.12", optional = true }
+kyet-field = { path = "../../crates/field" }
+kyet-polynomial = { path = "../../crates/polynomial" }
+p3-binary-dft = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
+p3-binary-field = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
+p3-matrix = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
+binius-field = { git = "https://github.com/binius-zk/binius64", rev = "caaaf3428591e5dffb49e71535fd511b89d848ce" }
+binius-math = { git = "https://github.com/binius-zk/binius64", rev = "caaaf3428591e5dffb49e71535fd511b89d848ce" }
