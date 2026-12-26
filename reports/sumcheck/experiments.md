@@ -278,3 +278,14 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC23.02 | grid_rev | Coordinator | SC10B | Benchmarks + Products | verified | 7c65646 | [checks and sc23-reverse](029-sc23.md) |
 | SC24.01 | previous | Coordinator | SC10B | Storage + Benchmarks | verified | c6e20dd | [checks and sc24-ref](030-sc24.md) |
 | SC24.02 | selected | Coordinator | SC10B | Storage + Benchmarks | verified | c6e20dd | [checks and sc24-selected](030-sc24.md) |
+| SC25.01 | full callback order | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
+| SC25.02 | compressed callback order | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
+| SC25.03 | opening mismatch and unused inputs | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
+| SC25.04 | callback failures | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
+| SC25.05 | zero rounds | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
+| SC25.06 | generated dense and structured checks | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
+| SC25.07 | alias capacity and fold byte estimator | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
+| SC25.08 | stream and packed zero prefix | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
+| SC25.09 | formal expansion boundary | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
+| SC25.10 | maximum degree worker ranges | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |
+| SC25.11 | selector example and memory guide | Coordinator + Products + Storage | SC24 | Peers | passed | 5aa72dc | [checks](031-sc25.md) |

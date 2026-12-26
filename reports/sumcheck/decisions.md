@@ -128,3 +128,7 @@ Of 288 noncontrol requests, 285 beat the ordinary schedule in both orders. The t
 ## 2026-12-26 · SC24
 
 The new policy beat the previous schedule on all 72 eligible stage IDs in both orders. Median per-case ratios for prepared proofs were 2.315× and 2.186×. Keep the unhinted, prepared and hinted branches on the measured platform. [Evidence and alternatives](030-sc24.md).
+
+## 2026-12-26 · SC25
+
+Keep the low-level protocol available. The optional local driver sequences callbacks around verifier acceptance and checks independent openings. A separate dense payload estimator exposes the cost of aliasing before allocation. [Review and validation](031-sc25.md).

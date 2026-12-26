@@ -36,5 +36,6 @@
 | SC22 | `499953aed2dab8d104384ec936d209b436f6ab85` | [Typed products through sixteen factors](028-sc22.md) | 14 runs, checks passed |
 | SC23 | `7c656468ee477833dc2736ffef7c03b0d8d8aec8` | [Combine typed products, delivery and worker limits](029-sc23.md) | 2 runs, checks passed |
 | SC24 | `c6e20dd155924d455ae80b20ee1221c6c84981ed` | [Check automatic product selection on held-out inputs](030-sc24.md) | 4 runs, checks passed |
+| SC25 | `5aa72dca147172510951ae6a2cea5d362d8ac9ac` | [Interactive driver, boundary checks and payload estimates](031-sc25.md) | Checks passed |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The final [audit script](audit.py) checks the published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.
