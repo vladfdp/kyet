@@ -124,3 +124,7 @@ Balanced multiplication beat iterative multiplication twice in 29 of 30 comparis
 ## 2026-12-26 · SC23
 
 Of 288 noncontrol requests, 285 beat the ordinary schedule in both orders. The two repeat losses were single-worker scalar hinted extension cubics, one per delivery format. The two-worker compact version changed direction. [Evidence and alternatives](029-sc23.md).
+
+## 2026-12-26 · SC24
+
+The new policy beat the previous schedule on all 72 eligible stage IDs in both orders. Median per-case ratios for prepared proofs were 2.315× and 2.186×. Keep the unhinted, prepared and hinted branches on the measured platform. [Evidence and alternatives](030-sc24.md).

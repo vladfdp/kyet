@@ -22,7 +22,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC21 | Packed selector openings by subset weights | Storage | Products | [Measured](027-sc21.md) |
 | SC22 | High-degree typed monomials | Storage | Benchmarks | [Measured](028-sc22.md) |
 | SC23 | Worker, product, preparation and delivery combinations | Coordinator | Benchmarks | [Measured](029-sc23.md) |
-| SC24 | Held-out selection and regressions | Coordinator | Peers | Pending |
+| SC24 | Held-out selection and regressions | Coordinator | Peers | [Measured](030-sc24.md) |
 | SC25 | Interactive adapter and generated checks | Products | Storage | In development |
 | SC26 | Selector block reductions and early rounds with small support | Products | Benchmarks | In development |
 | SC27 | Threaded typed product messages and fold cutoffs | Storage | Benchmarks | In development |
