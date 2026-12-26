@@ -35,7 +35,7 @@ mod selector;
 mod stream;
 mod verifier;
 
-pub use batch::{Batch, CombinedBatch};
+pub use batch::{Batch, CombinedBatch, ProductBatch, ProductProver};
 pub use claim::{EvaluationClaim, initial_claim};
 pub use compressed::CompressedRound;
 pub use direct::Direct;

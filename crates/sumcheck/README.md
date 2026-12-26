@@ -103,3 +103,9 @@ The first message supports `Binary64` and `Quadratic128` factors in every arrang
 If a circuit uses up to eight Boolean columns only through their sum, `SelectorGroup::new` produces the exact multilinear sum and stores each row in one byte. For example, prove `(S₀ + … + S₇) W Q` by passing `Table::Bit(group.sum())` to the three-input product prover. Linearity holds at every extension-field challenge. Only apply this transformation when the circuit identity holds off the cube as well as on it. Keep the original verifier and input order.
 
 After binding, use `group.openings(&point, SelectorWeights::Split)` to recover each original selector opening. Append the two remaining product openings. The verifier still checks its original ten inputs using independently obtained or authenticated evaluations. The grouped prover does data-dependent lookups and provides no hiding.
+
+### Direct product batches
+
+When each selected gate multiplies two input gates and all tables are Binary64, including unused columns, use `let products = batch.combine_products(&weights)?;`. The statements, timing of verifier randomness and independent opening requirements are the same as for `Batch::combine`. Repeated inputs, squares, duplicate claims, disjoint pairs and arbitrary sharing are allowed. The prover uses `products.prover(&tables)?`. The verifier derives the same weighted statement independently and uses `products.statement().verifier()?` followed by `products.statement().check(&terminal, &openings)?`. Other gate shapes or input fields can use the general batch API.
+
+This path scans the two input columns of each product directly. It shares folds by input ID, but reads shared columns again for each product. The required per-round coefficient scratch is constant. The weighted statement, input tables, folded tables, ordered product list and verifier state remain live separately.

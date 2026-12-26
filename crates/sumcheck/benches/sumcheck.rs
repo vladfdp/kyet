@@ -413,10 +413,13 @@ fn benchmarks(c: &mut Criterion) {
     if matches!(mode.as_str(), "packed" | "delay2" | "delay4" | "stream") {
         return;
     }
-    if matches!(mode.as_str(), "reference" | "batch" | "factored_batch") {
+    if matches!(
+        mode.as_str(),
+        "reference" | "batch" | "factored_batch" | "dots"
+    ) {
         batch::benchmarks(c);
     }
-    if matches!(mode.as_str(), "batch" | "factored_batch") {
+    if matches!(mode.as_str(), "batch" | "factored_batch" | "dots") {
         return;
     }
     #[cfg(feature = "parallel")]

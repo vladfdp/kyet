@@ -18,6 +18,7 @@ enum Mode {
     Serial,
     Weighted,
     Factored,
+    Dots,
 }
 
 struct Fixture {
@@ -110,6 +111,28 @@ impl Fixture {
                         .unwrap();
                 }
             }
+            Mode::Dots => {
+                let fixed = Batch::new(&self.graph, n, claims).unwrap();
+                let products = fixed.combine_products(black_box(&self.weights)).unwrap();
+                let statement = products.statement();
+                let mut p = products.prover(columns).unwrap();
+                let mut v = statement.verifier().unwrap();
+                for (round, &r) in self.point.iter().enumerate() {
+                    let g = p.round_polynomial().unwrap();
+                    observe(0, round, &g);
+                    v.receive_round(g).unwrap();
+                    let challenge = black_box(r);
+                    v.bind(challenge).unwrap();
+                    p.bind(challenge).unwrap();
+                }
+                let actual = black_box(p.finish().unwrap());
+                if CHECK {
+                    assert_eq!(actual, self.openings);
+                }
+                statement
+                    .check(&v.finish().unwrap(), black_box(&self.openings))
+                    .unwrap();
+            }
             Mode::Weighted | Mode::Factored => {
                 let fixed = Batch::new(&self.graph, n, claims).unwrap();
                 let weights = black_box(&self.weights);
@@ -135,7 +158,7 @@ impl Fixture {
                 *c += self.weights[i] * value;
             }
         });
-        for mode in [Mode::Weighted, Mode::Factored] {
+        for mode in [Mode::Weighted, Mode::Factored, Mode::Dots] {
             self.run::<true>(mode, columns, claims, |_, round, g| {
                 assert_eq!(
                     *g,
@@ -155,6 +178,7 @@ pub fn benchmarks(c: &mut Criterion) {
         "reference" => Mode::Serial,
         "batch" => Mode::Weighted,
         "factored_batch" => Mode::Factored,
+        "dots" => Mode::Dots,
         other => panic!("unsupported batch benchmark mode {other}"),
     };
     for (name, shared) in [("batch_shared", true), ("batch_disjoint", false)] {

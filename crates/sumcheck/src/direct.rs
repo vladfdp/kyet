@@ -178,7 +178,7 @@ fn scan<const W: usize, X: Field, L: Field, R: Field, D: Dot<L, R>>(
 }
 
 // Each output coefficient is a sum of products in its root operand fields.
-trait Dot<L, R> {
+pub(crate) trait Dot<L, R> {
     const EMPTY: Self;
     fn add<const W: usize>(&mut self, a: [L; W], b: [R; W]);
     fn finish(self) -> Q;

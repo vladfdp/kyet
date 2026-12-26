@@ -1,6 +1,9 @@
 //! Random linear combinations of fixed claims on a common Boolean cube.
 
+#[path = "dots.rs"]
+mod dots;
 use alloc::vec::Vec;
+pub use dots::{ProductBatch, ProductProver};
 use kyet_field::{Field, Quadratic128 as Q};
 
 use crate::{

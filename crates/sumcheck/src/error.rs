@@ -5,9 +5,9 @@ use core::fmt;
 pub enum Error {
     /// Wrong number of tables, evaluation values, batch claims or weights.
     InputCount,
-    /// An input ID lies outside the declared range.
+    /// An input ID lies outside the declared range or has an unsupported field.
     InvalidInput,
-    /// A gate refers forward or the output gate does not exist.
+    /// A gate refers forward or a requested output is missing or incompatible.
     InvalidGate,
     /// A dimension or circuit exceeds the supported resource bounds.
     ResourceLimit,
@@ -36,8 +36,8 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::InputCount => "wrong number of inputs",
-            Self::InvalidInput => "invalid input ID",
-            Self::InvalidGate => "invalid gate reference",
+            Self::InvalidInput => "invalid input ID or field",
+            Self::InvalidGate => "invalid gate reference or unsupported output",
             Self::ResourceLimit => "resource limit exceeded",
             Self::Dimension => "table dimension mismatch",
             Self::PendingRound => "message already pending",

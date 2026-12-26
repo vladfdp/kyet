@@ -288,3 +288,7 @@ Select `KYET_SUMCHECK=sweep` or `sweep_rev` with `^sumcheck/search/[^/]+/mask[0-
 ### Folding a sum of selectors
 
 Filter `^sumcheck/selectors/total/(8|12|16|18)$` for the original ten-column fixture. Use `reference`, `default` and `prepared` for controls. All grouped modes include packing, construction of the three-factor circuit, one-pass statement creation, running the original verifier and recovery of all ten input values. Mode `sel` uses the ordinary three-input prover and split weights. Modes `sel_scalar`, `sel_split` and `sel_simd` use scalar, deferred and paired direct kernels with split weights. Modes `sel_dense` and `sel_stream` change the terminal weights with deferred products. Mode `sel_compact` adds compressed delivery to `sel_split`. The independent ten-column openings are ready before timing in every case.
+
+### Direct product batches
+
+In the `batch_shared` and `batch_disjoint` groups, `KYET_SUMCHECK=dots` uses direct sums of products and the same weighted statement as `batch`. Both timing stages include compiling the paired indices and weights, constructing the weighted circuit, all prover and verifier steps and terminal checks. `total` includes the same four initial scans as the other batch modes. `supplied` starts with all four sums. Compare against `reference` for four separate proofs and against `batch` and `factored_batch` for the general and common-factor reductions.
