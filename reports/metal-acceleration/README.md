@@ -48,3 +48,4 @@ The [raw run directory](runs/) contains the original and retest samples, device 
 | d57a3b4 | [018 · Confirmation and message reductions](018-confirmation.md) | 103 confirmation cases, 12 message cases, two seeds across tuning and confirmation |
 | 74bcc6d → d57a3b4 | [019 · Dense schedule and recycling](019-evaluation-fix.md) | 12 matched pairs, 22.20% lower end-to-end time, 24.35% lower resident time |
 | 2de7f42 | [020 · Interleaved and sustained calls](020-sustained.md) | 84 blocks and six sustained runs, with four-worker CPU comparison |
+| bb37ec5 | [021 · Sharing packed weights](021-row-sharing.md) | 11 treatments × 22 balanced orders, 3,630 measurements. Retain the two-lane default. |

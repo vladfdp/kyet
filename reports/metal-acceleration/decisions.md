@@ -47,3 +47,7 @@
 - For at least 2 MiB of native packed bits choose two lanes per row. For fixed scans of degree 128 at 2¹⁸ or more elements use four outputs and eight columns. [Confirmation](018-confirmation.md) includes losses and two previously untested conversion shapes. Keep public indexing separate. Leave grouped reductions experimental since CPU won every eight-group comparison.
 - A cooperating lock did not prevent unrelated benchmarks from starting. Keep the affected data, repeat contaminated processes and veto new attempts on external activity alone. Evaluate the schedule with the identical Criterion target and under rotated, interleaved calls. Device intervals fell in the latter. Recycling accounts for a separate reduction outside the command interval.
 - The [sustained runs](020-sustained.md) on 2de7f42 failed to confirm a reliable tenfold gain. Keep the faster panel and four-worker baselines. Test sharing weights across more packed rows with balanced treatment orders.
+
+## 2026-12-26 · Keep packed weight sharing experimental
+
+The [22-process comparison](021-row-sharing.md) tests three new parity layouts and two lane-pair layouts against the previous algorithms. Variant 10 beat the two-lane default in only 13/22 processes and the parity control in 11/22. Variants 11 and 12 lost all direct comparisons. Retain the default. Test the cost of copying the same table repeatedly and compare one wait with four when all points are known.

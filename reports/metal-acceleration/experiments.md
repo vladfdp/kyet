@@ -467,3 +467,7 @@ The [MT18 ledger](runs/tune-compare.tsv) enumerates each measured variant, size,
 | MT21 sustained Boolean | 2de7f42 | 12 | Reference | Audit | MT19 | [Measured](runs/steady-summary.tsv) |
 
 [018](018-confirmation.md) links all eight confirmation processes, six message processes, their earlier runs and replacements. [019](019-evaluation-fix.md) records the three Criterion campaigns and one rejected pair. [020](020-sustained.md) covers six processes each for the two controlled drivers. The per-case ledgers above give the shapes, variants, controls and sizes. The [audit](study/audit.py) checks the selected samples against their manifests and confirms process ratios.
+
+## MT22 · Packed weight reuse
+
+At bb37ec5, Products implemented parity variants 8–10, Lead implemented two-lane panels 11–12, Reference prepared the balanced driver and Audit supplied independent device tests. Cross-review covered indexing, active lanes, pool lifetimes, scratch counts and timing boundaries. Requires MT17–MT21. All 11 treatments measured across 22 processes. [Cases and counts](runs/blocked-summary.tsv) · [Ratios](runs/blocked-compare.tsv) · [Attempts](runs/m1-blocked.json) · [Decision and reproduction](021-row-sharing.md).

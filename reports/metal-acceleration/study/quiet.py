@@ -35,6 +35,9 @@ def run(root, mode, slots):
                     else:
                         raise SystemExit("No quiet slot")
                     args = [executable, "--"+mode]
+                    if mode == "blocked":
+                        assert 1 <= slot <= 22
+                        args.append(f"--rotation={(slot-1)//2}")
                     if slot % 2 == 0:
                         args.append("--reverse")
                     prefix = f"{mode}-{slot}-{attempt}"
