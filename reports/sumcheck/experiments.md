@@ -436,3 +436,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC33.11 | scale_masks4_threads8 | Storage + Benchmarks | SC10B | Products + Coordinator | verified | 8b4bbc7 | [checks and sc33-scale_masks4_threads8](039-sc33.md) |
 | SC34.01 | worker_grid | Storage + Benchmarks | SC10B | Products + Coordinator | verified | e6b3978 | [checks and sc34-forward](040-sc34.md) |
 | SC34.02 | worker_grid_rev | Storage + Benchmarks | SC10B | Products + Coordinator | verified | e6b3978 | [checks and sc34-reverse](040-sc34.md) |
+| SC35.01 | confirm_grid | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-forward](041-sc35.md) |
+| SC35.02 | confirm_grid_rev | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-reverse](041-sc35.md) |
+| SC35.03 | confirm_grid | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-full-forward](041-sc35.md) |
+| SC35.04 | confirm_grid_rev | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-full-reverse](041-sc35.md) |

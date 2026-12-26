@@ -4,7 +4,7 @@
 Use Python 3.10+ and Git in a checkout with the measured implementation history.
 By default only committed data are read. No build, timing or network is needed.
 Run alongside audit.py for the Criterion TSV rows, observation tables and hashes.
-Use --rev SHA to pin history and --complete to require every group through SC34.
+Use --rev SHA to pin history and --complete to require every group through SC35.
 On the original measuring host --raw also compares the ignored run snapshots.
 Source checks flag changes to reviewed code. They do not execute the Rust tests.
 """
@@ -20,6 +20,7 @@ import re
 import shlex
 import subprocess
 from collections import Counter, defaultdict
+from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
 from statistics import median, quantiles
@@ -55,8 +56,9 @@ TRIALS = {
     "SC33": ("reference prepared scale_simd scale_threads4 scale_threads8 scale_masks3 scale_masks4 "
              "scale_masks3_threads4 scale_masks3_threads8 scale_masks4_threads4 scale_masks4_threads8"),
     "SC34": "worker_grid worker_grid_rev",
+    "SC35": "confirm_grid confirm_grid_rev confirm_grid confirm_grid_rev",
 }
-STEPS = {"SC10D", *(f"SC{i}" for i in range(11, 35)), "SC18B", "SC18C"}
+STEPS = {"SC10D", *(f"SC{i}" for i in range(11, 36)), "SC18B", "SC18C"}
 
 
 def check(condition, *details):
@@ -84,7 +86,7 @@ def tsv(data):
 def rows(text):
     """Parse Markdown index and tracker table rows with SC identifiers."""
     return [[x.strip() for x in line.strip("|").split("|")] for line in text.splitlines()
-            if re.match(r"^\| SC(?:10D|1[1-9]|2[0-9]|3[0-4])", line)]
+            if re.match(r"^\| SC(?:10D|1[1-9]|2[0-9]|3[0-5])", line)]
 
 
 def links(rev, paths, name):
@@ -512,6 +514,63 @@ def recording(rev, name, impl, raw):
     return run
 
 
+def confirmation_source(impl):
+    """Check that the measured binary registers the new seed, dimension and opposite orders."""
+    def source(name):
+        """Read the measured source with line comments and formatting removed."""
+        text = git("show", impl + ":crates/sumcheck/benches/" + name).decode()
+        code = re.sub(r"//[^\n]*", "", text)
+        return re.sub(r",(?=[}\])])", "", re.sub(r"\s+", "", code))
+
+    harness = source("sumcheck.rs")
+    scale = source("support/scale.rs")
+    check('scale::confirm_grid(c,mode=="confirm_grid_rev")' in harness and '"confirm_grid"' in harness,
+          "SC35 benchmark registration")
+    check("constCONFIRM_SEED:u64=0x4a98_213d_feb5_0ca7;" in scale and
+          'pubfnconfirm_grid(c:&mutCriterion,reverse:bool){grid(c,reverse,"confirm_grid",20,CONFIRM_SEED);}' in scale,
+          "SC35 confirmation seed or dimension")
+    for token in ('grid(c,reverse,"worker_grid",18,GRID_SEED);',
+                  'ifreverse{shapes.reverse();cases.reverse();}',
+                  'format!("sumcheck/{suite}/{shape}")', 'Fixture::seeded(shape,n,seed)',
+                  'Sample::reference(f)', 'sample.proof(method,|i,g|assert_eq!(g,&trace[i]))'):
+        check(token in scale, "SC35 grid or preflight changed", token)
+
+
+@lru_cache(maxsize=1)
+def confirmation_ids(rev):
+    """Reconstruct the shortlist from the SC34 timings before examining SC35 samples."""
+    full = new_catalog("SC34", "worker_grid")
+    orders = [json.loads(blob(rev, "runs/sc34-" + direction + ".json"))["samples"]
+              for direction in ("forward", "reverse")]
+    check(all(samples.keys() == full for samples in orders), "SC35 needs both complete SC34 grids")
+    # Match the exported four-decimal nanoseconds. Ranking on rounded ratios can break ties.
+    times = {key: tuple(f"{median_ns(order[key]):.4f}" for order in orders) for key in full}
+    seen, groups, universe = set(), defaultdict(list), set()
+    for row in tsv(blob(rev, "workers.tsv")):
+        key = row["benchmark"]
+        check(key in full and key not in seen, "SC35 unexpected or duplicate SC34 row", key)
+        seen.add(key)
+        _, _, shape, request, _ = key.split("/")
+        method, limit = request.split("_", 1)
+        baseline = f"sumcheck/worker_grid/{shape}/simd_w01_m2048/18"
+        check(times[key] == (row["forward_ns"], row["reverse_ns"]) and
+              times[baseline] == (row["serial_simd_forward_ns"], row["serial_simd_reverse_ns"]),
+              "SC35 SC34 ranking inputs differ", key)
+        universe.add(f"sumcheck/confirm_grid/{shape}/{request}/20")
+        if limit != "w01_m2048":
+            score = min(Fraction(x) / Fraction(y) for x, y in zip(times[baseline], times[key]))
+            groups[shape, method].append((-score, request))
+    check(seen == full and len(groups) == 9, "SC35 SC34 grid incomplete")
+    selected = set()
+    for (shape, method), requests in groups.items():
+        check(len(requests) == 105, "SC35 family size", shape, method)
+        names = {name for _, name in sorted(requests)[:3]}
+        names.update((method + "_w01_m2048", method + "_w04_m2048"))
+        selected.update(f"sumcheck/confirm_grid/{shape}/{name}/20" for name in names)
+    check(36 <= len(selected) <= 45 and selected <= universe, "SC35 deduplicated shortlist")
+    return selected, universe
+
+
 def criterion(rev, group, impl, text, tracker, raw):
     """Require exact permitted cases per run and reversed order across comparable arms."""
     names = list(dict.fromkeys(re.findall(r"\]\(runs/([^/)]+)\.json\)", text)))
@@ -530,6 +589,14 @@ def criterion(rev, group, impl, text, tracker, raw):
     if group == "SC34":
         check(names == ["sc34-forward", "sc34-reverse"], group, "recording names", names)
         check([row[1] for row in tracker] == TRIALS[group].split(), group, "worker grid tracker")
+    if group == "SC35":
+        check(names == ["sc35-forward", "sc35-reverse", "sc35-full-forward", "sc35-full-reverse"],
+              group, "recording names", names)
+        check([row[1] for row in tracker] == TRIALS[group].split(), group, "confirmation tracker")
+        for name, row in zip(names, tracker):
+            check(name in row[-1], group, "wrong tracker recording", name, row[-1])
+        confirmation_source(impl)
+        shortlist, universe = confirmation_ids(rev)
     grid, confirmation = {}, {}
     by_mode = defaultdict(Counter)
     for name in names:
@@ -547,6 +614,13 @@ def criterion(rev, group, impl, text, tracker, raw):
             check(mode == ("worker_grid" if name == "sc34-forward" else "worker_grid_rev"),
                   name, "wrong grid direction", mode)
             check(common["Cargo features"] == ["kyet-sumcheck/parallel"], name, "worker grid features")
+        if group == "SC35":
+            check(mode == ("confirm_grid_rev" if name.endswith("-reverse") else "confirm_grid"),
+                  name, "wrong confirmation direction", mode)
+            check(common["Cargo features"] == ["kyet-sumcheck/parallel"], name, "confirmation features")
+            check(common["measurement options"] == {
+                "measurement-time": 0.06, "warm-up-time": 0.02, "sample-size": 10, "nresamples": 1000,
+            }, name, "confirmation sampling settings")
         check(name in commands, name, "missing reproduction command")
         args = commands[name]
         enabled = args[args.index("--features")+1].split(",") if "--features" in args else []
@@ -556,7 +630,16 @@ def criterion(rev, group, impl, text, tracker, raw):
         for option, value in common["measurement options"].items():
             if value is not None:
                 check(float(args[args.index("--"+option)+1]) == value, name, option)
-        expected = expected_ids(group, mode, run["filter"])
+        if group == "SC35":
+            matches = re.compile(run["filter"]).search
+            if name.startswith("sc35-full-"):
+                check(run["filter"] == "^sumcheck/confirm_grid/", name, "SC35 full grid filter")
+                expected = universe
+            else:
+                expected = shortlist
+            check({key for key in universe if matches(key)} == expected, name, "SC35 filtered case set")
+        else:
+            expected = expected_ids(group, mode, run["filter"])
         actual = set(run["samples"])
         check(actual and expected == actual, name, "wrong case IDs", sorted(actual ^ expected)[:5])
         keys[name] = actual
@@ -572,7 +655,7 @@ def criterion(rev, group, impl, text, tracker, raw):
         series.append((mode.removesuffix("_rev"), run["filter"]))
     check(set(TRIALS.get(group,"").split()) <= modes, group, "missing methods",
           set(TRIALS.get(group,"").split()) - modes)
-    if group in TRIALS and group not in ("SC17","SC23","SC34"):
+    if group in TRIALS and group not in ("SC17","SC23","SC34","SC35"):
         check(modes == {row[1] for row in tracker} == set(TRIALS[group].split())
               and len(modes) == len(tracker), group, "unexpected or untracked variants")
         first = {"SC24":"previous","SC27":"partscan1"}.get(group,"reference")
@@ -600,8 +683,8 @@ def criterion(rev, group, impl, text, tracker, raw):
     if raw:
         stamps = [(RAW / n / "run.json").stat().st_mtime_ns for n in names]
         check(stamps == sorted(stamps), group, "run order differs from metadata")
-    # SC17's screen and confirmation use separate filters and sampling settings.
-    cohorts = (series[:2], series[2:]) if group == "SC17" else (series,)
+    # SC17 and SC35 use separate filters for each pair. Only SC17 changes sampling settings.
+    cohorts = (series[:2], series[2:]) if group in ("SC17", "SC35") else (series,)
     for items in cohorts:
         half = len(items)//2
         check(items == items[::-1] and len(items) == 2*half and len(set(items[:half])) == half,
@@ -910,7 +993,7 @@ def main():
     """Cross-check the report index, tracker, decisions and complete stage coverage."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rev", default="HEAD", help="commit or local ref to examine")
-    parser.add_argument("--complete", action="store_true", help="require SC10D through SC34")
+    parser.add_argument("--complete", action="store_true", help="require SC10D through SC35")
     parser.add_argument("--raw", action="store_true", help="also check target/bench-runs on the original host")
     args = parser.parse_args()
     if args.raw:
@@ -979,7 +1062,7 @@ def main():
             device(rev, impl, args.raw)
         if group == "SC19":
             interleaved(rev, paths, impl, args.raw, report)
-    indexed = {Path(p).stem for p in paths if re.match(ROOT + r"/runs/sc(10d|1[1-9]|2[0-9]|3[0-4]).*\.json$",p)}
+    indexed = {Path(p).stem for p in paths if re.match(ROOT + r"/runs/sc(10d|1[1-9]|2[0-9]|3[0-5]).*\.json$",p)}
     check(indexed == recordings, "orphan or missing recordings", indexed ^ recordings)
     print("PASS", rev, len(groups), "indexed reports,", len(ids), "experiment rows,",
           len(recordings), "Criterion runs")

@@ -168,3 +168,7 @@ Both serial delays beat immediate paired SIMD by over 5% twice on all eight case
 ## 2026-12-26 · SC34
 
 Across 945 worker requests, 865 beat serial SIMD twice. Only the mixed10 leader beat four SIMD workers twice. Retain the explicit worker controls and confirm the shortlist on fresh inputs. [Evidence and alternatives](040-sc34.md).
+
+## 2026-12-26 · SC35
+
+The frozen shortlist missed seven of nine family winners on the full 20-variable grid. Of 940 alternatives to four-worker SIMD, eight reached 1.05× twice at this size. None reached it in both orders at both sizes. Keep worker counts and cutoffs opt-in. [Evidence and alternatives](041-sc35.md).
