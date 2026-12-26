@@ -140,3 +140,7 @@ Delaying the parity column for three challenges beat SIMD with split weights in 
 ## 2026-12-26 · SC27
 
 Four workers at 2,048 pairs per worker beat serial in both orders for all eight 18-variable cases. Median ratios were 1.67× and 1.70×. The prepared base cubic fell from 3.13–3.45 ms to 1.52–1.79 ms. At 16 variables six of eight cases won twice. Both two-factor cases lost twice. Keep typed scan parallelism opt-in. [Evidence and alternatives](033-sc27.md).
+
+## 2026-12-26 · SC28
+
+At 18 variables a separate Binary64 product sum fell from 2.13–2.14 ms to about 79 µs. With the same claim-aware prover on both sides, the proof including that sum fell from 3.46–3.47 ms to 1.40 ms. All 24 specialized totals improved twice. The four constant-offset controls split by order. Use the typed scan when a statement must be fixed separately. [Evidence and alternatives](034-sc28.md).

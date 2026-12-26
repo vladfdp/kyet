@@ -26,7 +26,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC25 | Interactive adapter and generated checks | Products | Storage | [Checked](031-sc25.md) |
 | SC26 | Selector block reductions and early rounds with small support | Products | Benchmarks | [Measured](032-sc26.md) |
 | SC27 | Threaded typed product messages and fold cutoffs | Storage | Benchmarks | [Measured](033-sc27.md) |
-| SC28 | Direct claim scans and batch retests after kernel selection | Coordinator | Benchmarks | In development |
+| SC28 | Direct claim scans and batch retests after kernel selection | Coordinator | Benchmarks | [Measured](034-sc28.md) |
 | SC29 | Full proof scale and fresh workloads through 20 variables | Storage | Benchmarks | In development |
 | SC30 | Heap high-water marks and allocation counts during whole proofs | Storage | Peers | In development |
 | SC31 | Complete hybrid proofs with a Metal first fold and two CPU controls | Storage | Peers | In development |

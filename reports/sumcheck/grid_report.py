@@ -211,8 +211,7 @@ def main():
     tsv, md = render(*pair)
     if args.audit:
         check(GRID.read_text() == tsv, "published grid differs")
-        if SUMMARY.exists():
-            check(SUMMARY.read_text() == md, "grid summary differs")
+        check(md.strip() in (ROOT / "029-sc23.md").read_text(), "grid summary differs")
         print("PASS SC23", len(CASES), "paired cases")
     else:
         for path,data in ((GRID,tsv),(SUMMARY,md)):

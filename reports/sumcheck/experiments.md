@@ -304,3 +304,13 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC27.04 | partscan8 | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan8](033-sc27.md) |
 | SC27.05 | partscan4_fine | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan4_fine](033-sc27.md) |
 | SC27.06 | partscan4_coarse | Storage | SC10B | Benchmarks + Coordinator | verified | 2d7a89e | [checks and sc27-partscan4_coarse](033-sc27.md) |
+| SC28.01 | reference | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-ref](034-sc28.md) |
+| SC28.02 | direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-direct_sum](034-sc28.md) |
+| SC28.03 | serial | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-serial](034-sc28.md) |
+| SC28.04 | serial_direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-serial_direct_sum](034-sc28.md) |
+| SC28.05 | batch | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-batch](034-sc28.md) |
+| SC28.06 | batch_direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-batch_direct_sum](034-sc28.md) |
+| SC28.07 | factored_batch | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-factored_batch](034-sc28.md) |
+| SC28.08 | factored_batch_direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-factored_batch_direct_sum](034-sc28.md) |
+| SC28.09 | dots | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-dots](034-sc28.md) |
+| SC28.10 | dots_direct_sum | Coordinator | SC10B | Storage + Benchmarks | verified | c04d605 | [checks and sc28-dots_direct_sum](034-sc28.md) |

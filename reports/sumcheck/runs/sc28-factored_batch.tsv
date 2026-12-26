@@ -1,0 +1,9 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/claimbatch_disjoint/total/12	860669.2500	860807.3125	8	10	210.1580	elements
+sumcheck/claimbatch_disjoint/total/16	13668124.5000	13668124.5000	10	10	208.5590	elements
+sumcheck/claimbatch_disjoint/total/18	55009937.5000	54967042.0000	9	10	209.6826	elements
+sumcheck/claimbatch_disjoint/total/8	55421.4450	55421.4450	10	10	216.4900	elements
+sumcheck/claimbatch_shared/total/12	569520.8182	569500.0000	9	10	139.0381	elements
+sumcheck/claimbatch_shared/total/16	9057812.5000	9057812.5000	10	10	138.2113	elements
+sumcheck/claimbatch_shared/total/18	36300104.5000	36300104.5000	10	10	138.4739	elements
+sumcheck/claimbatch_shared/total/8	37915.7484	37913.1289	8	10	148.0982	elements

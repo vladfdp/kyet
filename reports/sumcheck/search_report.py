@@ -125,7 +125,7 @@ def render(a, b):
     breakdown = ", ".join(f"`{label}` {number}" for label, number in best_family.most_common())
     summary = [
         "## Screening results at eight variables",
-        f"Each order measured {len(CASES):,} complete proofs by workload and option ID "
+        f"Each order measured {len(CASES):,} complete-proof cases by workload and option ID "
         f"({len(SHAPES)} shapes × {len(MASKS)} masks). The two recordings contain {total:,} sample "
         f"batches, with {a[3] + b[3]:,} retained after filtering each case separately. "
         "The [full matrix](matrix.tsv) gives both filtered medians and ratios for every request. "
@@ -161,8 +161,7 @@ def main():
     tsv, md = render(*pair)
     if args.audit:
         check(MATRIX.read_text() == tsv, "published matrix differs")
-        if SUMMARY.exists():
-            check(SUMMARY.read_text() == md, "top-three companion differs")
+        check(md.strip() in (ROOT / "021-sc17.md").read_text(), "top-three companion differs")
         print("PASS SC17", len(CASES), "paired cases")
     else:
         for path, data in ((MATRIX, tsv), (SUMMARY, md)):
