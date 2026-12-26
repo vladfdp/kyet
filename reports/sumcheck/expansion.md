@@ -18,7 +18,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC18B | Direct weighted products on shared and disjoint inputs | Storage | Products | [Measured](023-sc18b.md) |
 | SC18C | Checked materialization and recomputation of linear forms | Products | Storage | [Measured](024-sc18c.md) |
 | SC19 | Interleaved orders, same-engine controls, all dense and streaming cases | Storage | Benchmarks | [Measured](025-sc19.md) |
-| SC20 | Prepared equality and form totals | Products | Benchmarks | In development |
+| SC20 | Prepared equality and form totals | Products | Benchmarks | [Measured](026-sc20.md) |
 | SC21 | Packed selector openings by subset weights | Storage | Products | In development |
 | SC22 | High-degree typed monomials | Storage | Benchmarks | In development |
 | SC23 | Worker, product, preparation and delivery combinations | Coordinator | Benchmarks | In development |

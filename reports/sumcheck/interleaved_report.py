@@ -249,8 +249,8 @@ def grouped_summary(groups, band):
     for key, rows_for_case in groups.items():
         ratios = [r["paired_speedup"] for r in rows_for_case]
         disagree = sum((r["abba_speedup"] - 1) * (r["baab_speedup"] - 1) < 0 for r in rows_for_case)
-        high = sum(x > 1 + band for x in ratios) if band is not None else "—"
-        low = sum(x < 1 / (1 + band) for x in ratios) if band is not None else "—"
+        high = sum(x - 1 > band for x in ratios) if band is not None else "—"
+        low = sum(1 / x - 1 > band for x in ratios) if band is not None else "—"
         lines.append(f"| {key.replace('/', ' → ')} | {len(ratios)} | {sum(x>1 for x in ratios)} | "
                      f"{sum(x<1 for x in ratios)} | {disagree} | {high} | {low} |")
     return "\n".join(lines)

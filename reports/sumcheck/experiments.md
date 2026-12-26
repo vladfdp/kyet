@@ -252,3 +252,14 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC19.15 | delay 4 | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
 | SC19.16 | streaming | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
 | SC19.17 | raw duration and iteration audit | Storage | SC18 | Benchmarks + Coordinator | verified | 69d5b50 | [checks and trials](025-sc19.md) |
+| SC20.01 | reference | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-ref](026-sc20.md) |
+| SC20.02 | default | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-default](026-sc20.md) |
+| SC20.03 | prepared | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-prepared](026-sc20.md) |
+| SC20.04 | eq_split | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_split](026-sc20.md) |
+| SC20.05 | eq_stream | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_stream](026-sc20.md) |
+| SC20.06 | forms_materialize | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_materialize](026-sc20.md) |
+| SC20.07 | forms_recompute | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_recompute](026-sc20.md) |
+| SC20.08 | eq_split_prepare | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_split_prepare](026-sc20.md) |
+| SC20.09 | eq_stream_prepare | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-eq_stream_prepare](026-sc20.md) |
+| SC20.10 | forms_materialize_prepare | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_materialize_prepare](026-sc20.md) |
+| SC20.11 | forms_recompute_prepare | Products | SC10B | Benchmarks + Coordinator | verified | 72024db | [checks and sc20-forms_recompute_prepare](026-sc20.md) |

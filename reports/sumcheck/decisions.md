@@ -108,3 +108,7 @@ Both structured schedules beat default at every size and stage in both orders. M
 ## 2026-12-26 · SC19
 
 Interleave both orders and use identical-engine controls to assess timing sensitivity. One-pass preparation won all 55 default comparisons. All 21 paired typed SIMD cases won. Grouping selectors at 18 variables gave a 7.70× paired estimate. Streaming made the memory tradeoff explicit at 0.47× the reference throughput there. [Evidence and alternatives](025-sc19.md).
+
+## 2026-12-26 · SC20
+
+All 32 comparisons to their respective two-pass schedules improved in both orders. All 32 also beat ordinary dense one-pass preparation twice. [Evidence and alternatives](026-sc20.md).
