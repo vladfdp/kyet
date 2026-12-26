@@ -436,3 +436,15 @@ The planning IDs above use o for outputs per thread, equivalent to p in the meas
 ## MT14 · Regression follow-up
 
 The lead and independent auditor verified the settings, sample sets, pool capacities and summaries. The [paired ledger](runs/paired.tsv) records all 108 comparisons across the 12 full and 12 filtered pairs. The [cost ledger](runs/cost.tsv) records all 128 process and treatment combinations. Both campaigns compare f388ba0 and 74bcc6d. The latter uses the identical [diagnostic at 2fd1dd6](../../crates/metal/examples/evaluation_cost.rs). [Findings and controls](014-regression.md).
+
+## Follow-up workload coverage
+
+[All individual cases, controls, ratios and peak bytes](runs/alt-compare.tsv) · [Raw protocol](015-alternatives.md#reproduction). The lead integrated and timed these cases at 2fb101b. Each measured result passed its CPU check.
+
+| Group | Cases | Owner | Review | Requires | Status | Record |
+| --- | ---: | --- | --- | --- | --- | --- |
+| MT15 dense | 60 | Reference and audit | Products | MT06, MT14 | measured | [015](015-alternatives.md) |
+| MT15 maps | 16 | Products | Lead | MT13 | measured | [015](015-alternatives.md) |
+| MT16 product messages | 8 | Products | Lead | MT03, MT05 | measured | [016](016-consumers.md) |
+| MT16 additive FFT | 12 | Audit | Products | MT03 | measured | [016](016-consumers.md) |
+| MT17 Boolean layouts | 37 | Reference | Products | MT15 | measured | [016](016-consumers.md) |

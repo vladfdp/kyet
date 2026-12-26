@@ -33,3 +33,12 @@ At [74bcc6d](https://github.com/vladfdp/kyet/commit/74bcc6d6f396883e19d48f67dc25
 | [Final synthesis](final.md) | Recommendations, regressions, gaps, audit and merge boundary |
 
 The [raw run directory](runs/) contains the original and retest samples, device logs, manifests and aggregate TSVs. [Initial timing protocol](004-measurements.md) · [Retest protocol](013-retest.md)
+
+## Expanded investigation
+
+| Implementation | Study | Findings |
+| --- | --- | --- |
+| 2fd1dd6 | [014 · Regression, order and recycling](014-regression.md) | 24 pairs plus eight instrumented pairs |
+| 2a7ea5a | [015 · Dense factorization, tiles and fixed scans](015-alternatives.md) | Single GPU dispatch and CPU finish, matched split CPU |
+| 470115f | [016 · Product round and additive evaluation](016-consumers.md) | First sumcheck message and additive FFT |
+| 2fb101b | [016 · Packed Boolean and bit-sliced MLEs](016-consumers.md#phase-4--packed-and-bit-sliced-boolean-mles) | [133 comparisons](runs/alt-compare.tsv) in four timing orders |

@@ -30,3 +30,9 @@
 - Preserve the original Criterion case IDs and call lifetimes. Test order with twelve pairs per cohort and use processes as independent units for descriptive comparison. Retain the unpaired pilot outside estimates. See [014](014-regression.md).
 - Keep typed packing and the completion check. The +22.10% change did not recur as a typical effect. Releasing the packed batch gave repeatable gains on both builds, at a cost of one additional cached input. Consuming it also avoided churn. Keep the drop path as a control.
 - Set a separate goal of 10× over the matched PMULL CPU. A 20.8 µs budget is smaller than the fastest single-pair synchronous call measured here. Investigate one-dispatch algorithms, bulk execution and alternative native inputs. Keep each workload and CPU comparison distinct.
+
+## 2026-12-26 · Expanded scope and representation choices
+
+- The new request extends the original phase boundary. Test concrete sumcheck, additive transform and bit-sliced workloads independently of any concurrent branches. Phase 4 uses native Boolean panels with matched packed CPU controls and a separate charge for converting dense inputs.
+- Keep the repeated CPU fold as the original baseline and include the faster CPU split in the new comparison. Replacing the GPU algorithm alone would overstate the device advantage. A whole-map unroll was slower than a pooled general loop. Run smaller unroll factors and compare both address spaces.
+- Full first-round sumcheck stayed faster on CPU. The 20-variable additive FFT improved with both fresh and reused plans. Do not infer proof-level speedups. [015](015-alternatives.md) and [016](016-consumers.md).
