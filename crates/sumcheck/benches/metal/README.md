@@ -38,3 +38,45 @@ The full path records allocation, packing, submission, wait and readback time se
 For k columns the source and output each occupy I = 8Nk bytes. The CPU operation needs 2I in live tables. The reference retained for validation adds I. The full Metal process holds the original source, both shared buffers and the owned result copy, plus the reference, for a 5I payload. The resident process retains 4I including validation. At n = 18 and k = 10, I is 20 MiB. These estimates omit metadata, the challenge, any unused capacity and driver-managed memory.
 
 The kernel reads I and writes I. The input and output copies each move an additional I in the full path. Divide 2I by elapsed nanoseconds for logical fold throughput in decimal GB/s. This measure does not estimate physical memory-bus traffic.
+
+## Whole proofs with a Metal first fold
+
+The separate hybrid driver measures full interactive proofs of a two-column product and a three-column cubic. All inputs are dense Binary64 tables. Challenges and messages are in Quadratic128. Only the first binding can run on Metal. All later rounds and the original verifier run on the CPU.
+
+Use a 64-bit little-endian Mac with a Metal device supporting both kernel widths. Run from the workspace root with stable Rust, Python 3.10+ and the Apple command line tools. Reserve the workspace timing lock and avoid concurrent builds or benchmarks while recording. A run requires a clean commit and a fresh name.
+
+```sh
+tool=crates/sumcheck/benches/metal/hybrid.py
+python3 -B "$tool" --build
+python3 -B "$tool" --check
+python3 -B "$tool" --run sc31
+```
+
+The build links the three release workspace libraries with a standalone Rust driver and an optimized Swift dynamic library under `target/sc31`. The library search path is absolute. Rebuild after moving the workspace or changing the sources, flags or toolchain. The ordinary crates do not link Swift or Metal. Device setup or either shader compilation failing stops this comparison.
+
+Each fixture resets SplitMix64 to `0xffc7451a8e63019b`. Generate the original columns in order, then the challenge point. Fixtures have 8, 12, 16 or 18 variables. The check runs all four methods on each fixture, compares each polynomial with full CPU convolution, and checks each original opening against an independent dot product with equality weights. For both GPU methods and the CPU restart, it also compares every first-fold output with extension-field arithmetic. A recording repeats this validation before measuring each case.
+
+| Method | First binding and continuation |
+| --- | --- |
+| `cpu` | Bind on the original prepared CPU prover and reuse its working tables. |
+| `restart` | Apply the same CPU extension folds externally, then construct a prover over the restricted tables. |
+| `metal32` | Pack the inputs, dispatch the 32-bit kernel, read back and decode the restricted tables, then restart. |
+| `metal64` | Use the same restart path with the 64-bit kernel. |
+
+Every proof starts with `Prover::prepare_direct` and `Direct::Simd`. The first accepted polynomial determines the running claim after the first challenge. Re-entry uses that claim with the same circuit on one fewer variable. The verifier retains the original statement, input order and complete point throughout. Compare the GPU arms against `cpu` for the whole-proof effect and against `restart` for the cost of the device path under the same re-entry schedule.
+
+### Hybrid measurements
+
+Timed blocks include preparation and sum checking, prover and verifier setup, full messages, challenges, folds, ordered opening comparison, terminal checks and teardown. Each GPU proof also includes Rust packing and decoding, the Swift call, two fresh shared Metal buffers, both host copies, command encoding, dispatch and synchronous completion. Only the device, queue and pipelines persist across GPU calls. Fixture creation, the independent openings, validation and calibration are outside the samples. The manifest reports device and queue setup and each pipeline build separately. These times exclude shader file I/O. Pipeline builds include source compilation, function lookup and pipeline creation.
+
+For each fixture and method, double the iteration count from one until a calibration block reaches 2 ms. Use that count for all 20 recorded blocks of that method on the fixture. The calibration threshold is not a filter on recorded durations. In each of ten repetitions run the four methods in the listed order and in reverse order. Odd repetitions start forward and even repetitions start in reverse. Positions within each order are 1 through 4.
+
+The two files in `target/bench-runs/sc31` are `metadata.json` and `raw.tsv`. The manifest identifies the clean revision, source and binary hashes, commands, build settings, hardware, runtime setup and raw checksum. The TSV contains all 640 blocks. Divide each block's nanoseconds by its own iteration count before comparing methods within the same fixture, order and repetition. Each iteration covers a complete proof. No measurements are excluded.
+
+### Hybrid storage and safety
+
+Let `N = 2^n`, let `k` be the column count and set `S = 8kN` bytes. Each original table set or decoded first-fold set occupies `S`. The ordinary prover retains the originals and one first-fold set, for `2S` bytes. A restart can retain the restricted inputs and another half-size fold alongside the originals, for `2.5S`. At GPU dispatch the original tables, two Rust word arrays and two shared Metal buffers have a combined payload of `5S`. At 18 variables this is 20 MiB for the product and 30 MiB for the cubic. Each host copy moves `S` bytes. The kernel reads `S` and writes `S`. These logical payloads exclude spare capacity, descriptors, allocator and driver storage, pipeline state and small protocol buffers. The untimed equality table uses another `16N` bytes during fixture construction.
+
+The C ABI is private to the benchmark. Rust passes a terminated shader path to initialization. For the fold it supplies two disjoint, aligned arrays of `kN` initialized unsigned 64-bit words. Inputs contain contiguous even-length columns, and outputs have two words per adjacent input pair in constant-coordinate-first order. No Rust field object crosses the ABI. Swift copies the input before dispatch and writes the caller's output only after successful completion. It retains neither pointer. The synchronous bridge uses one autorelease pool per call. Any nonzero status aborts the comparison. The raw pointer contract, Swift runtime and device implementation remain trusted.
+
+The separate `--check` invocation also exercises three one-variable cubics with zero, one and a non-Boolean challenge. These cover the short device grid and a zero-variable continuation. The printed fixture count refers to the eight scaling fixtures. Each measurement keeps the unvalidated stdout and stderr in a unique ignored attempt directory before validating the published record.

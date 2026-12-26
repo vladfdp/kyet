@@ -468,3 +468,7 @@ because this study includes the ordered opening comparisons in the timer.
 ### Sumcheck allocation counts
 
 Use the [standalone allocation diagnostic](../crates/sumcheck/benches/heap/README.md) to check requested payloads against live heap requests. This separate binary instruments allocation. Its output has no timing interpretation.
+
+### Full proofs with a Metal first binding
+
+The [standalone macOS experiment](../crates/sumcheck/benches/metal/README.md) runs full two- and three-factor proofs with the first binding on CPU or Metal. The Rust library does not link to this optional executable.
