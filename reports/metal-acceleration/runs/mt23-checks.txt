@@ -1,0 +1,48 @@
+Implementation 8fa4901889c65f5edbdb14b421d49c9556c7d51d
+Apple M1, macOS 26.6.2, Rust 1.92.0, runtime MSL 3.0
+
+cargo fmt --all
+cargo fmt --all -- --check
+cargo check --workspace
+cargo test --workspace
+RUSTDOCFLAGS="-D missing_docs -D warnings" cargo doc --workspace --no-deps
+MTL_DEBUG_LAYER=1 cargo test -p kyet-metal -- --ignored --nocapture --test-threads=1
+cargo check --locked --workspace --all-targets
+cargo check --locked --workspace --target wasm32-unknown-unknown --lib
+cargo build --locked --release -p kyet-metal --example alternatives --example evaluation_cost
+
+Ordinary tests and docs    68 passed
+Device tests with validation    52 passed
+
+Smoke runs with Metal API validation enabled
+alternatives --resident --test
+alternatives --resident --rotation=7 --test
+alternatives --blocked --test
+alternatives --blocked --rotation=10 --reverse --test
+alternatives --steady --test
+alternatives --interleave --test
+alternatives --tune --test
+evaluation_cost --test
+
+cargo bench --locked --workspace --bench metal -- --list
+cargo bench --locked --workspace --bench metal -- --test
+metal/fold/b2-n16/cpu: benchmark
+metal/fold/b2-n16/end_to_end: benchmark
+metal/fold/b2-n16/resident: benchmark
+metal/evaluate/b2-n16/cpu: benchmark
+metal/evaluate/b2-n16/end_to_end: benchmark
+metal/evaluate/b2-n16/resident: benchmark
+Testing metal/fold/b2-n16/cpu
+Success
+Testing metal/fold/b2-n16/end_to_end
+Success
+Testing metal/fold/b2-n16/resident
+Success
+Testing metal/evaluate/b2-n16/cpu
+Success
+Testing metal/evaluate/b2-n16/end_to_end
+Success
+Testing metal/evaluate/b2-n16/resident
+Success
+
+The four-point example in the crate README also compiled with warnings denied and ran with Metal API validation.

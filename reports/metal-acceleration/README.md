@@ -1,6 +1,8 @@
 # Metal acceleration review
 
-**Update.** [The revised evaluator](019-evaluation-fix.md) reduced dense GPU wall time by 22.20% across 12 matched pairs. CPU still wins at two tables of 16 variables. At 128 packed Boolean tables of 20 variables the prepared GPU path reached [11.82× on short calls](018-confirmation.md) and [7.39× sustained](020-sustained.md) against single-thread controls.
+**Four known points.** With 128 packed Boolean tables of 2²⁰ entries, [one copy and one wait](022-resident.md) reached **12.71× versus one CPU thread and 4.93× versus four workers**. All eight lower-load process medians cleared 10× against one thread. The balanced single-point result was [5.28×](021-row-sharing.md). See the [synthesis](final.md) for what to use, scratch sizes, and the unaccelerated cases.
+
+**Dense and single-point measurements.** [The revised evaluator](019-evaluation-fix.md) reduced dense GPU wall time by 22.20% across 12 matched pairs. CPU still wins at two tables of 16 variables. At 128 packed Boolean tables of 20 variables the prepared GPU path reached [11.82× on short calls](018-confirmation.md) and [7.39× sustained](020-sustained.md) against single-thread controls.
 
 **Original regression.** The [48-process investigation](014-regression.md) found median paired evaluation changes of −1.17% and −0.84%. The original +22.10% observation did not repeat consistently. Explicit input recycling cut wall time by 18.34% on the newer build in the separate allocation diagnostic.
 
@@ -49,3 +51,4 @@ The [raw run directory](runs/) contains the original and retest samples, device 
 | 74bcc6d → d57a3b4 | [019 · Dense schedule and recycling](019-evaluation-fix.md) | 12 matched pairs, 22.20% lower end-to-end time, 24.35% lower resident time |
 | 2de7f42 | [020 · Interleaved and sustained calls](020-sustained.md) | 84 blocks and six sustained runs, with four-worker CPU comparison |
 | bb37ec5 | [021 · Sharing packed weights](021-row-sharing.md) | 11 treatments × 22 balanced orders, 3,630 measurements. Retain the two-lane default. |
+| 8fa4901 | [022 · Packed tables at four known points](022-resident.md) | Two balanced eight-process series, fresh and prepared weights, four-worker CPU control, shared command and repeated uploads |

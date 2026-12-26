@@ -471,3 +471,7 @@ The [MT18 ledger](runs/tune-compare.tsv) enumerates each measured variant, size,
 ## MT22 · Packed weight reuse
 
 At bb37ec5, Products implemented parity variants 8–10, Lead implemented two-lane panels 11–12, Reference prepared the balanced driver and Audit supplied independent device tests. Cross-review covered indexing, active lanes, pool lifetimes, scratch counts and timing boundaries. Requires MT17–MT21. All 11 treatments measured across 22 processes. [Cases and counts](runs/blocked-summary.tsv) · [Ratios](runs/blocked-compare.tsv) · [Attempts](runs/m1-blocked.json) · [Decision and reproduction](021-row-sharing.md).
+
+## MT23 · Known points on the same input
+
+At 8fa4901, Reference implemented the resident handle and command grouping, Products supplied independent tests, Lead built the timing driver, and Audit checked ownership, synchronization, peak memory and the eight-order design. Requires MT17–MT22. Each process runs two fresh CPU controls, four fresh GPU treatments and two prepared controls. [Report](022-resident.md) · [First series](runs/resident-compare.tsv) · [Lower-load repeat](runs/isolated-compare.tsv) · [Per-case counts and peaks](runs/isolated-summary.tsv) · [All attempts](runs/m1-isolated.json).

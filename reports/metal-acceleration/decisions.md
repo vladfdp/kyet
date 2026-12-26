@@ -51,3 +51,9 @@
 ## 2026-12-26 · Keep packed weight sharing experimental
 
 The [22-process comparison](021-row-sharing.md) tests three new parity layouts and two lane-pair layouts against the previous algorithms. Variant 10 beat the two-lane default in only 13/22 processes and the parity control in 11/22. Variants 11 and 12 lost all direct comparisons. Retain the default. Test the cost of copying the same table repeatedly and compare one wait with four when all points are known.
+
+## 2026-12-26 · Reuse the Boolean input when the points are known
+
+[MT23](022-resident.md) changes the scheduling boundary. Expose a reusable packed handle and group independent points under one wait. Four fresh points over the same 128 tables, copied once, reached 12.71× against one thread and 4.93× against four workers in the lower-load repeat. Against four independent Metal calls the speedup was 2.65×. Keep the extra partial buffers explicit. Sequential calls use less scratch and support dependent points.
+
+The first two processes saw high background load even with the benchmark and build gate. Preserve the complete first series and repeat all eight orders with preflight and median outside load below one core. The first series reached 12.83× against one thread. Use the stricter repeat as the headline and retain all slower calls, including one over budget. A single prepared point in [MT22](021-row-sharing.md) reached 5.28×. Keep dense and packed advice separate.

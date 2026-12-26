@@ -10,10 +10,11 @@ sys.path.insert(0, str(Path("benches").resolve()))
 from metal_summary import read_samples
 
 
-def verify(root, revision, prefix, arms, square, peaks):
+def verify(root, revision, prefix, arms, square, peaks, isolated=False):
     """Check all launched processes and return timings for the balanced accepted set."""
     name = prefix.split("/")[0]
-    attempts = json.loads((root / f"m1-{name}.json").read_text())
+    series = "isolated" if isolated else name
+    attempts = json.loads((root / f"m1-{series}.json").read_text())
     positions, neighbors = Counter(), Counter()
     results = []
     n = len(arms)
@@ -23,7 +24,7 @@ def verify(root, revision, prefix, arms, square, peaks):
         assert item["revision"] == revision
         mode, slot, attempt = item["prefix"].split("-")
         slot, attempt = int(slot), int(attempt)
-        assert mode == name and slot == 1 + len(results) and 1 <= attempt <= 20
+        assert mode == series and slot == 1 + len(results) and 1 <= attempt <= 20
         rotation = (slot - 1) // repeats
         order = [arms[(rotation + i) % n] for i in square]
         reverse = repeats == 2 and slot % 2 == 0
@@ -31,7 +32,10 @@ def verify(root, revision, prefix, arms, square, peaks):
             order.reverse()
         assert f"--rotation={rotation}" in item["args"] and ("--reverse" in item["args"]) == reverse
         assert item["load"]
-        assert item["accepted"] == all(t[3] == 0 and t[5] <= 10 for t in item["load"])
+        quiet = all(t[3] == 0 and t[5] <= 10 for t in item["load"])
+        external = statistics.median(t[1] - t[2] for t in item["load"])
+        assert item["accepted"] == (quiet and (not isolated or external < 100))
+        assert "--" + name in item["args"]
         assert f"{name}\trotation={rotation}\torder={','.join(order)}" in item["stderr"]
         logs = [x.split("\t") for x in item["stderr"] if x.startswith("warmup")]
         assert [x[1] for x in logs] == [prefix + arm for arm in order]
@@ -42,7 +46,7 @@ def verify(root, revision, prefix, arms, square, peaks):
             key = prefix + arm
             assert actual[key] == peak and set(calls[key]) == set(range(16))
         if item["accepted"]:
-            assert item["samples"] == f"{name}-{slot}.tsv"
+            assert item["samples"] == f"{series}-{slot}.tsv"
             results.append(calls)
             positions.update(enumerate(order))
             neighbors.update(zip(order, order[1:]))

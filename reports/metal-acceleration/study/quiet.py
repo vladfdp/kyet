@@ -4,6 +4,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import statistics
 import subprocess
 import sys
 import time
@@ -15,6 +16,11 @@ def run(root, mode, slots):
     """Keep accepted and rejected samples, including order and host load."""
     assert not subprocess.check_output(["git", "status", "--porcelain"])
     assert not os.environ.get("MTL_DEBUG_LAYER")
+    isolated = mode == "isolated"
+
+    def ready():
+        return available() and (not isolated or sample()[1] < 100)
+
     root.mkdir()
     rev = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     (root/"revision").write_text(rev+"\n")
@@ -26,19 +32,22 @@ def run(root, mode, slots):
                 for attempt in range(1, 21):
                     while time.monotonic() < deadline:
                         fcntl.flock(lock, fcntl.LOCK_EX)
-                        if available():
+                        if ready():
                             time.sleep(1)
-                            if available():
+                            if ready():
                                 break
                         fcntl.flock(lock, fcntl.LOCK_UN)
                         time.sleep(2)
                     else:
                         raise SystemExit("No quiet slot")
-                    args = [executable, "--"+mode]
+                    args = [executable, "--resident" if isolated else "--"+mode]
                     if mode == "blocked":
                         assert 1 <= slot <= 22
                         args.append(f"--rotation={(slot-1)//2}")
-                    if slot % 2 == 0:
+                    if mode == "resident" or isolated:
+                        assert 1 <= slot <= 8
+                        args.append(f"--rotation={slot-1}")
+                    elif slot % 2 == 0:
                         args.append("--reverse")
                     prefix = f"{mode}-{slot}-{attempt}"
                     status = []
@@ -53,6 +62,9 @@ def run(root, mode, slots):
                         assert child.returncode == 0
                     fcntl.flock(lock, fcntl.LOCK_UN)
                     accepted = all(row[3] == 0 and row[5] <= 10 for row in status)
+                    if isolated:
+                        external = statistics.median(row[1] - row[2] for row in status)
+                        accepted = accepted and external < 100
                     records.write(json.dumps(dict(prefix=prefix, revision=rev, utc=utc, args=args,
                                                   accepted=accepted, load=status))+"\n")
                     records.flush()
