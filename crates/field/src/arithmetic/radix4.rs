@@ -1,6 +1,6 @@
 //! Two successive butterfly layers with a shared child offset.
 
-use crate::{Binary64, Binary128, Field};
+use crate::{Binary64, Binary128, BinaryField, Field};
 
 #[cfg(all(
     target_arch = "aarch64",
@@ -206,3 +206,92 @@ macro_rules! layer {
 
 layer!(Binary64, packed64, stripe64);
 layer!(Binary128, packed128, stripe128);
+
+/// Reusable factor storage for radix-four layers over a binary field.
+///
+/// The parent and left factors form a public pair. Implementations may
+/// change their layout to reuse common work across transforms. Packing
+/// and unpacking must round trip. Obtain pairs from [`Self::pack_pair`].
+/// Storage is backend-specific and has no
+/// wire encoding. None of these methods allocates.
+pub trait Radix4Field: BinaryField {
+    /// The prepared representation of one parent and left pair.
+    ///
+    /// On Apple AArch64 with AES and NEON, Binary128 stores four
+    /// 128-bit columns. All other cases store two scalar field elements.
+    type Pair: Copy + Send + Sync;
+
+    /// Prepares one public pair, preserving the parent-first order.
+    fn pack_pair(factors: [Self; 2]) -> Self::Pair;
+
+    /// Recovers both factors from the result of [`Self::pack_pair`].
+    fn unpack_pair(pair: Self::Pair) -> [Self; 2];
+
+    /// Applies a prepared layer with a public offset added to each pair.
+    ///
+    /// The block order and butterflies follow [`Binary64::radix4_forward`].
+    /// The right factor is the translated left factor plus `delta`.
+    ///
+    /// # Panics
+    ///
+    /// Panics before writing when `pairs` is empty or the input length
+    /// is not divisible by four times the pair count.
+    fn radix4_forward_prepared(
+        data: &mut [Self],
+        pairs: &[Self::Pair],
+        offset: [Self; 2],
+        delta: Self,
+    );
+
+    /// Reverses [`Self::radix4_forward_prepared`] for the same public factors.
+    ///
+    /// # Panics
+    ///
+    /// Panics before writing on the same shape errors as the forward method.
+    fn radix4_inverse_prepared(
+        data: &mut [Self],
+        pairs: &[Self::Pair],
+        offset: [Self; 2],
+        delta: Self,
+    );
+}
+
+macro_rules! plain_pairs {
+    ($f:ty) => {
+        impl Radix4Field for $f {
+            type Pair = [Self; 2];
+            fn pack_pair(factors: [Self; 2]) -> Self::Pair {
+                factors
+            }
+            fn unpack_pair(pair: Self::Pair) -> [Self; 2] {
+                pair
+            }
+            #[inline]
+            fn radix4_forward_prepared(
+                data: &mut [Self],
+                pairs: &[Self::Pair],
+                offset: [Self; 2],
+                delta: Self,
+            ) {
+                Self::radix4_forward_translated(data, pairs, offset, delta);
+            }
+            #[inline]
+            fn radix4_inverse_prepared(
+                data: &mut [Self],
+                pairs: &[Self::Pair],
+                offset: [Self; 2],
+                delta: Self,
+            ) {
+                Self::radix4_inverse_translated(data, pairs, offset, delta);
+            }
+        }
+    };
+}
+plain_pairs!(Binary64);
+#[cfg(not(all(
+    target_arch = "aarch64",
+    target_vendor = "apple",
+    target_feature = "aes",
+    target_feature = "neon"
+)))]
+plain_pairs!(Binary128);

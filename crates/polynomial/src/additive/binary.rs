@@ -2,7 +2,7 @@
 
 use super::{AdditiveNtt, AdditiveNttError};
 use alloc::vec::Vec;
-use kyet_field::{Binary64, Binary128, BinaryField};
+use kyet_field::{Binary64, Binary128, Radix4Field};
 
 /// An additive transform with compact radix-four factor tables.
 ///
@@ -15,7 +15,9 @@ use kyet_field::{Binary64, Binary128, BinaryField};
 /// Preprocessing takes O(√n) operations and field elements. Every two levels
 /// with 2^b blocks use 2^s pairs for the low bits and, if b > s, another
 /// 2^(b-s) pairs for the high bits, with s = min(b, max(8, ceil(b/2))).
-/// Each row has two vector headers. Calls use constant field scratch per
+/// Low pairs use [`Radix4Field::Pair`], high pairs use two field elements.
+/// Each row has two vector headers. Cantor chains store just the first row
+/// and reuse its prefixes. Calls use constant field scratch per
 /// worker. Serial transforms allocate nothing.
 ///
 /// ```
@@ -28,24 +30,25 @@ use kyet_field::{Binary64, Binary128, BinaryField};
 /// prepared.inverse(&mut coeffs).unwrap();
 /// assert_eq!(coeffs, [F::ONE; 16]);
 /// ```
-pub struct PreparedBinaryNtt<'a, F> {
+pub struct PreparedBinaryNtt<'a, F: Radix4Field> {
     plan: &'a AdditiveNtt<F>,
     rows: Vec<Factors<F>>,
 }
 
 /// A factor pair is an affine function of the block index. Store its value
 /// for the low bits and the independent linear contribution of the high bits.
-struct Factors<F> {
-    low: Vec<[F; 2]>,
+/// Add the image of the shift when applying the two layers.
+struct Factors<F: Radix4Field> {
+    low: Vec<F::Pair>,
     high: Vec<[F; 2]>,
 }
 
-impl<F: BinaryField> Factors<F> {
+impl<F: Radix4Field> Factors<F> {
     fn new(parent: &super::Stage<F>, child: &super::Stage<F>, bits: usize) -> Self {
         // Keep the small rows contiguous. The two tables grow as sqrt(n)
         // once a row contains at least 2^16 pairs.
         let split = bits.div_ceil(2).max(8).min(bits);
-        let mut current = [parent.offset, child.offset];
+        let mut current = [F::ZERO; 2];
         let low = (0..1usize << split)
             .map(|j| {
                 if j != 0 {
@@ -53,7 +56,7 @@ impl<F: BinaryField> Factors<F> {
                     current[0] += parent.deltas[k];
                     current[1] += child.deltas[k + 1] + child.deltas[0];
                 }
-                current
+                F::pack_pair(current)
             })
             .collect();
         let mut high = Vec::new();
@@ -76,14 +79,14 @@ impl<F: BinaryField> Factors<F> {
     }
 
     #[cfg(feature = "parallel")]
-    fn at(&self, index: usize) -> [F; 2] {
+    fn at(&self, index: usize, [a, b]: [F; 2]) -> [F; 2] {
         let n = self.low.len();
-        let [t, l] = self.low[index % n];
+        let [t, l] = F::unpack_pair(self.low[index % n]);
         if self.high.is_empty() {
-            [t, l]
+            [t + a, l + b]
         } else {
             let [p, q] = self.high[index / n];
-            [t + p, l + q]
+            [t + p + a, l + q + b]
         }
     }
 
@@ -93,13 +96,14 @@ impl<F: BinaryField> Factors<F> {
         data: &mut [F],
         first: usize,
         block: usize,
+        offset: [F; 2],
         delta: F,
-        apply: impl Fn(&mut [F], &[[F; 2]], [F; 2], F),
+        apply: impl Fn(&mut [F], &[F::Pair], [F; 2], F),
     ) {
         let count = data.len() / block;
         debug_assert!(count.is_power_of_two() && first.is_multiple_of(count));
         if self.high.is_empty() {
-            apply(data, &self.low[first..][..count], [F::ZERO; 2], delta);
+            apply(data, &self.low[first..][..count], offset, delta);
             return;
         }
         // Every tile starts on a multiple of its own block count. Its
@@ -108,20 +112,39 @@ impl<F: BinaryField> Factors<F> {
         let take = count.min(n);
         let factors = &self.low[first % n..][..take];
         for (i, slice) in data.chunks_exact_mut(block * take).enumerate() {
-            apply(slice, factors, self.high[first / n + i], delta);
+            let [p, q] = self.high[first / n + i];
+            apply(slice, factors, [p + offset[0], q + offset[1]], delta);
         }
     }
 }
 
-impl<'a, F: BinaryField> PreparedBinaryNtt<'a, F> {
+impl<'a, F: Radix4Field> PreparedBinaryNtt<'a, F> {
     fn new(plan: &'a AdditiveNtt<F>) -> Self {
+        // The directions at every Cantor level are a prefix of those at
+        // level zero. Only the image of the affine shift changes.
+        let count = if plan.divisors.is_empty() {
+            1
+        } else {
+            plan.stages.len() / 2
+        };
         let rows = plan
             .stages
             .chunks_exact(2)
+            .take(count)
             .enumerate()
             .map(|(i, pair)| Factors::new(&pair[1], &pair[0], plan.stages.len() - 2 * i - 2))
             .collect();
         Self { plan, rows }
+    }
+
+    fn row(&self, i: usize) -> (&Factors<F>, [F; 2], F) {
+        let stages = &self.plan.stages[2 * i..];
+        let index = if self.rows.len() == 1 { 0 } else { i };
+        (
+            &self.rows[index],
+            [stages[1].offset, stages[0].offset],
+            stages[0].deltas[0],
+        )
     }
 
     /// The unpaired highest layer when the dimension is odd.
@@ -145,14 +168,15 @@ impl<'a, F: BinaryField> PreparedBinaryNtt<'a, F> {
         base: usize,
         width: usize,
         levels: usize,
-        apply: impl Fn(&mut [F], &[[F; 2]], [F; 2], F) + Copy,
+        apply: impl Fn(&mut [F], &[F::Pair], [F; 2], F) + Copy,
     ) {
         let tile = levels.min(12usize.saturating_sub(width.ilog2() as usize) / 2);
         let stride = width << (2 * tile);
         let layer = |slice: &mut [F], index: usize, i: usize| {
             let h = width << (2 * i + 2);
             let start = (base + index * stride) / h;
-            self.rows[i].layer(slice, start, h, self.plan.stages[2 * i].deltas[0], apply);
+            let (factors, offset, delta) = self.row(i);
+            factors.layer(slice, start, h, offset, delta, apply);
         };
         if !INV {
             for i in (tile..levels).rev() {
@@ -178,7 +202,7 @@ impl<'a, F: BinaryField> PreparedBinaryNtt<'a, F> {
         &self,
         data: &mut [F],
         width: usize,
-        apply: impl Fn(&mut [F], &[[F; 2]], [F; 2], F) + Copy,
+        apply: impl Fn(&mut [F], &[F::Pair], [F; 2], F) + Copy,
     ) -> Result<(), AdditiveNttError> {
         self.plan.check(data, width)?;
         let top = |data: &mut [F]| {
@@ -191,7 +215,7 @@ impl<'a, F: BinaryField> PreparedBinaryNtt<'a, F> {
         if !INV {
             top(data);
         }
-        self.layers::<INV>(data, 0, width, self.rows.len(), apply);
+        self.layers::<INV>(data, 0, width, self.plan.stages.len() / 2, apply);
         if INV {
             top(data);
         }
@@ -200,11 +224,11 @@ impl<'a, F: BinaryField> PreparedBinaryNtt<'a, F> {
 }
 
 #[cfg(feature = "parallel")]
-impl<F: BinaryField + Send + Sync> PreparedBinaryNtt<'_, F> {
+impl<F: Radix4Field + Send + Sync> PreparedBinaryNtt<'_, F> {
     fn parallel<const INV: bool>(
         &self,
         data: &mut [F],
-        apply: impl Fn(&mut [F], &[[F; 2]], [F; 2], F) + Copy + Send + Sync,
+        apply: impl Fn(&mut [F], &[F::Pair], [F; 2], F) + Copy + Send + Sync,
         stripe: impl Fn([&mut [F]; 4], [F; 2], F) + Sync,
     ) -> Result<(), AdditiveNttError> {
         use rayon::prelude::*;
@@ -216,11 +240,8 @@ impl<F: BinaryField + Send + Sync> PreparedBinaryNtt<'_, F> {
         // heterogeneous workers, keeping at least one cache tile in each.
         const GRAIN: usize = 512;
         let worker_bits = rayon::current_num_threads().next_power_of_two().ilog2() as usize;
-        let stop = self
-            .rows
-            .len()
-            .saturating_sub((worker_bits + 3).div_ceil(2))
-            .max(6);
+        let levels = self.plan.stages.len() / 2;
+        let stop = levels.saturating_sub((worker_bits + 3).div_ceil(2)).max(6);
         let top = |v: &mut [F]| {
             if !self.plan.stages.len().is_multiple_of(2) {
                 let t = self.plan.stages.last().unwrap().offset;
@@ -231,10 +252,10 @@ impl<F: BinaryField + Send + Sync> PreparedBinaryNtt<'_, F> {
             }
         };
         let outer = |v: &mut [F], i: usize| {
-            let delta = self.plan.stages[2 * i].deltas[0];
+            let (factors, offset, delta) = self.row(i);
             let h = 1 << (2 * i);
             v.par_chunks_mut(4 * h).enumerate().for_each(|(j, chunk)| {
-                let map = self.rows[i].at(j);
+                let map = factors.at(j, offset);
                 let (lo, hi) = chunk.split_at_mut(2 * h);
                 let (a, b) = lo.split_at_mut(h);
                 let (c, d) = hi.split_at_mut(h);
@@ -250,7 +271,7 @@ impl<F: BinaryField + Send + Sync> PreparedBinaryNtt<'_, F> {
         };
         if !INV {
             top(data);
-            for i in (stop..self.rows.len()).rev() {
+            for i in (stop..levels).rev() {
                 outer(data, i);
             }
         }
@@ -261,7 +282,7 @@ impl<F: BinaryField + Send + Sync> PreparedBinaryNtt<'_, F> {
                 self.layers::<INV>(slice, j * stride, 1, stop, apply);
             });
         if INV {
-            for i in stop..self.rows.len() {
+            for i in stop..levels {
                 outer(data, i);
             }
             top(data);
@@ -304,7 +325,7 @@ macro_rules! prepared {
             pub fn forward_parallel(&self, data: &mut [$f]) -> Result<(), AdditiveNttError> {
                 self.parallel::<false>(
                     data,
-                    <$f>::radix4_forward_translated,
+                    <$f>::radix4_forward_prepared,
                     <$f>::radix4_forward_columns,
                 )
             }
@@ -317,7 +338,7 @@ macro_rules! prepared {
             pub fn inverse_parallel(&self, data: &mut [$f]) -> Result<(), AdditiveNttError> {
                 self.parallel::<true>(
                     data,
-                    <$f>::radix4_inverse_translated,
+                    <$f>::radix4_inverse_prepared,
                     <$f>::radix4_inverse_columns,
                 )
             }
@@ -331,7 +352,7 @@ macro_rules! prepared {
                 data: &mut [$f],
                 width: usize,
             ) -> Result<(), AdditiveNttError> {
-                self.run::<false>(data, width, <$f>::radix4_forward_translated)
+                self.run::<false>(data, width, <$f>::radix4_forward_prepared)
             }
             /// Interpolates interleaved columns in place.
             ///
@@ -341,7 +362,7 @@ macro_rules! prepared {
                 data: &mut [$f],
                 width: usize,
             ) -> Result<(), AdditiveNttError> {
-                self.run::<true>(data, width, <$f>::radix4_inverse_translated)
+                self.run::<true>(data, width, <$f>::radix4_inverse_prepared)
             }
         }
     };
@@ -364,7 +385,7 @@ mod tests {
             let end = row.low.len();
             for index in [0, end - 1, end, end + 1, (1 << bits) - 1] {
                 let x = domain.point(index << 2).unwrap();
-                assert_eq!(row.at(index), [x.square() + x, x]);
+                assert_eq!(row.at(index, prepared.row(0).1), [x.square() + x, x]);
             }
         }
     }

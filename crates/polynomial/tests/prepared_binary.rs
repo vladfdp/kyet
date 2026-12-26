@@ -163,3 +163,24 @@ fn million_point_high_bits() {
     assert_eq!(data[last], F::ONE);
     assert!(data[..last].iter().all(Field::is_zero));
 }
+
+#[test]
+fn wide_rows_without_inner_tiles() {
+    type F = Binary64;
+    let domain = AdditiveNtt::<F>::cantor(4, F::ONE).unwrap();
+    let plan = domain.prepare_radix4();
+    let width = 4097;
+    let mut data = (0..domain.size() * width)
+        .map(|i| F::from_bits(i as u64).unwrap())
+        .collect::<Vec<_>>();
+    let mut expected = data.clone();
+    domain.forward_batch(&mut expected, width).unwrap();
+    plan.forward_batch(&mut data, width).unwrap();
+    assert_eq!(expected, data);
+    plan.inverse_batch(&mut data, width).unwrap();
+    assert!(
+        data.iter()
+            .enumerate()
+            .all(|(i, x)| x.to_bits() == i as u64)
+    );
+}

@@ -1,6 +1,6 @@
 //! Independent column-by-column butterfly checks, including SIMD tails.
 
-use kyet_field::{Binary64, Binary128, Field};
+use kyet_field::{Binary64, Binary128, Field, Radix4Field};
 
 macro_rules! check {
     ($name:ident,$f:ty) => {
@@ -141,6 +141,18 @@ macro_rules! check_translations {
                     let mut expected = input.clone();
                     F::radix4_forward(&mut expected, &expanded, delta);
                     let mut data = input.clone();
+                    let packed: Vec<_> = pairs.iter().copied().map(F::pack_pair).collect();
+                    assert!(
+                        packed
+                            .iter()
+                            .copied()
+                            .map(F::unpack_pair)
+                            .eq(pairs.iter().copied())
+                    );
+                    F::radix4_forward_prepared(&mut data, &packed, offset, delta);
+                    assert_eq!(data, expected);
+                    F::radix4_inverse_prepared(&mut data, &packed, offset, delta);
+                    assert_eq!(data, input);
                     F::radix4_forward_translated(&mut data, &pairs, offset, delta);
                     assert_eq!(data, expected);
                     F::radix4_inverse_translated(&mut data, &pairs, offset, delta);

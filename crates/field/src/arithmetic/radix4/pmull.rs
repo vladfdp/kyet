@@ -172,17 +172,17 @@ fn unpack(x: V) -> [F; 2] {
 // Constant-size quarters let LLVM unroll the innermost butterfly loops.
 // The two directions and both fields share the same disjoint slice layout.
 #[inline]
-fn blocks<T: Copy>(
+fn blocks<T: Copy, P: Copy>(
     data: &mut [T],
-    maps: &[[T; 2]],
+    maps: &[P],
     h: usize,
-    apply: impl Fn([&mut [T]; 4], [T; 2]),
+    apply: impl Fn([&mut [T]; 4], P),
 ) {
     #[inline(never)]
-    fn short<const H: usize, T: Copy>(
+    fn short<const H: usize, T: Copy, P: Copy>(
         data: &mut [T],
-        maps: &[[T; 2]],
-        apply: impl Fn([&mut [T]; 4], [T; 2]),
+        maps: &[P],
+        apply: impl Fn([&mut [T]; 4], P),
     ) {
         let groups = data.as_chunks_mut::<H>().0.as_chunks_mut::<4>().0;
         for ([a, b, c, d], &factors) in groups.iter_mut().zip(maps) {
@@ -190,9 +190,9 @@ fn blocks<T: Copy>(
         }
     }
     match h {
-        1 => short::<1, _>(data, maps, apply),
-        4 => short::<4, _>(data, maps, apply),
-        16 => short::<16, _>(data, maps, apply),
+        1 => short::<1, _, _>(data, maps, apply),
+        4 => short::<4, _, _>(data, maps, apply),
+        16 => short::<16, _, _>(data, maps, apply),
         _ => {
             for (block, &factors) in data.chunks_exact_mut(4 * h).zip(maps) {
                 apply(quarters(block), factors);
@@ -309,9 +309,78 @@ fn apply128<const INV: bool>([a, b, c, d]: [&mut [G]; 4], [t, l]: [G; 2], delta:
     }
     let t = columns(t);
     let l = columns(l);
+    evaluate::<INV>([a, b, c, d], t, l, shift)
+}
+
+#[inline(always)]
+fn evaluate<const INV: bool>([a, b, c, d]: [&mut [G]; 4], t: [V; 2], l: [V; 2], shift: [V; 2]) {
     let mult = [t, l, [xor(l[0], shift[0]), xor(l[1], shift[1])]];
     for (((w, x), y), z) in a.iter_mut().zip(b).zip(c).zip(d) {
         let input = [*w, *x, *y, *z].map(words);
         [*w, *x, *y, *z] = quad::<INV, Single128>(input, mult).map(element);
     }
+}
+
+// Each factor and its X^64 multiple are transposed into two PMULL columns.
+// Each original limb occupies the first lane of its column.
+impl super::Radix4Field for G {
+    /// Two columns per factor, packed for the two PMULL lanes.
+    type Pair = [[V; 2]; 2];
+
+    #[inline]
+    fn pack_pair(factors: [G; 2]) -> Self::Pair {
+        factors.map(columns)
+    }
+    #[inline]
+    fn unpack_pair(pair: Self::Pair) -> [G; 2] {
+        pair.map(|[lo, hi]| {
+            G::from_bits(
+                (element(lo).to_bits() & u128::from(u64::MAX)) | (element(hi).to_bits() << 64),
+            )
+            .unwrap()
+        })
+    }
+    #[inline]
+    fn radix4_forward_prepared(data: &mut [G], maps: &[Self::Pair], offset: [G; 2], delta: G) {
+        prepared::<false>(data, maps, offset, delta);
+    }
+    #[inline]
+    fn radix4_inverse_prepared(data: &mut [G], maps: &[Self::Pair], offset: [G; 2], delta: G) {
+        prepared::<true>(data, maps, offset, delta);
+    }
+}
+
+#[inline]
+fn prepared<const INV: bool>(data: &mut [G], maps: &[[[V; 2]; 2]], offset: [G; 2], delta: G) {
+    assert!(!maps.is_empty() && data.len().is_multiple_of(4 * maps.len()));
+    if data.is_empty() {
+        return;
+    }
+    let h = data.len() / maps.len() / 4;
+    let [p, q] = offset.map(columns);
+    let shift = columns(delta);
+    let merge = |x: [V; 2], y: [V; 2]| [xor(x[0], y[0]), xor(x[1], y[1])];
+    if h == 1 {
+        for (x, &[t, l]) in data.as_chunks_mut::<4>().0.iter_mut().zip(maps) {
+            let t = merge(t, p);
+            let l = merge(l, q);
+            let f = [t, l, merge(l, shift)];
+            *x = quad::<INV, Single128>(x.map(words), f).map(element);
+        }
+        return;
+    }
+    blocks(data, maps, h, |cols, [t, l]| {
+        let t = merge(t, p);
+        let l = merge(l, q);
+        if cols[0].len() > 16
+            && element(t[0]).is_zero()
+            && element(t[1]).is_zero()
+            && element(l[0]).is_zero()
+            && element(l[1]).is_zero()
+        {
+            zero::<INV, _>(cols, delta);
+        } else {
+            evaluate::<INV>(cols, t, l, shift);
+        }
+    });
 }
