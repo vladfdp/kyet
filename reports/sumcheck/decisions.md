@@ -96,3 +96,7 @@ Of 13,806 nonbaseline requests, 5,505 won twice at eight variables. The exact fa
 ## 2026-12-26 · SC18
 
 All seven grouped paths beat dense preparation at all four sizes in both orders. At 18 variables the deferred split path took 4.88–6.44 ms, with 14.5 MiB of table payload versus 28 MiB. [Evidence and alternatives](022-sc18.md).
+
+## 2026-12-26 · SC18B
+
+The direct kernel beat four serial proofs in both orders on all 12 stage and workload pairs. Both graph-based batch modes lost twice in all 12. At 16 variables four shared products with ready sums took 1.12–1.34 ms versus 3.47–4.04 ms serial. [Evidence and alternatives](023-sc18b.md).

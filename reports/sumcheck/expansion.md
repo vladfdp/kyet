@@ -15,7 +15,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC16 | Standalone Metal fold integration with CPU outputs and full boundary costs | Device | Products | [Measured](020-sc16.md) |
 | SC17 | All 768 explicit CPU combinations per selected circuit and follow-up checks | Coordinator | Peers | [Measured](021-sc17.md) |
 | SC18 | Combine selector columns and recover each input opening at the final point | Coordinator | Peers | [Measured](022-sc18.md) |
-| SC18B | Direct weighted products on shared and disjoint inputs | Storage | Products | Reviewed prototype |
+| SC18B | Direct weighted products on shared and disjoint inputs | Storage | Products | [Measured](023-sc18b.md) |
 | SC18C | Checked materialization and recomputation of linear forms | Products | Storage | Reviewed prototype |
 | SC19 | Interleaved orders, same-engine controls, all dense and streaming cases | Storage | Benchmarks | Reviewed prototype |
 | SC20 | Prepared equality and form totals | Products | Benchmarks | In development |
@@ -26,6 +26,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC25 | Interactive adapter and generated checks | Products | Storage | In development |
 | SC26 | Selector block reductions and early rounds with small support | Products | Benchmarks | In development |
 | SC27 | Threaded typed product messages and fold cutoffs | Storage | Benchmarks | In development |
+| SC28 | Direct claim scans and batch retests after kernel selection | Coordinator | Benchmarks | In development |
 | Final | Independent audit and recommendations | Coordinator | Peers | Pending |
 
 The interactive core requires caller-provided randomness and independent or authenticated openings. The plan ties transcript security and hiding to a downstream commitment scheme. None has been specified in this workspace. The additional execution paths retain the interactive contract. No benchmark or compression result implies zero knowledge.
