@@ -29,7 +29,7 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC28 | Direct claim scans and batch retests after kernel selection | Coordinator | Benchmarks | [Measured](034-sc28.md) |
 | SC29 | Full proof scale and fresh workloads through 20 variables | Storage | Benchmarks | [Measured](035-sc29.md) |
 | SC30 | Heap high-water marks and allocation counts during whole proofs | Storage | Peers | [Measured](036-sc30.md) |
-| SC31 | Complete hybrid proofs with a Metal first fold and two CPU controls | Storage | Peers | In development |
+| SC31 | Complete hybrid proofs with a Metal first fold and two CPU controls | Storage | Peers | [Measured](037-sc31.md) |
 | SC32 | Final matched phase 1 reference and constructor verification | Coordinator | Peers | In development |
 | SC33 | Delayed parity prover and cross-check at scale with threaded variants | Storage | Products + Benchmarks | In development |
 | SC34 | Worker and cutoff sweep across all thread counts through 16 | Storage | Products + Benchmarks | In development |

@@ -387,3 +387,35 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC30.64 | mixed10 18 delay2 | Storage | SC29 | Benchmarks + Coordinator | passed | 440d38b | [both runs](036-sc30.md) |
 | SC30.65 | mixed10 18 delay4 | Storage | SC29 | Benchmarks + Coordinator | passed | 440d38b | [both runs](036-sc30.md) |
 | SC30.66 | mixed10 18 stream | Storage | SC29 | Benchmarks + Coordinator | passed | 440d38b | [both runs](036-sc30.md) |
+| SC31.01 | cubic 8 cpu | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.02 | cubic 8 metal32 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.03 | cubic 8 metal64 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.04 | cubic 8 restart | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.05 | cubic 12 cpu | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.06 | cubic 12 metal32 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.07 | cubic 12 metal64 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.08 | cubic 12 restart | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.09 | cubic 16 cpu | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.10 | cubic 16 metal32 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.11 | cubic 16 metal64 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.12 | cubic 16 restart | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.13 | cubic 18 cpu | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.14 | cubic 18 metal32 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.15 | cubic 18 metal64 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.16 | cubic 18 restart | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.17 | product 8 cpu | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.18 | product 8 metal32 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.19 | product 8 metal64 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.20 | product 8 restart | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.21 | product 12 cpu | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.22 | product 12 metal32 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.23 | product 12 metal64 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.24 | product 12 restart | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.25 | product 16 cpu | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.26 | product 16 metal32 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.27 | product 16 metal64 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.28 | product 16 restart | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.29 | product 18 cpu | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.30 | product 18 metal32 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.31 | product 18 metal64 | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |
+| SC31.32 | product 18 restart | Storage + Products | SC16 + SC29 | Benchmarks + Coordinator | verified | 886791e | [both directions](037-sc31.md) |

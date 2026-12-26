@@ -152,3 +152,7 @@ At 20 variables the ten-column proof took 209.44–210.10 ms with full convoluti
 ## 2026-12-26 · SC30
 
 With eight dense Boolean columns plus base and extension data at 18 variables, the fixture retains 8 MiB of inputs. Above its baseline the reference requested a peak of 20,973,088 bytes. Both grouped selector variants peaked at 6,816,512 bytes. Blockwise openings increased cumulative requests by 50,176 bytes over split, but run after the folded columns have been released. The separate packed streaming prover needed 268,304 bytes of additional heap at peak and rereads the witness. Packing without delay increased the extra peak to 21,235,680 bytes. The packed selector diagnostic uses paired arithmetic, while the SC21 packed timing used deferred arithmetic. This study measures requested memory only. [Review and validation](036-sc30.md).
+
+## 2026-12-26 · SC31
+
+Both Metal first-fold paths lost against the ordinary CPU prover in all 16 comparisons in both orders. At 18 variables the CPU product took 1.54 ms. The same proof with a CPU restart took 1.48 ms, and the 32-bit and 64-bit device paths took 4.47 and 5.29 ms. The CPU cubic took 3.42 ms versus 7.51 and 8.84 ms with Metal. The device paths also lost against CPU restart at this size, so re-entry alone does not explain the gap. Keep this experiment standalone. These results cover one synchronous host-to-host bind on this device. They leave fully resident proofs open. [Whole proofs and controls](037-sc31.md).
