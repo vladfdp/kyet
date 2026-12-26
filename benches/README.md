@@ -4,10 +4,10 @@ Run from the workspace root with stable Rust and Python 3.10 or later. Cargo use
 
 ```sh
 # List cases, then do a correctness and execution dry run without collecting samples.
-cargo bench --locked --workspace --bench field --bench polynomial -- --list
-cargo bench --locked --workspace --bench field --bench polynomial -- --test
+cargo bench --locked --workspace --bench field --bench polynomial --bench sumcheck -- --list
+cargo bench --locked --workspace --bench field --bench polynomial --bench sumcheck -- --test
 
-# Measure everything. Allow at least 14 minutes, plus build time and slow cases.
+# Measure everything. Allow at least 51 minutes, plus build time and slow cases.
 python3 benches/record.py --run cpu-full
 python3 benches/report.py --run cpu-full
 
@@ -33,6 +33,15 @@ python3 benches/record.py --run workloads --filter '^workload/'
 | `workload/product_sumcheck_round_binary64-quadratic128` | Build the degree-two round polynomial for a product of two MLEs, evaluate it at an extension challenge, and bind both tables for the next round. The two passes read both base tables once each. The challenge is presampled. | Total original entries across the two tables |
 | `workload/mle_evaluate` | Public dense-MLE evaluation API on a ready-to-use table and point in kyet Binary64 and arkworks Goldilocks. Both APIs time their own scratch management. | Input entries |
 | `workload/ghash` | One complete GHASH over 1, 16, 256 or 4,096 full blocks, including key setup, field encoding, updates and finalization. Both sides start with identical GHASH bytes and produce the same tag. | Message bytes |
+
+### Interactive sumcheck
+
+Run `python3 benches/record.py --run circuits --filter '^sumcheck/'`. The shorter `workload/product_sumcheck_round_binary64-quadratic128` remains a separate one-round workload. The new groups use the same seeded generator and low-bit-first order. Non-mixed columns are Binary64. The `mixed`, `constant` and `permuted` groups use a bit, a base value and a Quadratic128 value, with the last group rotating that order. The constant adds the extension generator. `mixed10` forms the parity of eight bit columns, then multiplies by a base and extension column. It adds 18 variables to the usual 8, 12 and 16. The three equivalent six-column expressions factor, share or expand `(A+B)(C+D)(E+F)`. The `unused` graph has three unreachable squares after its product.
+
+- `total` computes the initial sum and executes the interactive loop including the verifier, working allocations, on-demand conversion, destruction and terminal circuit check. `supplied` starts with the sum. Both take independent opening values and challenges prepared outside timing. The fixture checks prover outputs against separate dense MLE evaluations before sampling.
+- `claim` measures just the initial scan. `first` includes starting both states, producing and receiving the message, and dropping them. `bind` uses a ready pending message. `later` starts immediately after the first bind and ends after the last bind. The latter two exclude setup and state destruction. Component timings need not sum to a proof time.
+- `convert` reads and embeds all columns with an output barrier per scalar, without materializing a widened table. `terminal` checks the final circuit against ready openings. Throughput counts original vertices except for one check per terminal iteration and 512 elements per fixed scaling batch. `scaling` compares mixed and ordinary products by the embedded degree-64 basis word 2.
+- For `N` vertices and `k` tables, borrowed payload is `N` bytes per bit column, `8N` per base and `16N` per extension. First binding adds `8Nk` retained bytes. The reference round adds two scalars per input, one per gate coefficient and the output width, plus verifier point and pending message storage. Independently preparing openings outside timing widens and evaluates one column at a time.
 
 ### Allocation and scratch
 
@@ -99,7 +108,7 @@ python3 benches/report.py --root /tmp/kyet-runs --run after --against before
 
 The report compares runs only when their benchmark definitions, dependency lock, Cargo manifests and configuration, recorded build environment, toolchain, platform, and measurement options agree. The selected case IDs, throughput units and counts, sampling modes, and sample counts must also agree. Use the same `--filter` for both recordings or use the report's `--filter` to select the same subset from each. A different Git revision is expected in a revision comparison. For hardware and software backend builds, produce a standalone report for each run.
 
-The [recorder](record.py) hashes the full Rust source of both benchmark targets and their [shared helpers](common/mod.rs). Even edits to comments in those files affect compatibility. Keep those files identical across the revisions you compare.
+The [recorder](record.py) hashes the full Rust source of all benchmark targets and their [shared helpers](common/mod.rs). Even edits to comments in those files affect compatibility. Keep those files identical across the revisions you compare.
 
 The [report](report.py) reads only completed run snapshots. Older data collected directly with Cargo remains available in Criterion's original directories. Re-record those cases through the recorder to produce comparable reports.
 

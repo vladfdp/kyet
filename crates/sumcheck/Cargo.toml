@@ -8,3 +8,10 @@ publish = false
 [dependencies]
 kyet-field = { path = "../field" }
 kyet-polynomial = { path = "../polynomial" }
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "sumcheck"
+harness = false

@@ -1,0 +1,351 @@
+//! Seeded, single-thread interactive sumcheck workloads.
+#[allow(dead_code)]
+#[path = "../../../benches/common/mod.rs"]
+mod common;
+
+use std::{cell::OnceCell, hint::black_box};
+
+use common::{Inputs, SEED, binary64, quadratic128};
+use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use kyet_field::{Binary64 as B, ExtensionField, F2, Field, Quadratic128 as Q};
+use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, MultilinearPoly};
+use kyet_sumcheck::{Circuit, EvaluationClaim, Gate::*, Prover, Table, Verifier, initial_claim};
+
+const WORKLOADS: &[&str] = &[
+    "linear",
+    "product",
+    "square",
+    "shared_square",
+    "cubic",
+    "factored",
+    "shared",
+    "expanded",
+    "unused",
+    "degree8",
+    "flat",
+    "mixed",
+    "mixed10",
+    "permuted",
+    "constant",
+];
+
+fn graph(name: &str) -> Circuit<Q> {
+    let build = |k, tail: Vec<_>| {
+        let mut gates: Vec<_> = (0..k).map(Input).collect();
+        gates.extend(tail);
+        let output = gates.len() - 1;
+        Circuit::new(k, gates, output).unwrap()
+    };
+    match name {
+        "linear" => build(2, vec![Add(0, 1)]),
+        "product" => build(2, vec![Mul(0, 1)]),
+        "square" => build(1, vec![Mul(0, 0)]),
+        "shared_square" => build(3, vec![Mul(0, 0), Mul(3, 1), Mul(3, 2), Add(4, 5)]),
+        "cubic" | "mixed" => build(3, vec![Mul(0, 1), Mul(3, 2)]),
+        "permuted" => build(3, vec![Mul(1, 2), Mul(3, 0)]),
+        "constant" => build(
+            3,
+            vec![
+                Mul(0, 1),
+                Mul(3, 2),
+                Constant(Q::new(B::ZERO, B::ONE)),
+                Add(4, 5),
+            ],
+        ),
+        "factored" => build(
+            6,
+            vec![Add(0, 1), Add(2, 3), Add(4, 5), Mul(6, 7), Mul(9, 8)],
+        ),
+        "shared" => build(
+            6,
+            vec![
+                Add(0, 1),
+                Add(2, 3),
+                Mul(6, 7),
+                Mul(8, 4),
+                Mul(8, 5),
+                Add(9, 10),
+            ],
+        ),
+        "expanded" => {
+            let terms: Vec<_> = (0..8)
+                .map(|i| [i & 1, 2 + ((i >> 1) & 1), 4 + (i >> 2)])
+                .collect();
+            let weighted: Vec<_> = terms.iter().map(|t| (Q::ONE, t.as_slice())).collect();
+            Circuit::from_products(6, &weighted).unwrap()
+        }
+        "unused" => Circuit::new(
+            2,
+            vec![
+                Input(0),
+                Input(1),
+                Mul(0, 1),
+                Mul(2, 2),
+                Mul(3, 3),
+                Mul(4, 4),
+            ],
+            2,
+        )
+        .unwrap(),
+        "degree8" => Circuit::from_products(8, &[(Q::ONE, &[0, 1, 2, 3, 4, 5, 6, 7])]).unwrap(),
+        "flat" => Circuit::from_products(
+            6,
+            &[(Q::ONE, &[0, 1]), (Q::ONE, &[2, 3]), (Q::ONE, &[4, 5])],
+        )
+        .unwrap(),
+        "mixed10" => {
+            let mut gates = vec![Add(0, 1)];
+            gates.extend((2..8).map(|i| Add(i + 8, i)));
+            gates.extend([Mul(16, 8), Mul(17, 9)]);
+            build(10, gates)
+        }
+        _ => unreachable!(),
+    }
+}
+
+struct Fixture {
+    circuit: Circuit<Q>,
+    bits: Vec<Mle<F2>>,
+    base: Vec<Mle<B>>,
+    extension: Vec<Mle<Q>>,
+    point: Vec<Q>,
+    permute: bool,
+}
+
+impl Fixture {
+    fn new(name: &str, n: usize) -> Self {
+        let circuit = graph(name);
+        let bit_count = match name {
+            "mixed10" => 8,
+            "mixed" | "permuted" | "constant" => 1,
+            _ => 0,
+        };
+        let mut rng = Inputs::new(SEED);
+        let bits = (0..bit_count)
+            .map(|_| {
+                Mle::from_evaluations(rng.table(1 << n, |r| F2::from(r.word() & 1 == 1))).unwrap()
+            })
+            .collect();
+        let base = (0..if bit_count > 0 {
+            1
+        } else {
+            circuit.input_count()
+        })
+            .map(|_| Mle::from_evaluations(rng.table(1 << n, binary64)).unwrap())
+            .collect();
+        let extension = (0..usize::from(bit_count > 0))
+            .map(|_| Mle::from_evaluations(rng.table(1 << n, quadratic128)).unwrap())
+            .collect();
+        let point = rng.table(n, quadratic128);
+        Self {
+            circuit,
+            bits,
+            base,
+            extension,
+            point,
+            permute: name == "permuted",
+        }
+    }
+
+    fn columns(&self) -> Vec<Table<'_>> {
+        let mut tables: Vec<_> = self
+            .bits
+            .iter()
+            .map(Table::Bit)
+            .chain(self.base.iter().map(Table::Base))
+            .chain(self.extension.iter().map(Table::Extension))
+            .collect();
+        if self.permute {
+            tables.rotate_right(1);
+        }
+        tables
+    }
+}
+
+struct Instance<'a> {
+    circuit: &'a Circuit<Q>,
+    tables: Vec<Table<'a>>,
+    point: &'a [Q],
+    sum: Q,
+    openings: Vec<Q>,
+}
+
+type State<'a> = (Prover<'a>, Verifier<Q>);
+
+impl<'a> Instance<'a> {
+    fn checked(f: &'a Fixture) -> Self {
+        let tables = f.columns();
+        let point = &f.point;
+        let sum = initial_claim(&f.circuit, point.len(), &tables).unwrap();
+        // Evaluate each original column independently, outside the measured operation.
+        let openings = tables
+            .iter()
+            .map(|t| {
+                let wide = (0..1 << point.len()).map(|i| t.value(i)).collect();
+                Mle::from_evaluations(wide)
+                    .unwrap()
+                    .evaluate(point)
+                    .unwrap()
+            })
+            .collect();
+        let instance = Self {
+            circuit: &f.circuit,
+            tables,
+            point,
+            sum,
+            openings,
+        };
+        let (p, v) = instance.run(instance.start(sum), 0);
+        assert_eq!(p.finish().unwrap(), instance.openings);
+        v.finish()
+            .unwrap()
+            .check(instance.circuit, &instance.openings)
+            .unwrap();
+        instance
+    }
+
+    fn start(&self, sum: Q) -> State<'_> {
+        let n = self.point.len();
+        (
+            Prover::new(self.circuit, n, &self.tables).unwrap(),
+            Verifier::new(self.circuit, n, sum).unwrap(),
+        )
+    }
+
+    fn message((p, v): &mut State<'_>) {
+        v.receive_round(p.round_polynomial().unwrap()).unwrap();
+    }
+
+    fn bind((p, v): &mut State<'_>, r: Q) {
+        v.bind(r).unwrap();
+        p.bind(r).unwrap();
+    }
+
+    fn run<'s>(&self, mut state: State<'s>, from: usize) -> State<'s> {
+        for &r in &self.point[from..] {
+            Self::message(&mut state);
+            Self::bind(&mut state, black_box(r));
+        }
+        state
+    }
+
+    fn proof(&self, sum: Q) -> Q {
+        let (p, v) = self.run(self.start(sum), 0);
+        black_box(p.finish().unwrap());
+        let final_claim = v.finish().unwrap();
+        final_claim
+            .check(self.circuit, black_box(&self.openings))
+            .unwrap();
+        final_claim.value
+    }
+}
+
+fn benchmarks(c: &mut Criterion) {
+    for &name in WORKLOADS {
+        let mut group = common::flat_group(c, format!("sumcheck/{name}"));
+        for n in [8, 12, 16, 18] {
+            if n == 18 && name != "mixed10" {
+                continue;
+            }
+            let fixture = OnceCell::new();
+            let checked = OnceCell::new();
+            // Defer witness generation and validation until Criterion selects this case.
+            let get = || {
+                checked.get_or_init(|| {
+                    Instance::checked(fixture.get_or_init(|| Fixture::new(name, n)))
+                })
+            };
+            group.throughput(Throughput::Elements(1 << n));
+            for stage in [
+                "claim", "first", "bind", "later", "supplied", "total", "convert", "terminal",
+            ] {
+                if stage == "terminal" {
+                    group.throughput(Throughput::Elements(1));
+                }
+                group.bench_function(BenchmarkId::new(stage, n), |b| {
+                    let x = get();
+                    let claim = || initial_claim(x.circuit, n, black_box(&x.tables)).unwrap();
+                    let pending = || {
+                        let mut state = x.start(x.sum);
+                        Instance::message(&mut state);
+                        state
+                    };
+                    match stage {
+                        "claim" => b.iter(claim),
+                        "first" => b.iter(|| {
+                            let mut state = x.start(x.sum);
+                            Instance::message(&mut state);
+                            black_box(state)
+                        }),
+                        "bind" => b.iter_batched_ref(
+                            pending,
+                            |state| Instance::bind(black_box(state), x.point[0]),
+                            BatchSize::PerIteration,
+                        ),
+                        "later" => b.iter_batched(
+                            || {
+                                let mut state = pending();
+                                Instance::bind(&mut state, x.point[0]);
+                                state
+                            },
+                            |state| x.run(black_box(state), 1),
+                            BatchSize::PerIteration,
+                        ),
+                        "supplied" => b.iter(|| x.proof(black_box(x.sum))),
+                        "total" => b.iter(|| x.proof(claim())),
+                        "convert" => b.iter(|| {
+                            for table in black_box(&x.tables) {
+                                for i in 0..1 << n {
+                                    black_box(table.value(i));
+                                }
+                            }
+                        }),
+                        "terminal" => {
+                            let terminal = EvaluationClaim {
+                                point: x.point.to_vec(),
+                                value: x.circuit.evaluate(&x.openings).unwrap(),
+                            };
+                            b.iter(|| {
+                                black_box(&terminal)
+                                    .check(x.circuit, black_box(&x.openings))
+                                    .unwrap()
+                            });
+                        }
+                        _ => unreachable!(),
+                    }
+                });
+            }
+        }
+        group.finish();
+    }
+
+    let mut group = common::flat_group(c, "sumcheck/scaling");
+    let values = Inputs::new(SEED).table(512, quadratic128);
+    let alpha = B::from_bits(2).unwrap();
+    assert!(
+        values
+            .iter()
+            .all(|&x| x.mul_base(alpha) == x * Q::embed(alpha))
+    );
+    group.throughput(Throughput::Elements(512));
+    for mixed in [true, false] {
+        group.bench_function(if mixed { "base" } else { "wide" }, |b| {
+            b.iter(|| {
+                for &x in black_box(&values) {
+                    black_box(if mixed {
+                        x.mul_base(alpha)
+                    } else {
+                        x * Q::embed(alpha)
+                    });
+                }
+            })
+        });
+    }
+}
+
+criterion_group! {
+    name = sumcheck;
+    config = common::criterion();
+    targets = benchmarks
+}
+criterion_main!(sumcheck);

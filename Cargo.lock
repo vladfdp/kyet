@@ -561,6 +561,7 @@ dependencies = [
 name = "kyet-sumcheck"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "kyet-field",
  "kyet-polynomial",
 ]
