@@ -55,12 +55,12 @@ Exercise bits 31, 32, 63, 64, 126 and 127 and every one-hot pair. Use identical 
 | Case | Status | Implementation | Checks | Run | Report |
 | --- | --- | --- | --- | --- | --- |
 | `MT02.ref32.base` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
-| `MT02.ref32.mixed` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
+| `MT02.ref32.mixed` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
 | `MT02.ref32.extension` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
 | `MT02.ref32.chain` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
 | `MT02.ref32.independent` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
 | `MT02.ref64.base` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
-| `MT02.ref64.mixed` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
+| `MT02.ref64.mixed` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
 | `MT02.ref64.extension` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
 | `MT02.ref64.chain` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
 | `MT02.ref64.independent` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
@@ -79,7 +79,7 @@ Compare low and high halves with carryless schoolbook multiplication, recombine 
 | `MT03.kara.partials` | checked | [`ac7ba94b9e`](https://github.com/vladfdp/kyet/commit/ac7ba94b9e2f90a75820c2ae2f3ad7a060c47a42) | GPU probe | — | [report](002-arithmetic.md) |
 | `MT03.kara.recombine` | checked | [`ac7ba94b9e`](https://github.com/vladfdp/kyet/commit/ac7ba94b9e2f90a75820c2ae2f3ad7a060c47a42) | GPU probe | — | [report](002-arithmetic.md) |
 | `MT03.kara.reduce` | checked | [`ac7ba94b9e`](https://github.com/vladfdp/kyet/commit/ac7ba94b9e2f90a75820c2ae2f3ad7a060c47a42) | GPU probe | — | [report](002-arithmetic.md) |
-| `MT03.kara.mixed` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
+| `MT03.kara.mixed` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
 | `MT03.kara.extension` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
 | `MT03.kara.chain` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
 | `MT03.kara.independent` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](004-measurements.md) |
@@ -195,54 +195,54 @@ Compare one dispatch per coordinate with independent CPU evaluation and check ea
 | Case | Status | Implementation | Checks | Run | Report |
 | --- | --- | --- | --- | --- | --- |
 | `MT06.intermediates` | checked | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | hardware tests | — | [report](009-correctness.md) |
-| `MT06.n16.b4.kara.w1.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.kara.w1.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.kara.w1.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.kara.w2.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.kara.w2.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.kara.w2.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.kara.w4.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.kara.w4.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.kara.w4.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.kara.w8.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.kara.w8.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.kara.w8.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w1.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w1.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w1.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w2.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w2.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w2.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w4.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w4.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w4.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w8.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w8.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n16.b4.win16.w8.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w1.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w1.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w1.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w2.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w2.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w2.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w4.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w4.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w4.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w8.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w8.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.kara.w8.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w1.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w1.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w1.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w2.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w2.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w2.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w4.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w4.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w4.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w8.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w8.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
-| `MT06.n20.b4.win16.w8.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](006-evaluation.md) |
+| `MT06.n16.b4.kara.w1.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.kara.w1.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.kara.w1.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.kara.w2.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.kara.w2.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.kara.w2.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.kara.w4.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.kara.w4.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.kara.w4.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.kara.w8.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.kara.w8.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.kara.w8.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w1.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w1.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w1.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w2.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w2.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w2.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w4.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w4.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w4.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w8.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w8.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n16.b4.win16.w8.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w1.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w1.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w1.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w2.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w2.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w2.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w4.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w4.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w4.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w8.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w8.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.kara.w8.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w1.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w1.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w1.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w2.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w2.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w2.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w4.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w4.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w4.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w8.o1` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w8.o2` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
+| `MT06.n20.b4.win16.w8.o4` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](005-fold.md) |
 | `MT06.profiler` | unavailable | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | no xctrace | — | [report](004-measurements.md) |
 
 ### MT07 · Scratch storage
@@ -411,11 +411,24 @@ Compare CPU and GPU at each feasible size. Keep allocated and reused results sep
 | `MT14.n24.b64.evaluate` | excluded | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | 5S budget | — | [report](008-cases.md) |
 | `MT14.n16.b4.combined` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](008-cases.md) |
 | `MT14.n20.b4.combined` | measured | [`f388ba02a5`](https://github.com/vladfdp/kyet/commit/f388ba02a54095d8d9f9c54ac50939a62b755096) | CPU + GPU | both | [report](008-cases.md) |
-| `MT14.review` | active | — | — | — | — |
-| `MT14.defaults` | active | — | — | — | — |
+| `MT14.review` | audited | [`74bcc6d`](https://github.com/vladfdp/kyet/commit/74bcc6d6f396883e19d48f67dc25043aed1487a9) | independent code, coverage and data checks | both, retest, follow-up and Criterion | [audit](final.md#independent-review) |
+| `MT14.defaults` | retained explicit choices | [`74bcc6d`](https://github.com/vladfdp/kyet/commit/74bcc6d6f396883e19d48f67dc25043aed1487a9) | CPU + GPU | retest | [report](final.md) |
 
 ## Scope boundaries
 
 Bit slicing is a particularly interesting deferred experiment. Compare transpose costs, register pressure, spills and retaining bit planes across later operations. General no-copy wrappers and phase 3 work on sumcheck, circuits, additive FFTs and encoding remain deferred.
 
 Other candidates described for later comparison include direct Binary128 products with basis changes, eight-bit challenge maps and multiple batches in flight. They are distinct from the five accepted four-bit positional tables and the public byte maps for fixed basis conversions.
+
+## Retest ledger
+
+The planning IDs above use o for outputs per thread, equivalent to p in the measurement IDs. [008](008-cases.md) expands them to all timed cases. At [74bcc6d](https://github.com/vladfdp/kyet/commit/74bcc6d6f396883e19d48f67dc25043aed1487a9) all 598 IDs ran in final-forward and final-reverse. The [full retest ledger](runs/final-summary.tsv) has one entry per case, including slower implementations. The [additional ledger](runs/follow-summary.tsv) adds a separate 246-case sweep in follow-1 through follow-4. The prerequisite was an executable and checked full baseline. Each measured row passed its output check, with setup success checked separately. Review assignments by MT number above apply to the following rows.
+
+| Group | Individual cases | Owner | Status | Record |
+| --- | ---: | --- | --- | --- |
+| MT01 setup | 12 | Lead | measured | [Retest](013-retest.md) |
+| MT02–04 latency | 33 | Reference | measured | [Single-pair chains](011-latency.md) |
+| MT05 packing | 8 | Lead | measured | [Boundary copies](012-residency.md) |
+| MT06–11, MT14 evaluation | 97 | Products and lead | measured | [Shape sweep](012-residency.md) |
+| MT13, MT14 conversion | 96 | Products | measured | [Conversion scale](010-conversion-scale.md) |
+| MT05 Criterion | 6 | Products | paired | [Revision comparison](runs/criterion-compare.tsv) |

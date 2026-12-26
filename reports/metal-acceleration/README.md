@@ -2,7 +2,7 @@
 
 **Branch-only evidence. Exclude this directory before any merge.** Keep the last evidence commit accessible. Squashing retains the files at the tip.
 
-[Experiment tracker](experiments.md) · [Decision log](decisions.md)
+[Final synthesis and independent audit](final.md) · [Experiment tracker](experiments.md) · [Decision log](decisions.md)
 
 | Implementation | Milestone | Outcome |
 | --- | --- | --- |
@@ -16,5 +16,18 @@
 | dcdc147 | [Equality and conversions](007-maps.md) | CPU agreement, both access policies |
 | f388ba0 | [Measurement protocol](004-measurements.md) | [Folds](005-fold.md), [evaluation](006-evaluation.md), [maps](007-maps.md), [all 598 cases](008-cases.md), [checks](009-correctness.md) |
 
+The branch starts at ae42fa258b8f3d77919b238bc7ee72fe58d6cdba. Review code with `git diff origin/main...HEAD -- . ':(exclude)reports/metal-acceleration/**'`. Run the hardware checks explicitly with `MTL_DEBUG_LAYER=1 cargo test -p kyet-metal -- --ignored --test-threads=1`. Standard workspace tests include the portable checks. The tracker records six memory exclusions and the unavailable offline tools.
 
-The branch starts at ae42fa258b8f3d77919b238bc7ee72fe58d6cdba. Review code with `git diff origin/main...HEAD -- . ':(exclude)reports/metal-acceleration/**'`. Run the hardware checks explicitly with `MTL_DEBUG_LAYER=1 cargo test -p kyet-metal -- --ignored --test-threads=1`. Standard workspace tests include the portable checks. See the tracker for outstanding work.
+## Retest and final decision
+
+At [74bcc6d](https://github.com/vladfdp/kyet/commit/74bcc6d6f396883e19d48f67dc25043aed1487a9) typed packing skips a clearing pass and the explicit Metal fold uses fixed-access Karatsuba. The full harness and matched Criterion target ran again, along with four alternating follow-up processes.
+
+| Report | Contents |
+| --- | --- |
+| [010](010-conversion-scale.md) | Cached basis conversion from 4,096 to 262,144 elements |
+| [011](011-latency.md) | One mixed pair with 1, 64 or 256 dependent steps |
+| [012](012-residency.md) | Four-run evaluation and packing controls |
+| [013](013-retest.md) | Full retest, six matched Criterion comparisons and commands |
+| [Final synthesis](final.md) | Recommendations, regressions, gaps, audit and merge boundary |
+
+The [raw run directory](runs/) contains the original and retest samples, device logs, manifests and aggregate TSVs. [Initial timing protocol](004-measurements.md) · [Retest protocol](013-retest.md)
