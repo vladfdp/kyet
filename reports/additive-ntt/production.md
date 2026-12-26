@@ -1,5 +1,7 @@
 # Public API retest on Apple M1
 
+This second-round report describes the earlier expanded factor tables. See the [million-point retest](million.md) for compact storage, the prepared parallel methods and the latest comparison.
+
 **The reusable 512-point Tower64 plan took 649 ns, versus 3,519 ns for the fastest matched Plonky3 control.** The median paired advantage was 5.42–5.82× across four release builds. The Tower128 plan ranged from 4.99× to 5.52× against Binius64. This is a serial, zero-shift, width-one forward transform of an entire normalized coefficient vector already in native tower coordinates. Both plans had been prepared before timing. Converting a polynomial-basis input or building a plan per call changes the result.
 
 The library comparison uses the [same harness and upstream pins](challenge.md) as the experiment. Plonky3 is at `0d803737`, Binius64 at `caaaf342`. All participants use Rust 1.100.1, the same optimization profile in each process, the same directions in the specified order and the same full-width data. The report lists other hardware and compiler limits in the [index](README.md). The M1 has four performance and four efficiency cores. Runs were serial without pinning on the 8 GiB machine running macOS 26.6.2.

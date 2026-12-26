@@ -44,6 +44,6 @@ The [field conversions](crates/field/src/conversions.rs) connect `Binary64` and 
 
 ## Performance
 
-The [additive NTT report](reports/additive-ntt/README.md) covers the Apple M1 schedule search, comparison with Plonky3 and Binius64, coordinate changes, parallel scaling, and standalone Metal experiments.
+The [million-point study](reports/additive-ntt/million.md) compares Binary64 and Binary128 with optimized upstreams and reports setup, scratch space and regressions. The [additive NTT report](reports/additive-ntt/README.md) covers the Apple M1 schedule search, comparison with Plonky3 and Binius64, coordinate changes, parallel scaling, and standalone Metal experiments.
 
 See the [CPU benchmark guide](benches/README.md) for per-operation and end-to-end workloads, cross-library comparisons, and saved baselines.

@@ -1,0 +1,13 @@
+profile	workers	bits	direction	ordinary	prepared	pairs	ordinary_ns	prepared_ns	speedup	q1	q3	a_speedup	b_speedup
+fat	2	64	forward	kyet-parallel	kyet-radix4-parallel	16	2993083.0	2522708.5	1.18561	1.174755	1.189841	1.18745	1.180682
+fat	2	64	inverse	kyet-parallel	kyet-radix4-parallel	16	3141500.0	2594000.0	1.211644	1.204978	1.213862	1.211491	1.211644
+fat	3	64	forward	kyet-parallel	kyet-radix4-parallel	16	2351000.0	1926896.0	1.257327	1.24404	1.272266	1.26514	1.25244
+fat	3	64	inverse	kyet-parallel	kyet-radix4-parallel	16	2287916.5	1795979.5	1.280822	1.267872	1.290077	1.284125	1.276464
+fat	4	64	forward	kyet-parallel	kyet-radix4-parallel	16	1604458.5	1470854.5	1.167779	1.086589	1.184637	1.116067	1.174282
+fat	4	64	inverse	kyet-parallel	kyet-radix4-parallel	16	1595479.0	1393500.5	1.198643	1.191339	1.206374	1.197242	1.198643
+fat	5	64	forward	kyet-parallel	kyet-radix4-parallel	16	1642812.5	1414521.0	1.201867	1.175474	1.245809	1.213179	1.193987
+fat	5	64	inverse	kyet-parallel	kyet-radix4-parallel	16	1631333.0	1338771.0	1.257304	1.20346	1.288074	1.241801	1.262556
+fat	6	64	forward	kyet-parallel	kyet-radix4-parallel	16	1600479.0	1310687.5	1.229377	1.21089	1.239227	1.230156	1.226637
+fat	6	64	inverse	kyet-parallel	kyet-radix4-parallel	16	1770416.5	1333500.0	1.321571	1.284544	1.363724	1.322517	1.314875
+fat	7	64	forward	kyet-parallel	kyet-radix4-parallel	16	1634750.0	1307625.0	1.279877	1.202322	1.321607	1.291089	1.279877
+fat	7	64	inverse	kyet-parallel	kyet-radix4-parallel	16	1750312.5	1315041.5	1.330925	1.263137	1.373445	1.328908	1.348877

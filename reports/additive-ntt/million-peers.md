@@ -2,6 +2,8 @@
 
 **At 1,048,576 points the fastest prepared kyet plans beat the fastest peers in the final suite by 1.343–1.732× on one thread and 1.323–1.753× with eight workers.** These are warmed, single-polynomial transforms on an Apple M1, on the unshifted Cantor domain in Binary64 and Binary128. The results fall short of 5×. One compiler configuration reversed the advantage for several parallel Binary64 cases. The [main report](million.md) also considers earlier builds and a separate replay on fresh inputs.
 
+The final suite on this page is the broad worker-count sweep of **bf08864**. The subsequent [shipping revision and retest](million.md#paired-results-on-the-shipping-revision) vectorize zero factors and change Binary64 lane handling.
+
 ## Fastest measured times
 
 Each row gives the fastest median in milliseconds on each side. The first four rows use one thread. In the last four, each side chooses its own pool from two to eight workers. The profile and worker count follow the algorithm. Ratios divide peer time by kyet time, so values above one favor kyet. The two sides can select different builds, so these ratios are unpaired. B denotes Binius64. Prefix and split use benchmark adapters with unmodified upstream kernels.

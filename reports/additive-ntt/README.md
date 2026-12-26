@@ -1,8 +1,16 @@
 # Additive NTTs on Apple M1
 
+## Million points
+
+One complete forward transform on eight workers took **1.170 ms in Binary64 and 2.761 ms in Binary128**. The fastest eligible Plonky3 and Binius64 medians across the suites were 1.632 and 3.626 ms, giving **1.395× and 1.313×**. Inverse speedups were 1.400× and 1.786×. This target size remains short of 5×. The in-place plans retain 16 and 48 KiB of factor payload for the Cantor domain.
+
+[Million-point results, including the final vector shortcut](million.md) · [Compiler profiles and peer selection](million-peers.md) · [Full comparison by build and worker count](million-strongest.tsv) · [PMULL variants](million-pmull.md) · [Subfield and redundant coordinates](million-subfield.md)
+
+## 512-point plans and earlier sweeps
+
 **The public 512-point Tower64 forward transform cleared 5× on the Apple M1.** With a reused plan on the unshifted Cantor prefix it took 649 ns versus 3,519 ns for the fastest matched Plonky3 control with thin LTO and one codegen unit. Across four builds, paired median gains were **5.42–5.82×**. Pooling all second-round builds and independent repeats gives 3,460 ns for the fastest peer and 649 ns for the public plan, or **5.33×**. The fastest experimental schedule measured 641 ns, or 5.40× on that same cross-run comparison.
 
-This is one native-coordinate workload. The public Tower128 plan fell just short of 5× against the fastest Binius64 result. At 1,048,576 points the prepared Binary64 and Binary128 calls reached **1.42×** and **1.20×** in the optimized thin-LTO single-codegen-unit comparison. We found no consistent 5× lead over large dense transforms or 10× lead over the fastest peer.
+This is one native-coordinate workload. The public Tower128 plan fell just short of 5× against the fastest Binius64 result. In the second round at 1,048,576 points, the prepared Binary64 and Binary128 calls reached **1.42×** and **1.20×** in the optimized thin-LTO single-codegen-unit comparison. We found no consistent 5× lead over large dense transforms or 10× lead over the fastest peer.
 
 **Setup matters.** A separate 512-point Tower64 run including domain creation, preparation, a forward transform and drop gave only 1.04× over kyet’s earlier mapped route. At 256 points the new one-shot path was slower. These timings answer a different question from the peer comparison with prepared domains.
 
@@ -19,7 +27,7 @@ The [512-point inverse](production.md#interpolation-at-512-points) reached **5.9
 | [Block maps, Fourier slices and register tiles](split.md) | 26,098 timing pairs. Sharing reductions worked. All 720 odd-length Fourier cases lost. |
 | [General domains and truncated output](alternatives.md) | 1,078 labeled cases. Compact Taylor conversion, fused splits, Boolean substitution, irregular prefixes and interpolation. The large prefix speedups produce fewer outputs. |
 
-The full implementation is in [e3f7fa0](https://github.com/vladfdp/kyet/commit/e3f7fa0). The original [main at ae42fa2](https://github.com/vladfdp/kyet/commit/ae42fa258b8f3d77919b238bc7ee72fe58d6cdba) provided Horner evaluation and Newton interpolation on arbitrary points. It had no additive NTT. The internal comparisons use earlier kyet methods. The external comparisons use pinned versions of Plonky3 and Binius64. Each table specifies its timing boundaries.
+The second-round implementation is in [e3f7fa0](https://github.com/vladfdp/kyet/commit/e3f7fa0). The original [main at ae42fa2](https://github.com/vladfdp/kyet/commit/ae42fa258b8f3d77919b238bc7ee72fe58d6cdba) provided Horner evaluation and Newton interpolation on arbitrary points. It had no additive NTT. The internal comparisons use earlier kyet methods. The external comparisons use pinned versions of Plonky3 and Binius64. Each table specifies its timing boundaries.
 
 ## What to use
 
@@ -32,7 +40,7 @@ The full implementation is in [e3f7fa0](https://github.com/vladfdp/kyet/commit/e
 | Extension coefficients on a base domain | `forward_ext`, `inverse_ext` | Mixed products. No table of embedded twiddles. |
 | Interleaved columns | `forward_batch`, `inverse_batch` | Entry j of column c is at j × width + c. All columns share the plan. |
 | Public Tower8 or Tower16 domain | `prepare_batch` then the batch methods | 8 KiB table on little-endian NEON. Multiples of 16 columns avoid partially filled vectors. |
-| Repeated Binary64 or Binary128 transforms on a public affine domain | `prepare_radix4()` | Extra O(n) reusable factor table and no call allocation. |
+| Repeated Binary64 or Binary128 transforms on a public affine domain | `prepare_radix4()` | O(√n) reusable factors, no call-sized scratch. Parallel methods are optional. |
 | Repeated general-direction basis changes | `prepare_monomial()` | O(√n) extra field elements, original dyadic schedule on Cantor chains. |
 | Native Tower64 or Tower128 on the unshifted Cantor prefix through 512 points | `prepare_tower_bytes()` on the corresponding binary plan | Packed factors, no n-word scratch. Returns `None` on other domains. |
 | Other Tower64 or Tower128 data | `forward_tower` or `inverse_tower` on a binary plan | Includes two coordinate changes and n binary scratch entries. Map the original directions and shift as well. |
