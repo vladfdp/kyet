@@ -6,6 +6,7 @@
 //! On little-endian NEON, `--bytes` challenges 16–256 tower points with Binius64's
 //! Rijndael field, counting both changes of byte coordinates on every call.
 //! Use `--tiny` for the same comparison on four and eight points.
+//! Use `--bands` for the degree-sixteen schedules at 512–65,536 points.
 
 #[cfg(all(
     target_arch = "aarch64",
@@ -37,6 +38,7 @@ struct Options {
     tower: bool,
     bytes: bool,
     tiny: bool,
+    bands: bool,
     wide: bool,
     bits: Option<usize>,
     log_rows: Option<usize>,
@@ -56,6 +58,7 @@ impl Options {
             tower: false,
             bytes: false,
             tiny: false,
+            bands: false,
             wide: false,
             bits: None,
             log_rows: None,
@@ -75,6 +78,7 @@ impl Options {
                 "--tower" => options.tower = true,
                 "--bytes" => options.bytes = true,
                 "--tiny" => options.tiny = true,
+                "--bands" => options.bands = true,
                 "--wide" => options.wide = true,
                 "--bits" => options.bits = Some(value().parse().unwrap()),
                 "--log-rows" => options.log_rows = Some(value().parse().unwrap()),
@@ -85,14 +89,18 @@ impl Options {
             }
         }
         options.bytes |= options.tiny;
-        if options.bytes {
-            assert!(!options.shifted, "the byte comparison requires zero shift");
+        if options.bytes || options.bands {
+            assert!(!(options.bytes && options.bands), "pick one tower suite");
+            assert!(
+                !options.shifted,
+                "this tower comparison requires zero shift"
+            );
             if !cfg!(all(
                 target_arch = "aarch64",
                 target_endian = "little",
                 target_feature = "neon"
             )) {
-                panic!("the byte comparison needs little-endian AArch64 NEON");
+                panic!("this tower comparison needs little-endian AArch64 NEON");
             }
             options.tower = true;
         }
@@ -293,7 +301,9 @@ fn main() {
         panic!("build challenge without the parallel feature");
     }
     let options = Options::parse();
-    let mut shapes = if options.tiny {
+    let mut shapes = if options.bands {
+        vec![(9, 1), (10, 1), (11, 1), (12, 1), (16, 1)]
+    } else if options.tiny {
         vec![(2, 1), (3, 1)]
     } else if options.bytes {
         (4..=8).map(|m| (m, 1)).collect()

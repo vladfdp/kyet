@@ -1,6 +1,6 @@
 //! Experimental adapters. Every plan and any reserved scratch outlive the timings.
 
-use super::{Binary64, Binary128, Runner, Shape};
+use super::{Binary64, Binary128, Options, Runner, Shape};
 use kyet_field::{Tower64, Tower128};
 
 #[allow(dead_code)]
@@ -20,6 +20,14 @@ mod leaf;
     target_feature = "neon"
 ))]
 #[allow(dead_code)]
+#[path = "../../../../../crates/polynomial/examples/ntt_bands/packed.rs"]
+mod packed;
+#[cfg(all(
+    target_arch = "aarch64",
+    target_endian = "little",
+    target_feature = "neon"
+))]
+#[allow(dead_code)]
 #[path = "../../../../../crates/polynomial/examples/ntt_bands/straight.rs"]
 mod straight;
 #[cfg(all(
@@ -30,6 +38,12 @@ mod straight;
 #[allow(dead_code)]
 #[path = "../../../../../crates/polynomial/examples/ntt_subfield/kernel.rs"]
 mod subfield;
+#[cfg(all(
+    target_arch = "aarch64",
+    target_endian = "little",
+    target_feature = "neon"
+))]
+use self::subfield as kernel;
 
 #[cfg(all(
     target_arch = "aarch64",
@@ -42,7 +56,7 @@ mod subfield;
 mod shared;
 
 macro_rules! add {
-    ($binary:ident, $tower:ident, $field:ty, $native:ty, $plan:ident) => {
+    ($binary:ident, $tower:ident, $field:ty, $native:ty, $plan:ident, $forward:ident) => {
         /// Adds normalized polynomial-basis candidates including all coordinate changes.
         pub(super) fn $binary(runners: &mut Vec<Runner<'_, $field>>, shape: Shape, shift: $field) {
             #[cfg(all(
@@ -84,7 +98,7 @@ macro_rules! add {
             _runners: &mut Vec<Runner<'_, $native>>,
             _shape: Shape,
             _shift: $field,
-            _include_leaf: bool,
+            _options: &Options,
         ) {
             #[cfg(all(
                 target_arch = "aarch64",
@@ -96,7 +110,27 @@ macro_rules! add {
                 _runners.push(Runner::local("subfield", move |values| {
                     plan.forward_tower(values)
                 }));
-                if _include_leaf {
+                if _options.bands {
+                    for (label, mode) in [
+                        ("bands-direct", packed::Mode::Direct),
+                        ("bands-cached", packed::Mode::Cached),
+                        ("bands-shared", packed::Mode::Shared),
+                    ] {
+                        let plan = packed::Bands::new(_shape.log_rows, mode);
+                        _runners.push(Runner::local(label, move |values| plan.$forward(values)));
+                    }
+                    if _shape.log_rows == 9 {
+                        for (label, mode) in [
+                            ("bands-tail", packed::Mode::Tail),
+                            ("bands-triple", packed::Mode::Triple),
+                        ] {
+                            let plan = packed::Bands::new(9, mode);
+                            _runners
+                                .push(Runner::local(label, move |values| plan.$forward(values)));
+                        }
+                    }
+                }
+                if _options.bytes {
                     use kyet_field::Field as _;
                     assert!((2..=8).contains(&_shape.log_rows) && _shift.is_zero());
                     let short = leaf::$plan::new(_shape.log_rows, _shift);
@@ -130,5 +164,7 @@ macro_rules! add {
     };
 }
 
-add!(binary64, tower64, Binary64, Tower64, Plan64);
-add!(binary128, tower128, Binary128, Tower128, Plan128);
+add!(binary64, tower64, Binary64, Tower64, Plan64, forward64);
+add!(
+    binary128, tower128, Binary128, Tower128, Plan128, forward128
+);

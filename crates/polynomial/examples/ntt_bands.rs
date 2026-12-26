@@ -44,6 +44,9 @@ fn run(m: usize, rounds: usize, reverse: bool) {
     } else {
         vec!["Direct", "Cached", "Shared"]
     };
+    if m == 9 {
+        modes.extend(["Tail", "Triple"]);
+    }
     if reverse {
         modes.reverse();
     }
@@ -128,6 +131,8 @@ fn run(m: usize, rounds: usize, reverse: bool) {
                         m,
                         match mode {
                             "Shared" => Mode::Shared,
+                            "Tail" => Mode::Tail,
+                            "Triple" => Mode::Triple,
                             "Direct" => Mode::Direct,
                             "Cached" => Mode::Cached,
                             _ => unreachable!(),
