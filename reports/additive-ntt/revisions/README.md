@@ -67,3 +67,29 @@ The [polynomial benchmark](../../../crates/polynomial/benches/polynomial.rs) reg
 - `evaluate` includes zero-initializing an allocated result, copying coefficients, basis conversion, the transform and destruction. `horner` evaluates the same polynomial at the precomputed points, including output allocation and destruction. `interpolate` reuses an owned evaluation vector for the inverse, conversion to monomials and trimming trailing zeros. The input clone and output destruction are outside its timer.
 - `extend4` and `padded4` produce n entries from n/4 borrowed entries in a caller-supplied result. They include copying and all arithmetic. The first is systematic and the second uses normalized coefficients.
 - [Field controls](../../../crates/field/benches/field.rs) use 512 products per iteration, writing independent results to a preallocated buffer or folding a dependent chain. The in-place MLE fold halves a freshly cloned table, excluding cloning and destruction.
+
+## Final Binary64 retest
+
+The [23-case follow-up](paired/summary.tsv) compares `3813da7` with [779dabd](https://github.com/vladfdp/kyet/commit/779dabd50327ef70799ec7609721cdda2b16debd) under the same recorder settings. The new forward path pairs products and shares the final register correction, with a stricter preflight check for the slice's byte size. Neither transform adds a heap buffer. The inverse path retains the previous scalar products. This second experiment was prompted by the early batch regression. Ratios in the two experiments should not be multiplied together.
+
+| Workload | Binary64 points | Earlier µs | Final µs | Speedup | Paired range |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Forward | 4,096 | 20.81 | 17.50 | 1.189× | 1.022–1.291× |
+| Forward | 65,536 | 441.19 | 380.49 | 1.162× | 1.043–1.235× |
+| Forward | 1,048,576 | 8,848.60 | 7,654.78 | 1.152× | 1.064–1.251× |
+| Inverse | 65,536 | 351.44 | 341.70 | 0.998× | 0.988–1.061× |
+| Eight-column forward | 256 | 6.49 | 4.72 | 1.238× | 1.185–1.374× |
+| Eight-column forward | 65,536 | 3,439.78 | 2,703.89 | 1.221× | 1.176–1.272× |
+| Monomial evaluation | 65,536 | 829.56 | 750.67 | 1.047× | 1.044–1.105× |
+| Interpolation | 4,096 | 29.62 | 29.53 | 0.979× | 0.967–1.003× |
+| Systematic extension | 65,536 | 348.21 | 320.02 | 1.095× | 1.045–1.095× |
+| Padded forward | 65,536 | 398.34 | 340.10 | 1.164× | 1.124–1.171× |
+
+All three pairs favored the new forward implementation from 4,096 points up and at every eight-column size. Every inverse and interpolation range crosses one. The [six raw runs and three pair reports](paired/) keep all the results. Reproduce this second comparison from the report checkout.
+
+```sh
+runs=$(mktemp -d)
+git worktree add --detach "$runs/ref" 3813da76f7cea0848fdf27710bd39748f5db42fd
+git worktree add --detach "$runs/opt" 779dabd50327ef70799ec7609721cdda2b16debd
+python3 reports/additive-ntt/revisions/compare.py --paired-kernel "$runs/ref" "$runs/opt" "$runs/out"
+```

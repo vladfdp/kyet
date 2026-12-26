@@ -11,11 +11,13 @@ from pathlib import Path
 BASE = "ef8b9167b0b1278fcb60a0ec3ed7eb5c8233a080"
 NEW = "3813da76f7cea0848fdf27710bd39748f5db42fd"
 FILTER = r"^ntt/|^field/kyet-(quadratic128|tower128)/(mul|mul_chain)$|^mle/(tower128|quadratic128)/fold_in_place/16$"
-OPTIONS = ["--filter", FILTER, "--warm-up-time", "0.08", "--measurement-time", "0.25",
+PAIRED = "779dabd50327ef70799ec7609721cdda2b16debd"
+BINARY64_FILTER = r"^ntt/binary64/|^ntt/workflow/(batch8|extend4|evaluate|interpolate|padded4)/"
+OPTIONS = ["--warm-up-time", "0.08", "--measurement-time", "0.25",
            "--sample-size", "15", "--nresamples", "5000"]
 
 
-def record(directory, root, name, revision):
+def record(directory, root, name, revision, selection):
     """Run the exact checkout, retaining completed matches when resuming."""
     path = root / name / "run.json"
     if not path.exists():
@@ -23,9 +25,9 @@ def record(directory, root, name, revision):
         if head != revision or subprocess.check_output(["git", "status", "--short"], cwd=directory):
             raise ValueError(f"{directory} must be a clean checkout of {revision}")
         subprocess.run([sys.executable, "benches/record.py", "--root", root, "--run", name,
-                        *OPTIONS], cwd=directory, check=True)
+                        "--filter", selection, *OPTIONS], cwd=directory, check=True)
     data = json.loads(path.read_text())
-    if data["source"] != {"revision": revision, "status": ""} or data["filter"] != FILTER:
+    if data["source"] != {"revision": revision, "status": ""} or data["filter"] != selection:
         raise ValueError(f"{path} differs from the requested comparison")
     return data
 
@@ -35,16 +37,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ["baseline", "candidate", "root"]:
         parser.add_argument(key, type=Path)
+    parser.add_argument("--paired-kernel", action="store_true",
+                        help="compare the optimized scalar and paired Binary64 kernels")
     args = parser.parse_args()
+    base, candidate, selection = (NEW, PAIRED, BINARY64_FILTER) if args.paired_kernel else (BASE, NEW, FILTER)
     root = args.root.resolve()
     root.mkdir(exist_ok=True, parents=True)
     runs = []
     for trial in range(1, 4):
         before, after = f"before-{trial}", f"after-{trial}"
-        order = [(args.baseline, before, BASE), (args.candidate, after, NEW)]
+        order = [(args.baseline, before, base), (args.candidate, after, candidate)]
         for cwd, name, revision in (order if trial % 2 else reversed(order)):
             print(f"Recording {name}", flush=True)
-            data = record(cwd, root, name, revision)
+            data = record(cwd, root, name, revision, selection)
             # Store a compact copy of the complete manifest and raw samples.
             (root / f"{name}.json").write_text(json.dumps(data, separators=(",", ":"))+"\n")
         report = root / f"pair-{trial}.tsv"

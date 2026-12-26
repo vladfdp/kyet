@@ -81,7 +81,7 @@ Each of the three builds passed the direct checks and the complete 1,024-point s
 
 ## Reproduction
 
-Run at the workspace root with stable Rust and Python 3.10 or later. These experiments use a dedicated executable because the parameter search and paired timings require direct control over each sample. The [workspace guide](../../benches/README.md#stable-comparisons-across-revisions) covers revision comparisons with fixed Criterion definitions.
+Run at the workspace root with stable Rust and Python 3.10 or later. Commit `3caad81` contains the driver, scripts, `--zero` option and original field arithmetic. These experiments use a dedicated executable because the parameter search and paired timings require direct control over each sample. The [workspace guide](../../benches/README.md#stable-comparisons-across-revisions) covers revision comparisons with fixed Criterion definitions.
 
 ```sh
 set -eu
