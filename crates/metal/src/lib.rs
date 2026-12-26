@@ -33,3 +33,9 @@ impl std::error::Error for Error {}
 mod dispatch;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub use dispatch::MetalContext;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod batch;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod fold;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+pub use batch::{Coordinate, MetalBatch};

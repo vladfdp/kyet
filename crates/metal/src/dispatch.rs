@@ -14,6 +14,8 @@ unsafe extern "C" {}
 type Handle<T> = Retained<ProtocolObject<T>>;
 const SOURCE: &str = concat!(
     "#include <metal_stdlib>\nusing namespace metal;\n",
+    include_str!("../shaders/reference.metal"),
+    include_str!("../shaders/fold.metal"),
     include_str!("../shaders/probe.metal")
 );
 
@@ -21,6 +23,8 @@ const SOURCE: &str = concat!(
 ///
 /// Operations wait for completion. Create one context and reuse it across calls.
 pub struct MetalContext {
+    pub(crate) identity: std::rc::Rc<()>,
+    pub(crate) pool: Vec<Buffer>,
     device: Handle<dyn MTLDevice>,
     queue: Handle<dyn MTLCommandQueue>,
     library: Handle<dyn MTLLibrary>,
@@ -31,7 +35,7 @@ pub struct MetalContext {
 // A buffer has one Rust owner. No mapping may escape a synchronous operation.
 pub(crate) struct Buffer {
     raw: Handle<dyn MTLBuffer>,
-    private: bool,
+    pub(crate) private: bool,
 }
 
 impl Buffer {
@@ -86,6 +90,8 @@ impl MetalContext {
                 .newLibraryWithSource_options_error(&NSString::from_str(SOURCE), Some(&options))
                 .map_err(|e| Error::Compile(e.to_string()))?;
             Ok(Self {
+                identity: std::rc::Rc::new(()),
+                pool: Vec::new(),
                 device,
                 queue,
                 library,
