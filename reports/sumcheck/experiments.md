@@ -1,6 +1,6 @@
 # Experiment tracker
 
-Each row names a separate check or comparison. The run tables linked by each report expand workload, stage, variant and size into individual observations. Representative sizes are 8, 12 and 16 variables, with 18 added for mixed10. Tail, validation and algebra tests use the stated smaller cases. A dash means no timing is applicable or the prerequisite is pending.
+Each row names a separate check or comparison. The run tables linked by each report expand workload, stage, variant and size into individual observations. Representative sizes are 8, 12 and 16 variables, with 18 added for mixed10. Tail, validation and algebra tests use the stated smaller cases. SC09B and SC09C followed the combined selection review to isolate memory pressure. See the [final assessment](final.md) for reproduction and scope.
 
 | Case | Work | Owner | Needs | Reviewer | Status | Implementation | Checks, run and evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC01.13 | shared heterogeneous graph | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
 | SC01.14 | direct equality enumeration at d+1 points | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
 | SC01.15 | remaining claims and terminal inputs | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
-| SC01.16 | Tower2 square cancellation | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
+| SC01.16 | Tower2 square cancellation | Circuit | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
 | SC01.17 | genuine cubic | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
 | SC01.18 | shared reduction vector | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
 | SC01.19 | bad shapes and IDs | Oracle | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
@@ -71,7 +71,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC05.03 | seven products end-to-end | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
 | SC05.04 | fixed alpha supplied | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
 | SC05.05 | fixed alpha end-to-end | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
-| SC05.06 | fixed scaling | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
+| SC05.06 | fixed scaling | Coordinator + Oracle | SC02 + SC04 | Tables | verified | df84b15 + 4b7ac90 | [sc02-base scaling](002-sc02.md) and [sc05-alpha in context](005-sc05.md) |
 | SC05.07 | higher degree convolution | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
 | SC05.08 | higher degree interpolation | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
 | SC05.09 | out-of-range fallback | Oracle | SC04 | Coordinator | verified | 4b7ac90 | [checks + sc05-ref series](005-sc05.md) |
@@ -114,7 +114,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC10.06 | automatic selection | Coordinator | SC03–09 | Peers | verified | 1f38729 | [checks + sc10b-ref series](011-sc10b.md) |
 | SC10.07 | default versus full reference | Coordinator | SC03–09 | Peers | verified | 1f38729 | [checks + sc10b-ref series](011-sc10b.md) |
 | SC10.08 | regressions | Coordinator | SC03–09 | Peers | verified | 1f38729 | [checks + sc10b-ref series](011-sc10b.md) |
-| SC10.09 | independent audit | Coordinator | SC03–09 | Peers | pending | — | — |
+| SC10.09 | independent audit | Tables | SC01–10 and SC09B/C | Oracle + Circuit | verified | d7430b8 | [acceptance and raw audit](final.md) |
 | SC10.A01 | reference in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-ref](010-sc10a.md) |
 | SC10.A02 | native in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-nat](010-sc10a.md) |
 | SC10.A03 | fused in both orders | Coordinator | SC03–09 | Circuit + Tables | verified | 638de87 | [checks and sc10a-fuse](010-sc10a.md) |

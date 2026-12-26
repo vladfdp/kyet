@@ -2,7 +2,7 @@
 
 **Branch only. Exclude all of `reports/sumcheck/` before landing.** Preserve this evidence at its last report-bearing commit. A squash alone would include it.
 
-[Experiment tracker](experiments.md) · [Decision log](decisions.md)
+[Final synthesis and reproduction](final.md) · [Experiment tracker](experiments.md) · [Decision log](decisions.md)
 
 | Step | Implementation | Evidence | State |
 | --- | --- | --- | --- |
@@ -20,4 +20,4 @@
 | SC09B | `83247d79632f1f2ea30c8592b1c416e6dfc57f9f` | [Fusion across a memory-intensive pause](012-sc09b.md) | 6 runs, checks passed |
 | SC09C | `cf6fcbfa1b539e3f4a67f29bb95323ceb65d1e40` | [Matched allocation and reversed cache conditions](013-sc09c.md) | 8 runs, checks passed |
 
-Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. Remaining work is listed in the tracker.
+Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The independent audit covered all 160 tracker entries and all 110 runs. The final [audit script](audit.py) checks the published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.

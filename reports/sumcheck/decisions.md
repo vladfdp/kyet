@@ -54,3 +54,9 @@ Keep the separate fold. Fusion slowed every bind-plus-delivery trial on mixed10 
 ## 2026-12-26 · SC09C
 
 Retain separate folding after the controlled repeat. At 18 variables the fused interval was slower by 2.2% to 5.8% with equal probe storage. All 16 matched comparisons favored separate calls. [Evidence and alternatives](013-sc09c.md).
+
+## 2026-12-26 · Final review
+
+- Keep the measured selector and full reference side by side. Guard every automatic table lookup with validation. The first unhinted quadratic uses three products, including explicit claim requests. Disable automatic native work above degree eight or where it would displace nonlinear squaring. A missing-sum cubic can fall back to a graph with unused squares, so that fallback retains specialization. [Selection evidence](011-sc10b.md).
+- Preserve the original and corrected pressure trials separately. The second matches allocation lifetime and reverses condition as well as engine order. Both favor separate binding. No hardware counters were available. Keep the direct timings and derived traffic estimates separate. [Matched trial](013-sc09c.md).
+- Publish an independent Git-based data audit and retain the complete raw records. Review corrected the scaling attribution, Tower2 test owner, terminal read accounting, SC10A scheduling and fusion wording, and one rounded ratio. No recorded samples changed. Clarify state ownership, allocator limits and local delivery costs in the shipping guides. [Final assessment and merge boundary](final.md).
