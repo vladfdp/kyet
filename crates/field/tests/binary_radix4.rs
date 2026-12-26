@@ -114,3 +114,41 @@ fn columns_check_lengths_before_writing() {
     assert_eq!([a, b, d], [[F::ONE; 3]; 3]);
     assert_eq!(c, [F::ZERO; 2]);
 }
+
+macro_rules! check_translations {
+    ($name:ident,$f:ty) => {
+        #[test]
+        fn $name() {
+            type F = $f;
+            let make = |i: usize| {
+                F::from_bits(
+                    (i as u128).wrapping_mul(0x74dc_ec33_9157_4984_5d07_72cc_91d1_3669) as _,
+                )
+                .unwrap()
+            };
+            let delta = make(77);
+            for count in [1, 2, 7, 16, 128] {
+                let offset = [make(5), make(7)];
+                let pairs = (0..count)
+                    .map(|i| [make(i + 5), make(i + 7)])
+                    .collect::<Vec<_>>();
+                let expanded = pairs
+                    .iter()
+                    .map(|&[a, b]| [a + offset[0], b + offset[1]])
+                    .collect::<Vec<_>>();
+                for h in [0, 1, 2, 3, 4, 19] {
+                    let input = (0..4 * h * count).map(make).collect::<Vec<_>>();
+                    let mut expected = input.clone();
+                    F::radix4_forward(&mut expected, &expanded, delta);
+                    let mut data = input.clone();
+                    F::radix4_forward_translated(&mut data, &pairs, offset, delta);
+                    assert_eq!(data, expected);
+                    F::radix4_inverse_translated(&mut data, &pairs, offset, delta);
+                    assert_eq!(data, input);
+                }
+            }
+        }
+    };
+}
+check_translations!(translated_64, Binary64);
+check_translations!(translated_128, Binary128);

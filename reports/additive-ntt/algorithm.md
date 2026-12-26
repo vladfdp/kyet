@@ -7,7 +7,7 @@
 | n normalized novel coefficients | `forward` | n values, in place | Constant |
 | n values | `inverse` | n novel coefficients, in place | Constant |
 | w columns of n coefficients or values | `forward_batch`, `inverse_batch` | Same interleaved layout | Constant |
-| Repeated Binary64 or Binary128 transforms | `prepare_radix4` then `forward`, `inverse` or their batch forms | Same interleaved layout | 2 floor(n/3) retained field elements, constant call scratch |
+| Repeated Binary64 or Binary128 transforms | `prepare_radix4` then `forward`, `inverse` or their batch forms | Same interleaved layout | O(√n) retained field elements, constant scratch per worker |
 | Repeated monomial conversions on a public domain | `prepare_monomial` then either conversion | Same length in place | O(√n) retained field elements on general directions, constant call scratch |
 | Tower8 or Tower16 columns on a public domain | `prepare_batch` then `forward_batch` or `inverse_batch` | Same interleaved layout | 8 KiB table per prepared plan on little-endian NEON and two 16-entry temporaries for partial vectors |
 | n extension coefficients or values on a base-field domain | `forward_ext`, `inverse_ext` | Same extension field, in place | Constant |
@@ -69,15 +69,26 @@ For Tower8 and Tower16, a [prepared plan](../../crates/polynomial/src/additive/s
 
 ### Reusing factors
 
-The [prepared radix-four plan](../../crates/polynomial/src/additive/binary.rs) accepts arbitrary independent public directions over Binary64 and Binary128. For a row consisting of two consecutive levels, store the parent and left factors for each block. The right factor is the left factor plus the first child increment. When j advances, the changed parent factor uses increment k where k is the number of trailing zero bits in the new j. The left factor uses increment k+1 plus increment zero, since the low bit of 2j stays clear. This works even when the directions are not a Cantor chain.
+The [prepared radix-four plan](../../crates/polynomial/src/additive/binary.rs) accepts arbitrary independent public directions over Binary64 and Binary128. For two consecutive levels, the parent and left factors are affine functions of the block index j. The right factor is the left factor plus the first child increment. When j advances, the changed parent factor uses increment k where k is the number of trailing zero bits in the new j. The left factor uses increment k+1 plus increment zero, since the low bit of 2j stays clear.
 
-There are floor(n/3) blocks across all such rows. The [field operations](../../crates/field/src/arithmetic/radix4.rs) use a scalar fallback and share unreduced products on Apple AArch64 with AES and NEON. The [derivation](split.md) covers both directions. The library stores two field elements even at degree 128, computing the two shifted columns once per block. The original 128-bit benchmark instead retains the columns in its tables. This reduces the library's stored payload by half. An unpaired top level runs first for evaluation and last for interpolation. An empty set of levels is the identity.
+For a row of 2^b blocks split j into high and low bits at s = min(b, max(8, ceil(b/2))). Each factor pair T obeys
+
+```text
+j = h · 2^s + r
+T(j) = T(r) + (T(h · 2^s) + T(0))
+```
+
+The two sets of index bits are disjoint. The second parenthesis removes the affine offset. The low table contains 2^s pairs and the high table contributes 2^(b−s) more only when b > s. To advance h, remove the first s parent directions or the corresponding child prefix from the increment for that jump. The [translated field operations](../../crates/field/src/arithmetic/radix4.rs) apply one high pair across a slice of the low table. A power-of-two tile starts at a multiple of its own block count, so its blocks fit in one low table or cover an integer number of them. Interleaved widths scale the byte offsets without changing block indices. This works on every ordered independent basis, including nonzero shifts.
+
+The counts decrease geometrically across rows once b exceeds 16. Total preparation and field storage are O(√n). At 2²⁰ points this uses 2,729 pairs, down from 349,525. The payload is 43,664 bytes for Binary64 or 87,328 bytes for Binary128, plus 20 vector headers, the outer vector and the borrowed domain. The [field operations](../../crates/field/src/arithmetic/radix4.rs) use a scalar fallback and share unreduced products on Apple AArch64 with AES and NEON. The [derivation](split.md) covers both directions. The library computes the shifted Binary128 columns once per block. An unpaired top level runs first for evaluation and last for interpolation. An empty set of levels is the identity.
 
 The [tower plan](../../crates/polynomial/src/additive/prepared_tower.rs) is a separate choice for native coordinate words on tiny domains. Preparation returns `None` if the shift is nonzero, the basis is not the selected Cantor prefix or its length exceeds nine. At preparation, little-endian NEON uses an 8 KiB table and up to 256 factors to form the packed triples. Both directions use the same triples. At 512 points a shared correction applies to the upper half of the last layer, as in the Tail experiment. The [subfield study](subfield.md) explains the byte linear maps.
 
 ### Parallel and systematic transforms
 
 The parallel implementation distributes the largest layers across disjoint column ranges and then assigns independent subtransforms to Rayon tasks. Each task reconstructs starting twiddles from its absolute block index. There is no in-place permutation or shared writable scratch. Pool startup, task balance and scheduling can dominate small jobs. Serial calls never require Rayon.
+
+For `prepare_radix4()`, the parallel methods evaluate the broad layers by processing four matching ranges of columns per task. The layers inside a block have a common pair of factors and an offset for the right child. Each work item has exclusive access to its four slices. Rayon completes a broad layer pair before starting the next. Once enough independent contiguous ranges exist, a worker processes all remaining pairs in its range, tiling inside it with at most 4,096 words per tile. The inverse walks the pairs in the opposite order, preserving each block’s absolute index. Short inputs and single-worker pools take the serial path. No permutation, extra field buffer or per-call twiddle allocation is required.
 
 The systematic path first copies the prefix into the output. When k < n the first parity block holds the inverse of that prefix. This is the unique degree-below-k interpolant. Every skipped upper layer would pair a coefficient with zero, producing two copies. Copying these coefficients and starting the transform at depth log₂ k therefore evaluates the parity blocks directly. This saves the butterflies for the already known prefix. The total is n log₂(k)/2 butterflies plus linear input and output traffic. For k = n the result is a copy. For k = 1 every result equals the input constant.
 

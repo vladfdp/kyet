@@ -59,7 +59,7 @@ macro_rules! layer {
             /// input length is not divisible by four times its length.
             #[inline]
             pub fn radix4_forward(data: &mut [Self], factors: &[[Self; 2]], delta: Self) {
-                Self::radix4::<false>(data, factors, delta);
+                Self::radix4::<false>(data, factors, [Self::ZERO; 2], delta);
             }
 
             /// Reverses [`Self::radix4_forward`] with the same public factors.
@@ -72,7 +72,45 @@ macro_rules! layer {
             /// input length is not divisible by four times its length.
             #[inline]
             pub fn radix4_inverse(data: &mut [Self], factors: &[[Self; 2]], delta: Self) {
-                Self::radix4::<true>(data, factors, delta);
+                Self::radix4::<true>(data, factors, [Self::ZERO; 2], delta);
+            }
+
+            /// Applies [`Self::radix4_forward`] with a shared translation.
+            ///
+            /// Adds the two public offsets to every factor pair componentwise.
+            /// This lets multiple blocks reuse a short table of factors. Uses
+            /// constant scratch and the same block layout as the ordinary layer.
+            ///
+            /// # Panics
+            ///
+            /// Panics before writing on an empty factor list or if the length
+            /// is not divisible by four times the number of factor pairs.
+            #[inline]
+            pub fn radix4_forward_translated(
+                data: &mut [Self],
+                factors: &[[Self; 2]],
+                offset: [Self; 2],
+                delta: Self,
+            ) {
+                Self::radix4::<false>(data, factors, offset, delta);
+            }
+
+            /// Reverses [`Self::radix4_forward_translated`] in constant scratch.
+            ///
+            /// Uses the same public factors, offset, delta and block layout.
+            ///
+            /// # Panics
+            ///
+            /// Panics before writing on an empty factor list or if the length
+            /// is not divisible by four times the number of factor pairs.
+            #[inline]
+            pub fn radix4_inverse_translated(
+                data: &mut [Self],
+                factors: &[[Self; 2]],
+                offset: [Self; 2],
+                delta: Self,
+            ) {
+                Self::radix4::<true>(data, factors, offset, delta);
             }
 
             /// Applies one pair of additive layers to four disjoint columns.
@@ -131,7 +169,12 @@ macro_rules! layer {
             }
 
             #[inline]
-            fn radix4<const INV: bool>(data: &mut [Self], factors: &[[Self; 2]], delta: Self) {
+            fn radix4<const INV: bool>(
+                data: &mut [Self],
+                factors: &[[Self; 2]],
+                offset: [Self; 2],
+                delta: Self,
+            ) {
                 assert!(!factors.is_empty() && data.len().is_multiple_of(4 * factors.len()));
                 if data.is_empty() {
                     return;
@@ -147,10 +190,11 @@ macro_rules! layer {
                     || h.is_multiple_of(2)
                     || (h == 1 && factors.len().is_multiple_of(2))
                 {
-                    return pmull::$operation::<INV>(data, factors, delta, h);
+                    return pmull::$operation::<INV>(data, factors, offset, delta, h);
                 }
                 for (block, &[t, l]) in data.chunks_exact_mut(4 * h).zip(factors) {
                     let [a, b, c, d] = quarters(block);
+                    let (t, l) = (t + offset[0], l + offset[1]);
                     for (((w, x), y), z) in a.iter_mut().zip(b).zip(c).zip(d) {
                         scalar::<INV, _>([w, x, y, z], [t, l, l + delta]);
                     }

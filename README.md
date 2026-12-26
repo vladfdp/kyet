@@ -32,7 +32,7 @@ Build a reusable plan with `AdditiveNtt::<Binary64>::cantor(log_size, shift)` or
 - Use `evaluate` and `interpolate` for monomial polynomials. Use `forward` and `inverse` to transform a full table of normalized novel-basis coefficients in place without heap scratch.
 - Use `forward_padded` for a shorter coefficient table and `extend` for a systematic encoding of a prefix of evaluations. Both write a caller-supplied buffer.
 - Interleave columns at `row * width + column` for `forward_batch` and `inverse_batch`. For public Tower8 and Tower16 domains, `prepare_batch` can reuse byte-field multiplication tables. Use `forward_ext` and `inverse_ext` for extension coefficients on a base-field domain.
-- For repeated Binary64 or Binary128 transforms on a public affine domain, `prepare_radix4` caches two factors per four-way block. `prepare_monomial` separately caches the power tables for repeated general-direction basis changes.
+- For repeated Binary64 or Binary128 transforms on a public affine domain, `prepare_radix4` uses O(√n) cached factors. The prepared plan also provides `forward_parallel` and `inverse_parallel` with the optional `parallel` feature. `prepare_monomial` separately caches the power tables for repeated general-direction basis changes.
 - For native Tower64 or Tower128 data, `prepare_tower_bytes` on a binary plan returns a direct, scratch-free plan for canonical unshifted Cantor prefixes of up to 512 points. Other domains can use `forward_tower` and `inverse_tower` with conversion scratch.
 - The optional `parallel` feature enables Rayon for large, single-column transforms and requires `std`. The serial API works with `no_std` and `alloc`.
 

@@ -160,7 +160,13 @@ fn unpack(x: V) -> [F; 2] {
 
 /// Two independent columns, or two consecutive length-four blocks.
 #[inline]
-pub(super) fn packed64<const INV: bool>(data: &mut [F], maps: &[[F; 2]], delta: F, h: usize) {
+pub(super) fn packed64<const INV: bool>(
+    data: &mut [F],
+    maps: &[[F; 2]],
+    [p, q]: [F; 2],
+    delta: F,
+    h: usize,
+) {
     let shift = duplicate(delta.to_bits());
     if h == 1 {
         for (v, &[[t, l], [u, k]]) in data
@@ -169,8 +175,8 @@ pub(super) fn packed64<const INV: bool>(data: &mut [F], maps: &[[F; 2]], delta: 
             .iter_mut()
             .zip(maps.as_chunks::<2>().0)
         {
-            let t = pack(t.to_bits(), u.to_bits());
-            let l = pack(l.to_bits(), k.to_bits());
+            let t = xor(pack(t.to_bits(), u.to_bits()), duplicate(p.to_bits()));
+            let l = xor(pack(l.to_bits(), k.to_bits()), duplicate(q.to_bits()));
             let x = core::array::from_fn(|i| pack(v[i].to_bits(), v[i + 4].to_bits()));
             for (i, pair) in quad::<INV, Pair64>(x, [t, l, xor(l, shift)])
                 .into_iter()
@@ -182,7 +188,8 @@ pub(super) fn packed64<const INV: bool>(data: &mut [F], maps: &[[F; 2]], delta: 
         return;
     }
     for (block, &factors) in data.chunks_exact_mut(4 * h).zip(maps) {
-        apply64::<INV>(quarters(block), factors, delta, shift);
+        let [t, l] = factors;
+        apply64::<INV>(quarters(block), [t + p, l + q], delta, shift);
     }
 }
 
@@ -234,10 +241,17 @@ fn columns(f: G) -> [V; 2] {
 
 /// Compute a shifted column once per multiplier and reuse it across the block.
 #[inline]
-pub(super) fn packed128<const INV: bool>(data: &mut [G], maps: &[[G; 2]], delta: G, h: usize) {
+pub(super) fn packed128<const INV: bool>(
+    data: &mut [G],
+    maps: &[[G; 2]],
+    [p, q]: [G; 2],
+    delta: G,
+    h: usize,
+) {
     let shift = columns(delta);
     for (block, &factors) in data.chunks_exact_mut(4 * h).zip(maps) {
-        apply128::<INV>(quarters(block), factors, delta, shift);
+        let [t, l] = factors;
+        apply128::<INV>(quarters(block), [t + p, l + q], delta, shift);
     }
 }
 
