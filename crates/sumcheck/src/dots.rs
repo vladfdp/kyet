@@ -130,16 +130,26 @@ impl ProductProver<'_> {
                         };
                         t
                     });
-                    let (lo, hi) = coefficients::<B, Sum>(pair);
-                    constant += weight.mul_base(lo.finish());
-                    leading += weight.mul_base(hi.finish());
+                    let (lo, hi) = if ids[0] == ids[1] {
+                        crate::direct::square(pair[0], 1)
+                    } else {
+                        let (lo, hi) = coefficients::<B, Sum>(pair);
+                        (lo.finish(), hi.finish())
+                    };
+                    constant += weight.mul_base(lo);
+                    leading += weight.mul_base(hi);
                 }
             }
             Columns::Extension(tables) => {
                 for &(ids, weight) in &self.batch.terms {
-                    let (lo, hi) = coefficients::<Q, [Sum; 3]>(ids.map(|id| &tables[id]));
-                    constant += weight * lo.finish();
-                    leading += weight * hi.finish();
+                    let (lo, hi) = if ids[0] == ids[1] {
+                        crate::direct::square(&tables[ids[0]], 1)
+                    } else {
+                        let (lo, hi) = coefficients::<Q, [Sum; 3]>(ids.map(|id| &tables[id]));
+                        (lo.finish(), hi.finish())
+                    };
+                    constant += weight * lo;
+                    leading += weight * hi;
                 }
             }
         }

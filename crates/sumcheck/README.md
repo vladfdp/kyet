@@ -142,7 +142,7 @@ Use `group.openings(&point, SelectorWeights::Blocks)` to scale each selector onc
 
 When each selected gate multiplies two input gates and all tables are Binary64, including unused columns, use `let products = batch.combine_products(&weights)?;`. The statements, timing of verifier randomness and independent opening requirements are the same as for `Batch::combine`. Repeated inputs, squares, duplicate claims, disjoint pairs and arbitrary sharing are allowed. The prover uses `products.prover(&tables)?`. The verifier derives the same weighted statement independently and uses `products.statement().verifier()?` followed by `products.statement().check(&terminal, &openings)?`. Other gate shapes or input fields can use the general batch API.
 
-This path scans the two input columns of each product directly. It shares folds by input ID, but reads shared columns again for each product. The required per-round coefficient scratch is constant. The weighted statement, input tables, folded tables, ordered product list and verifier state remain live separately.
+After validating every term, the prover sorts the unordered input pairs in place and adds the weights of identical pairs. For `m` claims this costs `O(m log m)` setup time. Each remaining pair with nonzero weight requires one scan per round. For a square the prover sums even and odd entries separately and squares the constant and slope sums. Different pairs still reread shared columns, but folds are shared by input ID. Coefficient scratch per scan is constant. The weighted statement, input tables, folded tables, pair list and verifier state remain live separately. Even complete cancellation preserves the public statement and all original opening obligations.
 
 ## Products of three input sums
 
