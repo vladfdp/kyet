@@ -204,3 +204,7 @@ Retain selected arithmetic as rounds shrink. Let explicit direct callers keep th
 ## 2026-12-31 · SC42
 
 Use owned iteration and a terminal pair state. Keep the low-to-high variable order and validate all independent openings.
+
+## 2026-12-31 · SC43
+
+Try all four combinations on shared input IDs. Keep the public statement unchanged and perform cancellation in the internal evaluation list only.

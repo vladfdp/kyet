@@ -463,3 +463,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC42.01 | Form materialization and recompute control | Coordinator + implementation team | SC41 | Independent cross-review | verified | c90fb8b | [Evidence](048-sc42.md) |
 | SC42.02 | Dense and packed prefix caches | Coordinator + implementation team | SC41 | Independent cross-review | verified | c90fb8b | [Evidence](048-sc42.md) |
 | SC42.03 | Final-pair and intermediate-delay controls | Coordinator + implementation team | SC41 | Independent cross-review | verified | c90fb8b | [Evidence](048-sc42.md) |
+| SC43.01 | Square without merging | Coordinator + implementation team | SC42 | Independent cross-review | verified | 24aac3f | [Evidence](049-sc43.md) |
+| SC43.02 | Merge without square | Coordinator + implementation team | SC42 | Independent cross-review | verified | 24aac3f | [Evidence](049-sc43.md) |
+| SC43.03 | Combined squares and merging | Coordinator + implementation team | SC42 | Independent cross-review | verified | 24aac3f | [Evidence](049-sc43.md) |
+| SC43.04 | Cancelled and distinct controls | Coordinator + implementation team | SC42 | Independent cross-review | verified | 24aac3f | [Evidence](049-sc43.md) |
