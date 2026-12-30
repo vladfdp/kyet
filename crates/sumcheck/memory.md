@@ -3,7 +3,7 @@
 These are peak live **table payloads** in MiB for `N = 2^18` vertices.
 They are estimates from the allocations, excluding gate and protocol
 scratch below, spare capacity, allocator overhead, stacks and application
-storage. Resident memory can differ substantially.
+storage. Resident memory can differ substantially. The timed fixture column refers to the original Criterion suite. The review runner retains additional independent fixtures outside the measurement.
 A packed Boolean column costs 32 KiB, dense Boolean 0.25 MiB, Binary64
 2 MiB and Quadratic128 4 MiB. One retained half-length folded column
 costs 2 MiB. Count shared inputs once for physical storage and once per
@@ -24,7 +24,7 @@ with your memory budget and allow for other live data.
 | Three extension factors, including dense equality | 12 | 6 | 18 | 18 |
 | Two extension factors and structured equality | 8 | 4 | 12 | 12 |
 | Six Binary64 inputs, ordinary or recomputed forms | 12 | 12 | 24 | 24 |
-| Same six, materialized forms | 12 | 6 base + 6 folded | 24 | 24 |
+| Same six, materialized forms | 12 | 8 across base and folded forms | 20 | 20 |
 | Eight Binary64 inputs, degree eight | 16 | 16 | 32 | 32 |
 | Four shared / disjoint products, separate serial proofs | 10 / 16 | 4 | 14 / 20 | 14 / 20 |
 | Same products, weighted, factored or direct batch | 10 / 16 | 10 / 16 | 20 / 32 | 20 / 32 |
@@ -65,16 +65,20 @@ one original at a time temporarily adds 6 MiB to the original inputs.
   (20,480 bytes combined). Packed selectors use 43,136 bytes including
   eight results. Both index witness-dependent tables.
 - For a general circuit with less room, delay the first `a` stored
-  folds. When `a < n`, the retained tables cost `8Nk / 2^a` bytes
-  and the prover reads the original sources `a + 2` times. Full
-  streaming keeps the originals, skips all stored folds and reads the
-  sources `n + 1` times. At 18 variables these counts are 2, 4, 6 and
-  19 for the four packed schedules above. Add one pass to compute
-  the sum if needed. Prefix storage is at most 4,416 bytes here.
+  folds. When `a + 1 < n`, the retained tables cost `8Nk / 2^a` bytes.
+  Otherwise no dense tables are needed. When a + 1 ≥ n > 0 the final
+  reconstructed pair buffer of `32k` bytes survives until the openings
+  are computed. Budget separately for the `16k`-byte result vector.
+  The source pass count per column is `min(a + 2, n)` for positive
+  dimension and one for zero variables. At 18 variables these counts
+  are 2, 4, 6 and 18 for the four packed schedules above. Add one
+  pass to compute the sum if needed. Prefix storage is at most 4,384
+  bytes here and is released on transition to dense tables or final pairs.
 - For a verified product of three Binary64 sums, materialization uses
-  less peak table storage than recomputation only above six inputs.
-  It drops the three base sums after the first bind and drops folded
-  forms before reevaluating originals with 2 MiB scratch. The formal
+  less peak table storage than recomputation above four inputs for positive dimension.
+  Each of the three base sums drops immediately after its own first
+  fold. At most four forms of `8N` bytes each coexist. The folded forms
+  drop before reevaluating originals with 2 MiB scratch. The formal
   check precedes materialization and permits 16,384 terms before
   cancellation, up to 640 KiB of term fields on a 64-bit target plus
   per-gate metadata and transient vector growth.

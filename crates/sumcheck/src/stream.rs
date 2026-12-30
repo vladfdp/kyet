@@ -215,12 +215,20 @@ impl Prefix {
     }
 }
 
+enum Storage {
+    Prefix(Prefix),
+    Dense(Vec<Mle<Q>>),
+    // Retain the last reconstructed pair per input and the final challenge.
+    Last(Vec<(Q, Q)>, Q),
+}
+
 /// An interactive prover that trades extra source reads for smaller working tables.
 ///
 /// A delay of `t` skips storing the first `t` folds. Until then each message
 /// reconstructs adjacent pairs directly from the original columns. Bind
-/// `t + 1` materializes the reduced tables, then folds reuse them in place.
-/// With `t = n`, [`Self::finish`] evaluates each source once at the final point.
+/// `t + 1` materializes the reduced tables if another round remains.
+/// For `t >= n − 1`, reuse the final message's input pairs at [`Self::finish`]
+/// instead of rereading the sources. Zero variables need no rounds.
 /// The protocol, coefficient order and challenge order match [`crate::Prover`].
 ///
 /// ```
@@ -245,8 +253,7 @@ pub struct StreamingProver<'a> {
     delay: usize,
     bound: usize,
     pending: bool,
-    prefix: Prefix,
-    dense: Option<Vec<Mle<Q>>>,
+    storage: Storage,
 }
 
 impl<'a> StreamingProver<'a> {
@@ -268,7 +275,7 @@ impl<'a> StreamingProver<'a> {
         if delay > num_vars || sources.iter().any(|s| s.num_vars() != num_vars) {
             return Err(Error::Dimension);
         }
-        let prefix_vars = (delay + 1).min(num_vars);
+        let prefix_vars = (delay + 1).min(num_vars.saturating_sub(1));
         let entries = (len >> prefix_vars)
             .checked_mul(sources.len())
             .ok_or(Error::ResourceLimit)?;
@@ -280,8 +287,7 @@ impl<'a> StreamingProver<'a> {
             delay,
             bound: 0,
             pending: false,
-            prefix: Prefix::new(prefix_vars),
-            dense: None,
+            storage: Storage::Prefix(Prefix::new(prefix_vars)),
         })
     }
 
@@ -308,7 +314,8 @@ impl<'a> StreamingProver<'a> {
     /// Returns the next full polynomial using reference convolution.
     ///
     /// Allocates one pair per input, one scalar per gate coefficient and
-    /// the root accumulator. Returns [`Error::PendingRound`] before a bind
+    /// the root accumulator. If no dense tables were needed, retains the
+    /// final pairs for opening. Returns [`Error::PendingRound`] before a bind
     /// or [`Error::Finished`] when no variables remain.
     pub fn round_polynomial(&mut self) -> Result<RoundPolynomial<Q>, Error> {
         if self.bound == self.n {
@@ -321,18 +328,28 @@ impl<'a> StreamingProver<'a> {
         let mut round = Round::new(self.circuit);
         if !self.sources.is_empty() || len == 2 {
             let mut pairs = vec![(Q::ZERO, Q::ZERO); self.sources.len()];
-            for i in (0..len).step_by(2) {
-                if let Some(columns) = &self.dense {
-                    for (pair, column) in pairs.iter_mut().zip(columns) {
-                        let values = column.evaluations();
-                        *pair = (values[i], values[i + 1]);
-                    }
-                } else {
-                    for (pair, &source) in pairs.iter_mut().zip(self.sources) {
-                        *pair = (self.prefix.read(source, i), self.prefix.read(source, i + 1));
+            match &mut self.storage {
+                Storage::Dense(columns) => {
+                    for i in (0..len).step_by(2) {
+                        for (pair, column) in pairs.iter_mut().zip(columns.iter()) {
+                            let values = column.evaluations();
+                            *pair = (values[i], values[i + 1]);
+                        }
+                        round.push(&pairs);
                     }
                 }
-                round.push(&pairs);
+                Storage::Prefix(prefix) => {
+                    for i in (0..len).step_by(2) {
+                        for (pair, &source) in pairs.iter_mut().zip(self.sources) {
+                            *pair = (prefix.read(source, i), prefix.read(source, i + 1));
+                        }
+                        round.push(&pairs);
+                    }
+                    if len == 2 {
+                        self.storage = Storage::Last(pairs, Q::ZERO);
+                    }
+                }
+                Storage::Last(..) => unreachable!("final message already sent"),
             }
         }
         self.pending = true;
@@ -341,9 +358,10 @@ impl<'a> StreamingProver<'a> {
 
     /// Binds the next low coordinate after a message.
     ///
-    /// At bind `delay + 1`, allocates `2^(n - delay - 1)` extension
-    /// elements per input, retaining that capacity for later folds.
-    /// Earlier binds only update the prefix. Returns [`Error::MissingRound`]
+    /// At bind `delay + 1`, if another round remains, allocates
+    /// `2^(n - delay - 1)` extension elements per input and drops the
+    /// prefix. Later folds reuse those allocations. With no materialization
+    /// the last bind only records the challenge. Returns [`Error::MissingRound`]
     /// or [`Error::Finished`] for a challenge out of order.
     pub fn bind(&mut self, r: Q) -> Result<(), Error> {
         if self.bound == self.n {
@@ -354,20 +372,24 @@ impl<'a> StreamingProver<'a> {
         }
         self.pending = false;
         self.bound += 1;
-        if let Some(columns) = &mut self.dense {
-            for column in columns {
-                column.fold_in_place(r).expect("a remaining variable");
-            }
-        } else {
-            self.prefix.bind(r);
-            if self.bound > self.delay {
-                let len = 1usize << (self.n - self.bound);
-                let mut columns = Vec::with_capacity(self.sources.len());
-                for &source in self.sources {
-                    let values = (0..len).map(|i| self.prefix.read(source, i)).collect();
-                    columns.push(Mle::from_evaluations(values).expect("power-of-two length"));
+        match &mut self.storage {
+            Storage::Last(_, challenge) => *challenge = r,
+            Storage::Dense(columns) => {
+                for column in columns {
+                    column.fold_in_place(r).expect("a remaining variable");
                 }
-                self.dense = Some(columns);
+            }
+            Storage::Prefix(prefix) => {
+                prefix.bind(r);
+                if self.bound > self.delay {
+                    let len = 1usize << (self.n - self.bound);
+                    let mut columns = Vec::with_capacity(self.sources.len());
+                    for &source in self.sources {
+                        let values = (0..len).map(|i| prefix.read(source, i)).collect();
+                        columns.push(Mle::from_evaluations(values).expect("power-of-two length"));
+                    }
+                    self.storage = Storage::Dense(columns);
+                }
             }
         }
         Ok(())
@@ -375,20 +397,17 @@ impl<'a> StreamingProver<'a> {
 
     /// Returns one evaluation per input, in the agreed order.
     ///
-    /// Allocates the result vector. With full delay this final scan
-    /// reconstructs the values from the originals, including for zero
-    /// variables. Returns [`Error::Incomplete`] if called before all binds.
-    pub fn finish(mut self) -> Result<Vec<Q>, Error> {
+    /// Allocates the result vector. For positive dimension, uses either
+    /// folded columns or one cached pair per input. Only the zero-variable
+    /// case reads each source. Returns [`Error::Incomplete`] before all binds.
+    pub fn finish(self) -> Result<Vec<Q>, Error> {
         if self.bound != self.n {
             return Err(Error::Incomplete);
         }
-        Ok(match self.dense {
-            Some(columns) => columns.iter().map(|t| t.evaluations()[0]).collect(),
-            None => self
-                .sources
-                .iter()
-                .map(|&s| self.prefix.read(s, 0))
-                .collect(),
+        Ok(match self.storage {
+            Storage::Dense(columns) => columns.iter().map(|t| t.evaluations()[0]).collect(),
+            Storage::Last(pairs, r) => pairs.into_iter().map(|(a, b)| a + r * (b - a)).collect(),
+            Storage::Prefix(_) => self.sources.iter().map(|s| s.value(0)).collect(),
         })
     }
 }

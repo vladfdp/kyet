@@ -165,8 +165,9 @@ impl<'a> FormProver<'a> {
     /// Binds the next low coordinate after sending a message.
     ///
     /// The first binding allocates a half-length extension table per form
-    /// or original column and drops any materialized base forms. Later folds
-    /// retain those capacities. Rejects missing messages or extra challenges.
+    /// or original column. Each materialized base form is dropped immediately
+    /// after folding it, so at most four form tables coexist. Later folds
+    /// retain their capacities. Rejects missing messages or extra challenges.
     pub fn bind(&mut self, r: Q) -> Result<(), Error> {
         if self.complete() {
             return Err(Error::Finished);
@@ -176,13 +177,11 @@ impl<'a> FormProver<'a> {
         self.point.push(r);
         match &mut self.working {
             None => {
-                self.working = Some(
-                    self.base_columns()
-                        .iter()
-                        .map(|t| t.fold_ext(r).expect("one or more variables remain"))
-                        .collect(),
-                );
-                self.forms = None;
+                let fold = |t: &Mle<B>| t.fold_ext(r).expect("one or more variables remain");
+                self.working = Some(match self.forms.take() {
+                    Some(forms) => forms.into_iter().map(|t| fold(&t)).collect(),
+                    None => self.originals.iter().map(fold).collect(),
+                });
             }
             Some(columns) => {
                 for column in columns {
