@@ -94,7 +94,7 @@ fn typed_workers_mixed_columns_repeated_inputs_and_fallbacks() {
         ([f, a, b], &[2, 1, 0], one),
         ([f, a, e], &[1, 2, 0], one),
         ([f, a, e], &[2, 0, 2], one),
-        // Unsupported first layouts and permanent scaled-root fallback.
+        // Unsupported first layouts and scaled product selection.
         ([f, a, e], &[0, 1], one),
         ([f, b, e], &[0, 0, 2], one),
         ([f, a, e], &[1, 0, 2], q(2, 7)),

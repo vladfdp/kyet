@@ -22,7 +22,11 @@ pub(crate) fn product(circuit: &Circuit<Q>, id: usize) -> Option<[usize; 2]> {
 }
 
 pub(crate) fn triple(circuit: &Circuit<Q>) -> Option<[usize; 3]> {
-    let Gate::Mul(a, b) = circuit.gates()[circuit.output()] else {
+    triple_at(circuit, circuit.output())
+}
+
+pub(crate) fn triple_at(circuit: &Circuit<Q>, id: usize) -> Option<[usize; 3]> {
+    let Gate::Mul(a, b) = circuit.gates()[id] else {
         return None;
     };
     let factors = |ab, c| {

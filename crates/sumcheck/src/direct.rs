@@ -1,4 +1,7 @@
-//! Slice kernels for designated, unscaled products of two or three inputs.
+//! Slice kernels for affine transforms of two- or three-input products.
+
+#[path = "affine.rs"]
+pub(crate) mod affine;
 
 use alloc::vec;
 use kyet_field::{
@@ -11,8 +14,9 @@ use crate::{Circuit, RoundPolynomial, Table, kernels};
 
 /// Arithmetic used for direct product rounds.
 ///
-/// These kernels recognize an unscaled product of two or three input
-/// gates, including repeated factors and either cubic association. Other
+/// These kernels recognize a product of two or three input gates,
+/// including repeated factors and either cubic association. Outer
+/// additions and multiplications by literal constants are allowed. Other
 /// graphs and unsupported field combinations use the general fallback.
 /// All three modes sum adjacent endpoint columns before squaring when a
 /// quadratic uses the same input ID twice.
@@ -67,54 +71,71 @@ fn dispatch<'a>(
         Extension(_) => 2,
     };
     let select = |x: F2, y: B| if bool::from(x) { y } else { B::ZERO };
-    if let Some(ids) = kernels::product(circuit, circuit.output()) {
+    if !matches!(circuit.degree_bound(), 2 | 3) {
+        return None;
+    }
+    let mut root = affine::Affine::peel(circuit);
+    let need_one = sum.is_none();
+    // A positive degree implies at least one validated input. The offset
+    // occurs once per suffix, so it only survives in the final round.
+    if !root.offset.is_zero() && table(0).num_vars() > 1 {
+        root.offset = Q::ZERO;
+    }
+    if root.scale.is_zero() {
+        return Some(RoundPolynomial::from_coefficients(vec![root.offset]));
+    }
+    if let Some(ids) = kernels::product(circuit, root.id) {
         if ids[0] == ids[1] {
             let (constant, leading) = square_values(table(ids[0]), &mode);
             return Some(RoundPolynomial::from_coefficients(vec![
-                constant,
+                root.scaled(constant) + root.offset,
                 Q::ZERO,
-                leading,
+                root.scaled(leading),
             ]));
         }
         let mut columns = ids.map(table);
         columns.sort_unstable_by_key(rank);
-        return Some(match columns {
-            [Base(a), Base(b)] => run::<B, B, B, B, Sum>(None, a, b, sum, mode, |x, y| x * y),
+        let totals = match columns {
+            [Base(a), Base(b)] => run::<B, B, B, B, Sum>(None, a, b, need_one, mode, |x, y| x * y),
             [Base(a), Extension(b)] => {
-                run::<B, B, Q, Q, [Sum; 2]>(None, a, b, sum, mode, |x, y| x * y)
+                run::<B, B, Q, Q, [Sum; 2]>(None, a, b, need_one, mode, |x, y| x * y)
             }
             [Extension(a), Extension(b)] => {
-                run::<Q, Q, Q, Q, [Sum; 3]>(None, a, b, sum, mode, |x, y| x * y)
+                run::<Q, Q, Q, Q, [Sum; 3]>(None, a, b, need_one, mode, |x, y| x * y)
             }
             _ => return None,
-        });
+        };
+        return Some(root.round(totals, sum, false));
     }
-    let mut columns = kernels::triple(circuit)?.map(table);
+    let mut columns = kernels::triple_at(circuit, root.id)?.map(table);
     columns.sort_unstable_by_key(rank);
-    Some(match columns {
+    let totals = match columns {
         [Base(x), Base(a), Base(b)] => {
-            run::<B, B, B, B, Sum>(Some(x), a, b, sum, mode, |x, y| x * y)
+            run::<B, B, B, B, Sum>(Some(x), a, b, need_one, mode, |x, y| x * y)
         }
         [Extension(x), Extension(a), Extension(b)] => {
-            run::<Q, Q, Q, Q, [Sum; 3]>(Some(x), a, b, sum, mode, |x, y| x * y)
+            run::<Q, Q, Q, Q, [Sum; 3]>(Some(x), a, b, need_one, mode, |x, y| x * y)
         }
         [Bit(x), Base(a), Extension(b)] => {
-            run::<F2, B, Q, Q, [Sum; 2]>(Some(x), a, b, sum, mode, select)
+            run::<F2, B, Q, Q, [Sum; 2]>(Some(x), a, b, need_one, mode, select)
         }
-        [Bit(x), Base(a), Base(b)] => run::<F2, B, B, B, Sum>(Some(x), a, b, sum, mode, select),
+        [Bit(x), Base(a), Base(b)] => {
+            run::<F2, B, B, B, Sum>(Some(x), a, b, need_one, mode, select)
+        }
         [Base(x), Base(a), Extension(b)] => {
-            run::<B, B, Q, Q, [Sum; 2]>(Some(x), a, b, sum, mode, |x, y| x * y)
+            run::<B, B, Q, Q, [Sum; 2]>(Some(x), a, b, need_one, mode, |x, y| x * y)
         }
         [Base(x), Extension(a), Extension(b)] => {
-            run::<B, Q, Q, Q, [Sum; 3]>(Some(x), a, b, sum, mode, |x, y| y.mul_base(x))
+            run::<B, Q, Q, Q, [Sum; 3]>(Some(x), a, b, need_one, mode, |x, y| y.mul_base(x))
         }
         [Bit(x), Extension(a), Extension(b)] => {
-            run::<F2, Q, Q, Q, [Sum; 3]>(Some(x), a, b, sum, mode, |x, y| {
+            run::<F2, Q, Q, Q, [Sum; 3]>(Some(x), a, b, need_one, mode, |x, y| {
                 if bool::from(x) { y } else { Q::ZERO }
             })
         }
         _ => return None,
-    })
+    };
+    Some(root.round(totals, sum, true))
 }
 
 fn square_values(table: Table<'_>, _mode: &Scan) -> (Q, Q) {
@@ -169,16 +190,16 @@ fn run<X: Field + Sync, L: Field + Sync, R: Field + Sync, S: Dot<L, R>, D: Dot<L
     x: Option<&Mle<X>>,
     a: &Mle<L>,
     b: &Mle<R>,
-    sum: Option<Q>,
+    need_one: bool,
     mode: Scan,
     mul: impl Fn(X, L) -> L + Sync,
-) -> RoundPolynomial<Q> {
+) -> [Q; 4] {
     match mode.method {
-        Direct::Scalar => scan::<1, X, L, R, S>(x, a, b, sum, mode, mul),
+        Direct::Scalar => scan::<1, X, L, R, S>(x, a, b, need_one, mode, mul),
         Direct::Simd if a.evaluations().len() >= 4 => {
-            scan::<2, X, L, R, D>(x, a, b, sum, mode, mul)
+            scan::<2, X, L, R, D>(x, a, b, need_one, mode, mul)
         }
-        _ => scan::<1, X, L, R, D>(x, a, b, sum, mode, mul),
+        _ => scan::<1, X, L, R, D>(x, a, b, need_one, mode, mul),
     }
 }
 
@@ -198,14 +219,13 @@ fn scan<const W: usize, X: Field + Sync, L: Field + Sync, R: Field + Sync, D: Do
     x: Option<&Mle<X>>,
     a: &Mle<L>,
     b: &Mle<R>,
-    sum: Option<Q>,
+    need_one: bool,
     _mode: Scan,
     mul: impl Fn(X, L) -> L + Sync,
-) -> RoundPolynomial<Q> {
+) -> [Q; 4] {
     let x = x.map(blocks::<W, X>);
     let a = blocks::<W, L>(a);
     let b = blocks::<W, R>(b);
-    let need_one = sum.is_none();
     let partial = |range: core::ops::Range<usize>| {
         let x = x.map(|t| &t[range.clone()]);
         let a = &a[range.clone()];
@@ -254,26 +274,14 @@ fn scan<const W: usize, X: Field + Sync, L: Field + Sync, R: Field + Sync, D: Do
         ]
     };
     #[cfg(feature = "parallel")]
-    let totals = if _mode.workers > 1 {
-        crate::prover::reduce_blocks(_mode.workers, a.len(), partial, |sum, part| {
+    if _mode.workers > 1 {
+        return crate::prover::reduce_blocks(_mode.workers, a.len(), partial, |sum, part| {
             for (dst, x) in sum.iter_mut().zip(part) {
                 *dst += x;
             }
-        })
-    } else {
-        partial(0..a.len())
-    };
-    #[cfg(not(feature = "parallel"))]
-    let totals = partial(0..a.len());
-    // Reconstruct against the global claim once, after all ranges merge.
-    let [c0, one, c2, top] = totals;
-    let s = sum.unwrap_or(c0 + one);
-    let coefficients = if x.is_some() {
-        vec![c0, s + c2 + top, c2, top]
-    } else {
-        vec![c0, s + top, top]
-    };
-    RoundPolynomial::from_coefficients(coefficients)
+        });
+    }
+    partial(0..a.len())
 }
 
 // Each output coefficient is a sum of products in its root operand fields.

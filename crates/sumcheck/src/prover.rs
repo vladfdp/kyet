@@ -60,12 +60,12 @@ const APPLE_PMULL: bool = cfg!(all(
 
 // These are the input field combinations measured for the complete proof.
 // Use input IDs at the designated root, including repeats and permutations.
-fn measured_product(circuit: &Circuit<Q>, tables: &[Table<'_>]) -> bool {
+fn measured_product(circuit: &Circuit<Q>, root: usize, tables: &[Table<'_>]) -> bool {
     use Table::*;
-    if let Some([a, b]) = crate::kernels::product(circuit, circuit.output()) {
+    if let Some([a, b]) = crate::kernels::product(circuit, root) {
         return matches!((tables[a], tables[b]), (Base(_), Base(_)));
     }
-    let Some(ids) = crate::kernels::triple(circuit) else {
+    let Some(ids) = crate::kernels::triple_at(circuit, root) else {
         return false;
     };
     let mut factors = ids.map(|id| tables[id]);
@@ -147,8 +147,10 @@ impl<'a> Prover<'a> {
     /// the running sum. General graphs can use native first-message arithmetic
     /// and equal-operand squares. Construction allocates nothing.
     ///
-    /// On Apple Silicon macOS with target-wide AES and NEON, proofs of
-    /// eight or more variables prefer [`crate::Direct::Simd`] for unscaled
+    /// Direct products may be wrapped in additions or multiplications by
+    /// literal constants, in either operand order. On Apple Silicon macOS
+    /// with target-wide AES and NEON, proofs of eight or more variables
+    /// prefer [`crate::Direct::Simd`] for
     /// products of two base, three base, three extension, or one bit, one
     /// base and one extension input. Repeated inputs are allowed. Explicit
     /// worker configuration restores the general schedule on future scans.
@@ -226,19 +228,17 @@ impl<'a> Prover<'a> {
     ) -> Result<Self, Error> {
         let mut prover = Self::with_options(circuit, num_vars, tables, Options::default(), claim)?;
         prover.options = Options::selected(circuit, tables, claim.is_some());
+        let root = if matches!(circuit.degree_bound(), 2 | 3) {
+            crate::direct::affine::Affine::peel(circuit).id
+        } else {
+            circuit.output()
+        };
         prover.strategy = match requested {
             Some(mode) => Strategy::Direct(mode),
-            None if APPLE_PMULL
-                && num_vars >= 8
-                && prover.options.product != crate::ProductKernel::Schoolbook
-                && measured_product(circuit, tables) =>
-            {
+            None if APPLE_PMULL && num_vars >= 8 && measured_product(circuit, root, tables) => {
                 Strategy::Automatic(crate::Direct::Simd)
             }
-            None if prover.options.product == crate::ProductKernel::QuadraticClaim
-                && crate::kernels::product(circuit, circuit.output())
-                    .is_some_and(|[i, j]| i == j) =>
-            {
+            None if crate::kernels::product(circuit, root).is_some_and(|[i, j]| i == j) => {
                 Strategy::Automatic(crate::Direct::Scalar)
             }
             None => Strategy::Ordinary,
@@ -246,7 +246,7 @@ impl<'a> Prover<'a> {
         Ok(prover)
     }
 
-    /// Tries typed slices for a direct quadratic or cubic root.
+    /// Tries typed slices for a direct quadratic or cubic, including constant wrappers.
     ///
     /// The input checks and fallback match [`Self::new`]. If `sum` is
     /// provided it must be correct, as for [`Self::with_claim`]. A
@@ -333,7 +333,12 @@ impl<'a> Prover<'a> {
             return Err(Error::PendingRound);
         }
         let message = self.cached.take().unwrap_or_else(|| self.compute_message());
-        let track = self.options.needs_claim() || matches!(self.strategy, Strategy::Monomial(_));
+        // An affine wrapper keeps the generic fallback options but the
+        // typed scan can still use the next global endpoint sum.
+        let track = self.options.needs_claim()
+            || matches!(self.strategy, Strategy::Monomial(_))
+            || (matches!(self.strategy, Strategy::Direct(_) | Strategy::Automatic(_))
+                && matches!(self.circuit.degree_bound(), 2 | 3));
         self.pending = if track && self.remaining > 1 {
             Pending::Track(message.clone())
         } else {
@@ -473,7 +478,7 @@ mod tests {
     #[test]
     fn automatic_slice_selection_requires_a_measured_root_and_target() {
         use crate::{Direct, Gate::*};
-        // Nested products in unrelated gates, scalings and offsets do not qualify.
+        // Literal scalings and offsets qualify. A fourth variable factor does not.
         let gates = vec![
             Input(2),
             Input(0),
@@ -506,12 +511,13 @@ mod tests {
                 (3, [q, b, q], false),
                 (4, [b, b, q], false),
                 (5, [f, f, q], false),
-                (8, [b, b, b], false),
-                (9, [b, b, b], false),
+                (8, [b, b, b], true),
+                (9, [b, b, b], true),
                 (10, [b, b, b], false),
             ] {
                 let c = Circuit::new(3, gates.clone(), root).unwrap();
-                assert_eq!(measured_product(&c, &tables), eligible);
+                let product = crate::direct::affine::Affine::peel(&c).id;
+                assert_eq!(measured_product(&c, product, &tables), eligible);
                 let active = eligible && APPLE_PMULL && n >= 8;
                 let p = Prover::new(&c, n, &tables).unwrap();
                 assert_eq!(

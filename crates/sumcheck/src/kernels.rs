@@ -5,7 +5,7 @@ mod products;
 mod scratch;
 pub(crate) mod square;
 use products::Products;
-pub(crate) use products::{product, triple};
+pub(crate) use products::{product, triple_at};
 
 use kyet_field::Quadratic128 as Q;
 
@@ -270,12 +270,16 @@ mod policy_tests {
                 );
             }
         }
-        // Unused nonlinear squares must keep the fast square path on the
-        // first scan of a direct cubic that has no initial sum.
+        // The unhinted cubic falls back to the reachable schedule on
+        // its first message. An unused nonlinear square must not run.
         gates.push(Mul(2, 2));
         let c = Circuit::new(2, gates, 3).unwrap();
         let options = Options::selected(&c, &narrow, false);
-        assert!(options.squares && !options.native);
+        assert!(options.squares && !options.native && options.schedule);
+        assert!(matches!(
+            Accumulator::new(&c, options, None),
+            Accumulator::Scheduled(_)
+        ));
         assert_eq!(options.product, CubicClaim);
     }
 

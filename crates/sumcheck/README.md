@@ -200,7 +200,7 @@ support parallel column folds with the optional worker feature.
 
 The default selects `Direct::Simd` for a measured family of product roots on macOS builds targeting Apple AArch64 with AES and NEON. These are the field implementation's target-wide PMULL conditions with the additional macOS restriction. The selection logic uses the compile target and requires no runtime CPU detection, unsafe code or allocation. The selected field kernel uses target-gated unsafe PMULL intrinsics in `Binary64ProductSum::add_pair`. Measurements on one Apple M1 do not establish the performance of every compatible processor.
 
-The rule applies to `Prover::new`, `Prover::prepare` and `Prover::with_claim`. The original tables must have at least eight variables. The threshold is the smallest size tested with the paired kernel. The same schedule continues as the tables shrink. It applies only if the designated output is an unscaled product of input gates in one of these field combinations.
+The rule applies to `Prover::new`, `Prover::prepare` and `Prover::with_claim`. The original tables must have at least eight variables. The threshold is the smallest size tested with the paired kernel. The same schedule continues as the tables shrink. It applies only if the designated output is a product of input gates, optionally wrapped in additions or multiplications by literal constants, in one of these field combinations.
 
 | Degree | Original fields |
 | --- | --- |
@@ -209,7 +209,7 @@ The rule applies to `Prover::new`, `Prover::prepare` and `Prover::with_claim`. T
 | 3 | Three Quadratic128 factors |
 | 3 | One each of F2, Binary64 and Quadratic128 |
 
-The check follows the actual gate and input IDs. It accepts both associations, permutations, repeated factors, dead gates and unused inputs. A scaling gate, constant offset, product of sums or higher power outside these roots keeps the former schedule. All other targets, smaller proofs and unmeasured field combinations keep the former schedule for the entire proof, including after widening.
+The check follows the actual gate and input IDs. It accepts both associations, permutations, repeated factors, dead gates and unused inputs. A product of sums or a higher power outside these roots keeps the general schedule. For a scaled or shifted product, the constant shift survives only in the final round. The running sum already includes the scale, so reconstruction requires no division, even for zero scale. All other targets, smaller proofs and unmeasured field combinations keep the former schedule for the entire proof, including after widening.
 
 The prover still validates all columns and folds each one once per challenge. The typed kernel uses the same ordinary endpoint and leading-coefficient identities as explicit SIMD. It processes two suffixes per iteration and reduces outer products at the end of the scan. A final single suffix uses the deferred scalar path. The message needs fixed arithmetic scratch plus its coefficient vector and any tracked copy. No folded column or original opening is removed. Construction checks at most three root input descriptors in addition to the existing policy checks.
 
@@ -249,10 +249,10 @@ while retaining the selected arithmetic.
 
 When a statement must be fixed before setting up the prover, use
 `direct_claim(&circuit, n, &tables)?` for a separate scan. It recognizes
-unscaled two- and three-factor Binary64 products, three-factor
+two- and three-factor Binary64 products, three-factor
 Quadratic128 products and cubics with one input from each field.
 It validates all input IDs and dimensions, including unused columns.
-A repeated Binary64 pair takes a single column sum and squares the result.
+A repeated pair in any field takes a single column sum and squares the result. Outer additions and multiplications by literal constants are supported.
 Other recognized cases reduce outer products after the scan. Both
 associations and all permutations of the factors are allowed.
 Zero variables and unsupported shapes use the row-by-row
