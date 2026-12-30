@@ -188,3 +188,7 @@ Save exact clean executables before timing. Repeat in reverse executable order w
 ## 2026-12-31 · SC38
 
 Cache only the ID list needed by scalar evaluation. Reuse scheduled execution for dead graphs, keeping all validation and original opening obligations intact.
+
+## 2026-12-31 · SC39
+
+Use Frobenius linearity on repeated IDs in every typed kernel. Keep the general convolution reference and explicit scheduling options intact.
