@@ -22,3 +22,8 @@ harness = false
 [[example]]
 name = "sumcheck-heap"
 path = "benches/heap/heap.rs"
+
+[[bench]]
+name = "review"
+harness = false
+required-features = ["parallel"]

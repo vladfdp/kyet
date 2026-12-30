@@ -626,3 +626,8 @@ done
 ### Benchmark selection checks
 
 Use an ignored or external output directory with `interleaved.py`. The runner checks this before listing cases so it can still verify a clean checkout after measurement. Unknown sumcheck configurations fail during listing, including names with recognized prefixes.
+
+### Review comparisons
+
+The standalone `review` bench requires the parallel feature. Run
+`cargo bench --locked --bench review --features kyet-sumcheck/parallel` to validate and list the workloads. Pass `-- --measure` for raw tab-separated case, block, iteration count and elapsed nanoseconds. Set `KYET_CASES` to a comma-separated list of case prefixes. Exclude fixture generation and independent opening calculation. Include proof allocations, conversions, folding and checks. The dead-gate cases compare prover output against the compact graph. Packed opening cases time opening recovery alone. Take the median of ten per-invocation block means after one warm-up, without dropping samples. Repeat in the opposite executable order on the same host.
