@@ -141,7 +141,8 @@ impl Tables<'_> {
 impl<'a> Prover<'a> {
     /// Borrows the inputs and selects CPU kernels without an initial sum.
     ///
-    /// Direct quadratics start with three products per suffix. After binding,
+    /// Direct squares sum each endpoint column before squaring. Other
+    /// direct quadratics start with three products per suffix. After binding,
     /// direct quadratic and cubic roots use the previous message to recover
     /// the running sum. General graphs can use native first-message arithmetic
     /// and equal-operand squares. Construction allocates nothing.
@@ -233,6 +234,12 @@ impl<'a> Prover<'a> {
                 && measured_product(circuit, tables) =>
             {
                 Strategy::Automatic(crate::Direct::Simd)
+            }
+            None if prover.options.product == crate::ProductKernel::QuadraticClaim
+                && crate::kernels::product(circuit, circuit.output())
+                    .is_some_and(|[i, j]| i == j) =>
+            {
+                Strategy::Automatic(crate::Direct::Scalar)
             }
             None => Strategy::Ordinary,
         };

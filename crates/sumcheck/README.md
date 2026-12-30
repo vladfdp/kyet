@@ -293,3 +293,7 @@ serial. Each active mask range uses up to 12 KiB of stack buckets. If one input 
 ### Unused gates
 
 All gates are validated and keep their original indices for callers selecting a different output in a batch. Scalar evaluation and automatic general round construction skip gates outside the designated output's dependency graph. The reference round evaluator continues to process the entire circuit. Terminal verification still requires all ordered inputs.
+
+### Repeated input squares
+
+For two factors with the same input ID, automatic and direct scans add even and odd entries separately. With totals E and O, the round coefficients are E², 0 and (E + O)². All three input fields support this rule, including small proofs and portable targets. The original columns still fold and open as usual.

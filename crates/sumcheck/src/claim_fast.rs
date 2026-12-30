@@ -1,7 +1,8 @@
 //! Native claim-only scans for product statements.
 
 use kyet_field::{
-    Binary64 as B, Binary64ProductSum as Sum, ExtensionField, F2, Field, Quadratic128 as Q,
+    Binary64 as B, Binary64ProductSum as Sum, BinaryField, ExtensionField, F2, Field,
+    Quadratic128 as Q,
 };
 use kyet_polynomial::MultilinearEvaluationPolynomial as Mle;
 
@@ -12,8 +13,8 @@ use crate::{Circuit, Error, Table, direct::Dot, inputs, kernels};
 /// The result, column order and validation errors are those of [`crate::initial_claim`].
 /// For a nonconstant table this scans unscaled products of two or three
 /// Binary64 columns, three Quadratic128 columns or one of each input field
-/// without allocation. Repeated factors are allowed. A repeated Binary64
-/// quadratic uses the square of the column sum. All other cases use the
+/// without allocation. Repeated factors are allowed. A repeated quadratic
+/// in any input field uses the square of the column sum. Other cases use the
 /// ordinary scan with one scalar per input and gate.
 ///
 /// Use this when the statement needs the sum separately, for example before
@@ -36,13 +37,25 @@ pub fn direct_claim(
 fn typed(c: &Circuit<Q>, tables: &[Table<'_>]) -> Option<Q> {
     use Table::*;
     if let Some([i, j]) = kernels::product(c, c.output()) {
+        if i == j {
+            fn square_sum<F: BinaryField>(a: &Mle<F>) -> F {
+                a.evaluations().iter().fold(F::ZERO, |s, &x| s + x).square()
+            }
+            return Some(match tables[i] {
+                Bit(a) => {
+                    if bool::from(square_sum(a)) {
+                        Q::ONE
+                    } else {
+                        Q::ZERO
+                    }
+                }
+                Base(a) => Q::embed(square_sum(a)),
+                Extension(a) => square_sum(a),
+            });
+        }
         let (Base(a), Base(b)) = (tables[i], tables[j]) else {
             return None;
         };
-        if i == j {
-            let sum = a.evaluations().iter().fold(B::ZERO, |s, &x| s + x);
-            return Some(Q::embed(sum.square()));
-        }
         let mut acc = Sum::ZERO;
         for (&x, &y) in pairs(a).iter().zip(pairs(b)) {
             acc.add_pair(x, y);

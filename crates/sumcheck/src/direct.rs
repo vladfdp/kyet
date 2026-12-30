@@ -2,7 +2,8 @@
 
 use alloc::vec;
 use kyet_field::{
-    Binary64 as B, Binary64ProductSum as Sum, ExtensionField, F2, Field, Quadratic128 as Q,
+    Binary64 as B, Binary64ProductSum as Sum, BinaryField, ExtensionField, F2, Field,
+    Quadratic128 as Q,
 };
 use kyet_polynomial::MultilinearEvaluationPolynomial as Mle;
 
@@ -13,6 +14,8 @@ use crate::{Circuit, RoundPolynomial, Table, kernels};
 /// These kernels recognize an unscaled product of two or three input
 /// gates, including repeated factors and either cubic association. Other
 /// graphs and unsupported field combinations use the general fallback.
+/// All three modes sum adjacent endpoint columns before squaring when a
+/// quadratic uses the same input ID twice.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Direct {
     /// Accumulate scalar field products using native typed slices.
@@ -65,6 +68,14 @@ fn dispatch<'a>(
     };
     let select = |x: F2, y: B| if bool::from(x) { y } else { B::ZERO };
     if let Some(ids) = kernels::product(circuit, circuit.output()) {
+        if ids[0] == ids[1] {
+            let (constant, leading) = square_values(table(ids[0]), &mode);
+            return Some(RoundPolynomial::from_coefficients(vec![
+                constant,
+                Q::ZERO,
+                leading,
+            ]));
+        }
         let mut columns = ids.map(table);
         columns.sort_unstable_by_key(rank);
         return Some(match columns {
@@ -104,6 +115,53 @@ fn dispatch<'a>(
         }
         _ => return None,
     })
+}
+
+fn square_values(table: Table<'_>, _mode: &Scan) -> (Q, Q) {
+    #[cfg(feature = "parallel")]
+    let workers = _mode.workers;
+    #[cfg(not(feature = "parallel"))]
+    let workers = 1;
+
+    match table {
+        Table::Bit(a) => {
+            let (lo, hi) = square(a, workers);
+            let embed = |b: F2| if bool::from(b) { Q::ONE } else { Q::ZERO };
+            (embed(lo), embed(hi))
+        }
+        Table::Base(a) => {
+            let (lo, hi) = square(a, workers);
+            (Q::embed(lo), Q::embed(hi))
+        }
+        Table::Extension(a) => square(a, workers),
+    }
+}
+
+/// Returns the constant and quadratic terms of the sum of squared lines.
+/// For even and odd sums E and O, additivity of Frobenius gives
+/// E² + (E + O)² T². The linear coefficient always vanishes.
+pub(crate) fn square<F: BinaryField + Send + Sync>(table: &Mle<F>, workers: usize) -> (F, F) {
+    let (pairs, rest) = table.evaluations().as_chunks::<2>();
+    debug_assert!(rest.is_empty() && (1..=pairs.len()).contains(&workers));
+    let partial = |r: core::ops::Range<usize>| {
+        pairs[r]
+            .iter()
+            .fold((F::ZERO, F::ZERO), |(even, odd), &[a, b]| {
+                (even + a, odd + b)
+            })
+    };
+    #[cfg(feature = "parallel")]
+    let (even, odd) = if workers > 1 {
+        crate::prover::reduce_blocks(workers, pairs.len(), partial, |sum, part| {
+            sum.0 += part.0;
+            sum.1 += part.1;
+        })
+    } else {
+        partial(0..pairs.len())
+    };
+    #[cfg(not(feature = "parallel"))]
+    let (even, odd) = partial(0..pairs.len());
+    (even.square(), (even + odd).square())
 }
 
 #[inline]
