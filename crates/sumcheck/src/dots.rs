@@ -28,24 +28,34 @@ impl Batch<'_> {
     /// if any selected output is not a product of two input gates, even at
     /// zero weight. Other errors and circuit limits match [`Self::combine`].
     /// Allocates the weighted circuit and one pair of input IDs and weight
-    /// per claim.
+    /// per claim. Merges equal unordered pairs in place in O(m log m)
+    /// time for m claims. Only the prover skips pairs of total weight zero.
+    /// The public circuit, weighted claim and opening order are unchanged.
     pub fn combine_products(&self, weights: &[Q]) -> Result<ProductBatch, Error> {
         if self.claims.len() != weights.len() {
             return Err(Error::InputCount);
         }
-        let terms = self
+        let mut terms = self
             .claims
             .iter()
             .zip(weights)
             .map(|(&(id, _), &weight)| {
-                let ids = self.factors(id).ok_or(Error::InvalidGate)?;
+                let mut ids = self.factors(id).ok_or(Error::InvalidGate)?;
+                ids.sort_unstable();
                 Ok((ids, weight))
             })
             .collect::<Result<Vec<_>, Error>>()?;
-        Ok(ProductBatch {
-            statement: self.combine(weights)?,
-            terms,
-        })
+        let statement = self.combine(weights)?;
+        terms.sort_unstable_by_key(|&(ids, _)| ids);
+        terms.dedup_by(|next, kept| {
+            if next.0 != kept.0 {
+                return false;
+            }
+            kept.1 += next.1;
+            true
+        });
+        terms.retain(|&(_, weight)| !weight.is_zero());
+        Ok(ProductBatch { statement, terms })
     }
 }
 
@@ -98,8 +108,8 @@ pub struct ProductProver<'a> {
 impl ProductProver<'_> {
     /// Returns the full weighted quadratic in ascending coefficient order.
     ///
-    /// Scans each term once with constant scratch, retaining three scalars
-    /// and allocating at most three coefficients for delivery. Returns
+    /// Scans each remaining pair once with constant scratch, retaining three
+    /// scalars and allocating at most three coefficients for delivery. Returns
     /// [`Error::PendingRound`] until the last message is bound and
     /// [`Error::Finished`] when no variables remain.
     pub fn round_polynomial(&mut self) -> Result<RoundPolynomial<Q>, Error> {
@@ -120,26 +130,16 @@ impl ProductProver<'_> {
                         };
                         t
                     });
-                    let (lo, hi) = if ids[0] == ids[1] {
-                        crate::direct::square(pair[0], 1)
-                    } else {
-                        let (lo, hi) = coefficients::<B, Sum>(pair);
-                        (lo.finish(), hi.finish())
-                    };
-                    constant += weight.mul_base(lo);
-                    leading += weight.mul_base(hi);
+                    let (lo, hi) = coefficients::<B, Sum>(pair);
+                    constant += weight.mul_base(lo.finish());
+                    leading += weight.mul_base(hi.finish());
                 }
             }
             Columns::Extension(tables) => {
                 for &(ids, weight) in &self.batch.terms {
-                    let (lo, hi) = if ids[0] == ids[1] {
-                        crate::direct::square(&tables[ids[0]], 1)
-                    } else {
-                        let (lo, hi) = coefficients::<Q, [Sum; 3]>(ids.map(|id| &tables[id]));
-                        (lo.finish(), hi.finish())
-                    };
-                    constant += weight * lo;
-                    leading += weight * hi;
+                    let (lo, hi) = coefficients::<Q, [Sum; 3]>(ids.map(|id| &tables[id]));
+                    constant += weight * lo.finish();
+                    leading += weight * hi.finish();
                 }
             }
         }

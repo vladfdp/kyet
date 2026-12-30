@@ -85,9 +85,10 @@ one original at a time temporarily adds 6 MiB to the original inputs.
 - Separate serial proofs minimize working memory for the four-product
   case. Batches reduce the number of proofs and share folds, keeping
   every column live. Direct batches require unscaled two-input Binary64
-  products and add 32 bytes per term on a 64-bit target alongside the
-  weighted circuit. Fix all inputs and claims before sampling independent
-  verifier weights. A supplied sum must be correct.
+  products and add 32 bytes per allocated term slot on a 64-bit target
+  alongside the weighted circuit. Combining duplicate pairs in place
+  preserves the allocation's capacity. Fix all inputs and claims before
+  sampling independent verifier weights. A supplied sum must be correct.
 
 ### Add circuit, worker and verifier costs
 
