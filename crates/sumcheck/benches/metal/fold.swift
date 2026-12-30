@@ -155,19 +155,12 @@ func run() throws {
             let name = wide ? "u64" : "u32"
             let compilation = now()
             let pipeline: MTLComputePipelineState
-            do {
-                let source = (wide ? "#define USE_ULONG 1\n" : "") + shader
-                let library = try device.makeLibrary(source: source, options: nil)
-                guard let function = library.makeFunction(name: "fold") else {
-                    throw Failure("missing fold function")
-                }
-                pipeline = try device.makeComputePipelineState(function: function)
-            } catch {
-                if !wide { throw error }
-                let reason = String(describing: error).split(whereSeparator: { $0.isNewline }).first
-                print("#unsupported_u64\t\(reason ?? "pipeline unavailable")")
-                continue
+            let source = (wide ? "#define USE_ULONG 1\n" : "") + shader
+            let library = try device.makeLibrary(source: source, options: nil)
+            guard let function = library.makeFunction(name: "fold") else {
+                throw Failure("missing fold function")
             }
+            pipeline = try device.makeComputePipelineState(function: function)
             print("#pipeline_\(name)_ns\t\(now() - compilation)")
             let width = min(128, pipeline.maxTotalThreadsPerThreadgroup)
             print("#width_\(name)\t\(width)")

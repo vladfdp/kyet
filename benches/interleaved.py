@@ -105,10 +105,19 @@ def record(args):
     cargo.append("--")
     env = {**os.environ, "KYET_SUMCHECK": "interleaved"}
     env.pop("KYET_PAIR_CASES", None)
-    if args.run:
+    if args.run is not None:
         destination = run_path(args.root.resolve(), args.run)
         if destination.exists() or destination.is_symlink():
             raise ValueError(f"run already exists: {destination}")
+        # Creating unignored output here would invalidate our own final status check.
+        if destination.is_relative_to(WORKSPACE):
+            paths = [str(destination / f) for f in ("metadata.json", "raw.tsv", "summary.tsv")]
+            ignored = subprocess.run(
+                ["git", "check-ignore", "--", *paths],
+                cwd=WORKSPACE, stdout=subprocess.PIPE,
+            )
+            if ignored.returncode or ignored.stdout.count(b"\n") != len(paths):
+                raise ValueError("use an ignored or external benchmark root")
         start_revision = revision()
     pattern = re.compile(args.filter)
     listing = subprocess.check_output(

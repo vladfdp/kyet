@@ -246,6 +246,7 @@ pub fn claim_benchmarks(c: &mut Criterion) {
         "factored_batch_direct_sum" => (Mode::Factored, true),
         "dots" => (Mode::Dots, false),
         "dots_direct_sum" => (Mode::Dots, true),
+        other if other.ends_with("_direct_sum") => panic!("unknown sumcheck configuration {other}"),
         _ => return,
     };
     for (name, shared) in [("shared", true), ("disjoint", false)] {

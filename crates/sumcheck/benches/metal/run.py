@@ -47,18 +47,36 @@ def sources():
 def build():
     """Compile the two standalone programs without adding a workspace package."""
     BUILD.mkdir(parents=True, exist_ok=True)
-    release = BUILD / "cargo/release"
+    cargo = ["cargo", "build", "--locked", "--release", "--lib", "--message-format=json",
+             "-p", "kyet-field", "-p", "kyet-polynomial", "--target-dir", BUILD / "cargo"]
+    rust = ["rustc", "--edition=2024", "-C", "opt-level=3"]
+    expected = {"kyet_field", "kyet_polynomial"}
+    artifacts = {}
+    for line in subprocess.check_output(cargo, text=True).splitlines():
+        event = json.loads(line)
+        if event["reason"] == "compiler-message":
+            print(event["message"]["rendered"])
+        if event["reason"] != "compiler-artifact":
+            continue
+        name = event["target"]["name"]
+        for file in event["filenames"]:
+            if name in expected and file.endswith(".rlib"):
+                if name in artifacts:
+                    raise ValueError(f"duplicate artifact for {name}")
+                artifacts[name] = Path(file).relative_to(Path.cwd())
+    if artifacts.keys() != expected:
+        raise ValueError(f"missing artifacts for {expected - artifacts.keys()}")
+    for directory in sorted({p.parent for p in artifacts.values()}):
+        rust.extend(["-L", f"dependency={directory}", "-L", f"dependency={directory}/deps"])
+    for name in sorted(artifacts):
+        rust.extend(["--extern", f"{name}={artifacts[name]}"])
+    rust.extend([HERE / "fold.rs", "-o", CPU])
     commands = [
-        ["cargo", "build", "--locked", "--release", "--lib", "-p", "kyet-field",
-         "-p", "kyet-polynomial", "--target-dir", BUILD / "cargo"],
-        ["rustc", "--edition=2024", "-C", "opt-level=3", "-L", f"dependency={release}/deps",
-         "--extern", f"kyet_field={release}/libkyet_field.rlib",
-         "--extern", f"kyet_polynomial={release}/libkyet_polynomial.rlib",
-         HERE / "fold.rs", "-o", CPU],
+        cargo, rust,
         ["xcrun", "swiftc", "-O", "-framework", "Metal", "-module-cache-path",
          BUILD / "modules", HERE / "fold.swift", "-o", GPU],
     ]
-    for command in commands:
+    for command in commands[1:]:
         subprocess.run(command, check=True)
     settings = {
         "sources": sources(), "executables": {p.name: digest(p) for p in (CPU, GPU)},
@@ -67,7 +85,7 @@ def build():
         "swift": output("xcrun", "swiftc", "--version"),
         "sdk": output("xcrun", "--show-sdk-version"),
         "flags": {k: v for k, v in os.environ.items()
-                  if k in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "MACOSX_DEPLOYMENT_TARGET")
+                  if k in ("CARGO_BUILD_TARGET", "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "MACOSX_DEPLOYMENT_TARGET")
                   or k.startswith("CARGO_PROFILE_RELEASE_")},
     }
     MANIFEST.write_text(json.dumps(settings, indent=2, sort_keys=True) + "\n")
@@ -102,16 +120,13 @@ def case(folder, n, k, samples, warmup, reverse):
         raise ValueError("incomplete host check")
     modes = ["cpu"]
     if "unavailable" not in settings:
-        widths = ["u32"] if "unsupported_u64" in settings else ["u32", "u64"]
-        for width in widths:
+        for width in ("u32", "u64"):
             for suffix in ("full", "resident"):
                 mode = width + "_" + suffix
                 if int(settings["verified_" + mode]) != count:
                     raise ValueError(f"incomplete {mode} validation")
                 modes.append(mode)
     print(f"n={n} k={k} outputs={count}", settings.get("device", settings.get("unavailable")))
-    if "unsupported_u64" in settings:
-        print("u64 unavailable:", settings["unsupported_u64"])
     if samples:
         if len(rows) != len(modes) * samples:
             raise ValueError("unexpected sample count")

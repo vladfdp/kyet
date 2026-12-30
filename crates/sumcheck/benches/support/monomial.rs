@@ -85,6 +85,7 @@ pub fn benchmarks(c: &mut Criterion) {
             }),
             None,
         ),
+        other if other.starts_with("monomial_") => panic!("unknown sumcheck configuration {other}"),
         _ => return,
     };
     for d in [4, 5, 8, 12, 16] {

@@ -622,3 +622,7 @@ for mode in confirm_grid confirm_grid_rev; do
         --features parallel --bench sumcheck -- --test "$filter"
 done
 ```
+
+### Benchmark selection checks
+
+Use an ignored or external output directory with `interleaved.py`. The runner checks this before listing cases so it can still verify a clean checkout after measurement. Unknown sumcheck configurations fail during listing, including names with recognized prefixes.

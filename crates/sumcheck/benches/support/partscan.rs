@@ -63,7 +63,7 @@ pub fn benchmarks(c: &mut Criterion) {
         Ok("partscan8") => (8, 2048),
         Ok("partscan4_fine") => (4, 256),
         Ok("partscan4_coarse") => (4, 8192),
-        _ => return,
+        other => panic!("unknown sumcheck configuration {other:?}"),
     };
     for name in ["product", "cubic", "mixed", "extension"] {
         let mut group = flat_group(c, format!("sumcheck/partscan_{name}"));

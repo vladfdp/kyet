@@ -195,6 +195,7 @@ pub(crate) fn benchmarks(c: &mut Criterion) {
         "scale_masks3_threads8" => Method::Masks(MaskDelay::Three, Workers::scale(8)),
         "scale_masks4_threads4" => Method::Masks(MaskDelay::Four, Workers::scale(4)),
         "scale_masks4_threads8" => Method::Masks(MaskDelay::Four, Workers::scale(8)),
+        other if other.starts_with("scale_") => panic!("unknown sumcheck configuration {other}"),
         _ => return,
     };
     for name in ["product", "cubic", "mixed", "extension", "mixed10"] {

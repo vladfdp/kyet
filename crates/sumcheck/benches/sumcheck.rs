@@ -444,7 +444,11 @@ fn benchmarks(c: &mut Criterion) {
     let mut options = Options::default();
     let mut compressed = false;
     let widths = width_diagnostics_enabled();
-    let mode = std::env::var("KYET_SUMCHECK").unwrap_or_else(|_| "reference".into());
+    let mode = match std::env::var("KYET_SUMCHECK") {
+        Ok(mode) => mode,
+        Err(std::env::VarError::NotPresent) => "reference".into(),
+        Err(_) => panic!("invalid KYET_SUMCHECK encoding"),
+    };
     #[cfg(feature = "parallel")]
     {
         if matches!(mode.as_str(), "worker_grid" | "worker_grid_rev") {
@@ -644,7 +648,7 @@ fn benchmarks(c: &mut Criterion) {
         _ if direct.is_some() => {
             let suffix = mode.split_once('_').map_or("", |(_, suffix)| suffix);
             assert!(
-                matches!(suffix, "" | "hint" | "prepare"),
+                matches!(suffix, "hint" | "prepare") || !mode.contains('_'),
                 "invalid direct variant"
             );
             Engine::Direct(direct.unwrap(), suffix == "hint", suffix == "prepare")

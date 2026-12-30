@@ -12,7 +12,7 @@ python3 -B "$tool" --run sc16-forward
 python3 -B "$tool" --run sc16-reverse --reverse
 ```
 
-The build produces standalone executables under `target/sc16`. Rebuild after source changes. The check compares a Swift host implementation against every Rust output, including a high-bit reduction vector and the 8, 12, 16 and 18 variable fixtures. Each available GPU path also checks all outputs after every dispatch, including warm-ups. A machine without a Metal device reports GPU unavailability and can still validate the host and record the CPU. An unavailable 64-bit pipeline is recorded separately. Missing GPU rows carry no performance or correctness claim.
+The build produces standalone executables under `target/sc16`. Rebuild after source changes. The check compares a Swift host implementation against every Rust output, including a high-bit reduction vector and the 8, 12, 16 and 18 variable fixtures. Each available GPU path also checks all outputs after every dispatch, including warm-ups. A machine without a Metal device reports GPU unavailability and can still validate the host and record the CPU. When a device is present both widths must build and pass. Cargo reports the actual library paths, including when a native build target is explicit. Missing GPU rows carry no performance or correctness claim.
 
 ## Mapping
 
