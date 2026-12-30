@@ -460,3 +460,6 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC41.01 | Automatic workers 1 and 4 vs typed workers | Coordinator + implementation team | SC40 | Independent cross-review | verified | 8602e79 | [Evidence](047-sc41.md) |
 | SC41.02 | Cutoff and uneven range checks | Coordinator + implementation team | SC40 | Independent cross-review | verified | 8602e79 | [Evidence](047-sc41.md) |
 | SC41.03 | 13-layout factorial correctness | Coordinator + implementation team | SC40 | Independent cross-review | verified | 8602e79 | [Evidence](047-sc41.md) |
+| SC42.01 | Form materialization and recompute control | Coordinator + implementation team | SC41 | Independent cross-review | verified | c90fb8b | [Evidence](048-sc42.md) |
+| SC42.02 | Dense and packed prefix caches | Coordinator + implementation team | SC41 | Independent cross-review | verified | c90fb8b | [Evidence](048-sc42.md) |
+| SC42.03 | Final-pair and intermediate-delay controls | Coordinator + implementation team | SC41 | Independent cross-review | verified | c90fb8b | [Evidence](048-sc42.md) |

@@ -200,3 +200,7 @@ Apply a literal affine chain after combining ranges. Preserve the general evalua
 ## 2026-12-31 · SC41
 
 Retain selected arithmetic as rounds shrink. Let explicit direct callers keep the serial scan option, including after worker changes.
+
+## 2026-12-31 · SC42
+
+Use owned iteration and a terminal pair state. Keep the low-to-high variable order and validate all independent openings.
