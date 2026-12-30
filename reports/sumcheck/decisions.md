@@ -176,3 +176,7 @@ The frozen shortlist missed seven of nine family winners on the full 20-variable
 ## 2026-12-26 · Expanded review and integration
 
 Retain the portable full reference, limit automatic dispatch to measured shapes and leave workers, specialized proofs and compact delivery explicit. The [final assessment](final.md) records the data, limitations, independent checks and review-only landing boundary. Preserve the branch evidence until a separately authorized integration excludes it.
+
+## 2026-12-31 · SC36
+
+Check the locally known endpoint sum before dropping a coefficient. Derive library paths from Cargo and require both GPU layouts on a detected device. A partial benchmark must not appear complete.

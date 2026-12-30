@@ -440,3 +440,6 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC35.02 | confirm_grid_rev | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-reverse](041-sc35.md) |
 | SC35.03 | confirm_grid | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-full-forward](041-sc35.md) |
 | SC35.04 | confirm_grid_rev | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-full-reverse](041-sc35.md) |
+| SC36.01 | Local full and compressed delivery | Coordinator + implementation team | SC35 | Independent cross-review | verified | 84c2879 | [Evidence](042-sc36.md) |
+| SC36.02 | Invalid benchmark selection and output roots | Coordinator + implementation team | SC35 | Independent cross-review | verified | 84c2879 | [Evidence](042-sc36.md) |
+| SC36.03 | Cargo native target and GPU pipeline verification | Coordinator + implementation team | SC35 | Independent cross-review | verified | 84c2879 | [Evidence](042-sc36.md) |
