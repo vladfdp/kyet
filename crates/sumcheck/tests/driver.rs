@@ -173,3 +173,27 @@ fn adapter_failures_stop_without_retry() {
         assert_eq!(failure, Err(Failure::Protocol(Error::Dimension)));
     }
 }
+
+#[test]
+fn false_claim_is_rejected_before_hiding_the_linear_term() {
+    let a = Mle::from_evaluations(vec![Z, O]).unwrap();
+    let c = Circuit::new(1, vec![Gate::Input(0)], 0).unwrap();
+    for mode in MODES {
+        let run = |sum| {
+            run_interactive(
+                &c,
+                1,
+                &[Table::Extension(&a)],
+                sum,
+                mode,
+                |_, _| {
+                    assert_eq!(sum, O);
+                    Ok::<_, Error>(Z)
+                },
+                |r| Ok([r[0]]),
+            )
+        };
+        assert_eq!(run(Z), Err(Error::Endpoints));
+        assert_eq!(run(O), Ok(vec![Z]));
+    }
+}

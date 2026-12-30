@@ -3,6 +3,11 @@ use alloc::vec::Vec;
 use kyet_field::BinaryField;
 use kyet_polynomial::UnivariatePoly;
 
+/// In characteristic two the two copies of the constant term cancel.
+pub(crate) fn endpoint_sum<F: BinaryField>(g: &RoundPolynomial<F>) -> F {
+    g.coefficients().iter().skip(1).fold(F::ZERO, |s, &x| s + x)
+}
+
 /// Interactive verifier holding the public degree bound, point and pending message.
 ///
 /// A rejected round or challenge leaves the state unchanged. The caller must
@@ -52,7 +57,7 @@ impl<F: BinaryField> Verifier<F> {
         if g.degree().is_some_and(|degree| degree > self.bound) {
             return Err(Error::Degree);
         }
-        if g.evaluate(F::ZERO) + g.evaluate(F::ONE) != self.claim {
+        if endpoint_sum(&g) != self.claim {
             return Err(Error::Endpoints);
         }
         self.pending = Some(g);

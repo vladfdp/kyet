@@ -27,7 +27,8 @@ pub enum Delivery {
 /// zero-based round index and the exact delivered field elements. Record
 /// these before sampling a fresh independent uniform challenge. If an
 /// application maintains a transcript, it owns all framing and binding.
-/// Compressed delivery uses the running sum to reconstruct the linear term.
+/// Both formats reject an inconsistent local polynomial before sampling.
+/// Compressed delivery then uses the running sum to reconstruct the linear term.
 ///
 /// Once all challenges are bound, `openings` receives **only** the point.
 /// Return independently evaluated or authenticated values in the agreed
@@ -91,6 +92,10 @@ pub fn run_interactive<E: From<Error>, O: AsRef<[Q]>>(
                 sample(index, g.coefficients())?
             }
             Delivery::Compressed => {
+                // Encoding discards the linear coefficient, so check it locally first.
+                if crate::verifier::endpoint_sum(&g) != verifier.claim() {
+                    return Err(Error::Endpoints.into());
+                }
                 let message = CompressedRound::encode(&g, circuit.degree_bound())?;
                 drop(g);
                 verifier.receive_compressed(message.clone())?;
