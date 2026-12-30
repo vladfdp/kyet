@@ -32,6 +32,8 @@ pub struct Circuit<F> {
     output: usize,
     degrees: Vec<usize>,
     offsets: Vec<usize>,
+    // Store IDs only if the designated output leaves some gates unused.
+    reachable: Option<alloc::boxed::Box<[usize]>>,
 }
 
 impl<F: BinaryField> Circuit<F> {
@@ -41,7 +43,8 @@ impl<F: BinaryField> Circuit<F> {
     /// The limits are 65,536 inputs, 65,536 gates, individual degree 1,024
     /// and 1,048,576 total gate coefficients (degree plus one per gate).
     /// These limits include unreachable gates. Allocates two metadata vectors
-    /// with a total of `2 * gates.len() + 1` machine words.
+    /// with a total of `2 * gates.len() + 1` machine words. If any gates
+    /// are unreachable, also stores one index per reachable gate.
     pub fn new(input_count: usize, gates: Vec<Gate<F>>, output: usize) -> Result<Self, Error> {
         if input_count > MAX_INPUTS || gates.len() > MAX_GATES {
             return Err(Error::ResourceLimit);
@@ -69,11 +72,34 @@ impl<F: BinaryField> Circuit<F> {
                 return Err(Error::ResourceLimit);
             }
             degrees.push(degree);
-            offsets.push(slots);
+            offsets.push(0usize);
             slots = slots.checked_add(degree + 1).ok_or(Error::ResourceLimit)?;
             if slots > MAX_COEFFICIENTS {
                 return Err(Error::ResourceLimit);
             }
+        }
+        // The metadata buffer doubles as a bitmap before offsets are assigned.
+        // Children precede their parents, so a descending walk reaches every
+        // live gate exactly once, even with repeated or shared operands.
+        offsets[output] = 1;
+        for i in (0..=output).rev() {
+            if offsets[i] != 0
+                && let Gate::Add(a, b) | Gate::Mul(a, b) = gates[i]
+            {
+                offsets[a] = 1;
+                offsets[b] = 1;
+            }
+        }
+        let reachable = offsets.contains(&0).then(|| {
+            let count = offsets.iter().sum();
+            let mut ids = Vec::with_capacity(count);
+            ids.extend((0..=output).filter(|&i| offsets[i] != 0));
+            ids.into_boxed_slice()
+        });
+        let mut start = 0;
+        for (offset, degree) in offsets.iter_mut().zip(&degrees) {
+            *offset = start;
+            start += degree + 1;
         }
         offsets.push(slots);
         Ok(Self {
@@ -82,6 +108,7 @@ impl<F: BinaryField> Circuit<F> {
             output,
             degrees,
             offsets,
+            reachable,
         })
     }
 
@@ -185,15 +212,23 @@ impl<F: BinaryField> Circuit<F> {
     }
 
     pub(crate) fn evaluate_into(&self, inputs: &[F], scratch: &mut [F]) -> F {
-        for (id, gate) in self.gates.iter().copied().enumerate() {
-            scratch[id] = match gate {
+        let mut evaluate = |id: usize| {
+            scratch[id] = match self.gates[id] {
                 Gate::Input(i) => inputs[i],
                 Gate::Constant(value) => value,
                 Gate::Add(a, b) => scratch[a] + scratch[b],
                 Gate::Mul(a, b) => scratch[a] * scratch[b],
             };
+        };
+        match &self.reachable {
+            Some(ids) => ids.iter().copied().for_each(&mut evaluate),
+            None => (0..self.gates.len()).for_each(evaluate),
         }
         scratch[self.output]
+    }
+
+    pub(crate) fn has_unused_gates(&self) -> bool {
+        self.reachable.is_some()
     }
 
     pub(crate) fn degrees(&self) -> &[usize] {

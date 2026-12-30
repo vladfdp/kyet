@@ -289,3 +289,7 @@ including the caller, with at least 2,048 suffix pairs per parallel range.
 The supported limits are 1 through 16 workers and a positive pair count.
 Only message scans use workers. Packing, materialization and folds stay
 serial. Each active mask range uses up to 12 KiB of stack buckets. If one input ID appears several times, account for its multiplicity in the sum but return just one opening per original input ID to the verifier. See the [memory guide](memory.md#delaying-a-boolean-factor) for packed storage and lookup costs.
+
+### Unused gates
+
+All gates are validated and keep their original indices for callers selecting a different output in a batch. Scalar evaluation and automatic general round construction skip gates outside the designated output's dependency graph. The reference round evaluator continues to process the entire circuit. Terminal verification still requires all ordered inputs.

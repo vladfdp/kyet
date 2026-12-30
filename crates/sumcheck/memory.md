@@ -96,7 +96,7 @@ needs 8,429,616 bytes per scan. At the circuit limits the full-scan
 bound is 18,890,768 bytes per worker. Scheduling can reuse dead ranges
 but adds a plan per worker. Native first scans allocate typed coefficient
 buffers per gate. The circuit itself retains the gate list and `2G + 1`
-metadata words.
+metadata words. If the output leaves any gates unreachable, the circuit also stores one index per reachable gate. Automatic general scans then use the scheduled evaluator.
 
 For `p` active suffix ranges, budget up to `p` full scans alongside the
 shared tables, including after the first fold. At 16 ranges the full-scan

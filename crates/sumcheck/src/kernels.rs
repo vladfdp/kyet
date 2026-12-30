@@ -57,7 +57,7 @@ pub struct Options {
 }
 
 impl Options {
-    /// Selects direct roots first and otherwise preserves the graph structure.
+    /// Selects direct roots first and schedules general graphs with unused gates.
     pub(crate) fn selected(circuit: &Circuit<Q>, tables: &[crate::Table<'_>], known: bool) -> Self {
         let product = products::direct(circuit);
         let general = product == ProductKernel::Schoolbook;
@@ -86,7 +86,10 @@ impl Options {
         Self {
             product,
             squares,
-            native: native && narrow,
+            // The native first scan traverses the whole graph. Schedule the
+            // general fallback whenever there is unreachable work instead.
+            native: native && narrow && !circuit.has_unused_gates(),
+            schedule: circuit.has_unused_gates(),
             ..Self::default()
         }
     }
@@ -194,7 +197,7 @@ mod policy_tests {
                 assert_eq!(options.product, method);
                 assert!(options.needs_claim());
                 // Even a direct cubic may need the general evaluator on
-                // its first message, which visits the unused square.
+                // its first message. Scheduling skips the unused square.
                 assert_eq!(options.squares, !known && method == CubicClaim);
 
                 // A quadratic without a sum uses both endpoints. A cubic
