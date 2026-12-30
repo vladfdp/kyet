@@ -453,3 +453,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC39.01 | Binary64 squares | Coordinator + implementation team | SC38 | Independent cross-review | verified | f2c9903 | [Evidence](045-sc39.md) |
 | SC39.02 | F2 squares | Coordinator + implementation team | SC38 | Independent cross-review | verified | f2c9903 | [Evidence](045-sc39.md) |
 | SC39.03 | Quadratic128 squares | Coordinator + implementation team | SC38 | Independent cross-review | verified | f2c9903 | [Evidence](045-sc39.md) |
+| SC40.01 | Offset mixed cubic | Coordinator + implementation team | SC39 | Independent cross-review | verified | 8731da9 | [Evidence](046-sc40.md) |
+| SC40.02 | Scaled base cubic | Coordinator + implementation team | SC39 | Independent cross-review | verified | 8731da9 | [Evidence](046-sc40.md) |
+| SC40.03 | Scaled and shifted square and product | Coordinator + implementation team | SC39 | Independent cross-review | verified | 8731da9 | [Evidence](046-sc40.md) |
+| SC40.04 | Extension cubic with offset | Coordinator + implementation team | SC39 | Independent cross-review | verified | 8731da9 | [Evidence](046-sc40.md) |

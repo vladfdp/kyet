@@ -192,3 +192,7 @@ Cache only the ID list needed by scalar evaluation. Reuse scheduled execution fo
 ## 2026-12-31 · SC39
 
 Use Frobenius linearity on repeated IDs in every typed kernel. Keep the general convolution reference and explicit scheduling options intact.
+
+## 2026-12-31 · SC40
+
+Apply a literal affine chain after combining ranges. Preserve the general evaluator for unsupported subexpressions and keep caller-selected reference paths.
