@@ -180,3 +180,7 @@ Retain the portable full reference, limit automatic dispatch to measured shapes 
 ## 2026-12-31 · SC36
 
 Check the locally known endpoint sum before dropping a coefficient. Derive library paths from Cargo and require both GPU layouts on a detected device. A partial benchmark must not appear complete.
+
+## 2026-12-31 · SC37
+
+Save exact clean executables before timing. Repeat in reverse executable order with an unchanged harness. Keep serial heap instrumentation separate from throughput.

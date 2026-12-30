@@ -443,3 +443,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC36.01 | Local full and compressed delivery | Coordinator + implementation team | SC35 | Independent cross-review | verified | 84c2879 | [Evidence](042-sc36.md) |
 | SC36.02 | Invalid benchmark selection and output roots | Coordinator + implementation team | SC35 | Independent cross-review | verified | 84c2879 | [Evidence](042-sc36.md) |
 | SC36.03 | Cargo native target and GPU pipeline verification | Coordinator + implementation team | SC35 | Independent cross-review | verified | 84c2879 | [Evidence](042-sc36.md) |
+| SC37.01 | Dense factorial, 1,008 rows | Coordinator + implementation team | SC36 | Independent cross-review | verified | ba3a7eb | [Evidence](043-sc37.md) |
+| SC37.02 | Reachability, 3 rows | Coordinator + implementation team | SC36 | Independent cross-review | verified | ba3a7eb | [Evidence](043-sc37.md) |
+| SC37.03 | Structured comparisons, 108 rows | Coordinator + implementation team | SC36 | Independent cross-review | verified | ba3a7eb | [Evidence](043-sc37.md) |
+| SC37.04 | Serial requested heap, 96 rows twice | Coordinator + implementation team | SC36 | Independent cross-review | verified | ba3a7eb | [Evidence](043-sc37.md) |

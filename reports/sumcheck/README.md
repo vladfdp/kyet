@@ -48,6 +48,7 @@
 | SC34 | `e6b3978d45200536b9e0f97cae5f0765afdc711c` | [Worker counts and minimum range sizes through sixteen workers](040-sc34.md) | 2 runs, checks passed |
 | SC35 | `bc4ca11526e5d723705d28f716a496fa5a4356c0` | [Confirm worker choices and measure the full million-vertex grid](041-sc35.md) | 4 runs, checks passed |
 | SC36 | `84c2879017ea0e298c7d75446b958e49bdacc582` | [Check local claims and fail on incomplete benchmark configuration](042-sc36.md) | checked |
+| SC37 | `ba3a7eb955302a7adebc7206f1e355df9ec29128` | [Freeze the cross-revision review baseline](043-sc37.md) | checked |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The final [audit script](audit.py) checks the published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.
 
