@@ -3,7 +3,9 @@
 use alloc::{vec, vec::Vec};
 
 use kyet_field::{Binary64 as B, F2, Field, Quadratic128 as Q};
-use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, MultilinearPoly, UnivariatePoly};
+use kyet_polynomial::{
+    MultilinearEvaluationPolynomial as Mle, MultilinearPoly, UnivariatePoly, equality_hypercube,
+};
 
 use super::Pending;
 use crate::{
@@ -249,6 +251,7 @@ impl<'a> MaskedProver<'a> {
     /// The first bind creates two half-length extension columns. After
     /// `t = min(delay, n)` binds, a third column of `N/2^t` values
     /// temporarily overlaps packed bits and up to 512 lookup values.
+    /// Up to eight equality weights are used to build the lookup.
     /// Later folds reuse all three allocations. Returns [`Error::MissingRound`]
     /// before delivery, [`Error::Finished`] after the last bind or
     /// [`Error::ResourceLimit`] if equality weights cannot be reserved.
@@ -310,23 +313,26 @@ impl<'a> MaskedProver<'a> {
 // For one or two variables the sole byte has zero high padding.
 // After four challenges combine two byte lookups instead of indexing 2^16 masks.
 fn materialize(bytes: &[u8], point: &[Q]) -> Result<Mle<Q>, Error> {
-    let mut low = subset_weights(&point[..point.len().min(3)])?;
-    let values = if let Some(&r) = point.get(3) {
-        let high: Vec<_> = low
-            .iter_mut()
-            .map(|w| {
-                let t = *w * r;
-                *w += t;
-                t
-            })
-            .collect();
+    let values = if let [a, b, c, r] = *point {
+        // Scale the eight singleton weights before expanding all 256 masks.
+        let weights = equality_hypercube(&[a, b, c]).ok_or(Error::ResourceLimit)?;
+        let mut table = vec![[Q::ZERO; 2]; 256];
+        for (bit, w) in weights.into_iter().enumerate() {
+            let hi = w * r;
+            let lo = w + hi;
+            let step = 1 << bit;
+            for i in 0..step {
+                table[step + i] = [table[i][0] + lo, table[i][1] + hi];
+            }
+        }
         bytes
             .as_chunks::<2>()
             .0
             .iter()
-            .map(|&[a, b]| low[usize::from(a)] + high[usize::from(b)])
+            .map(|&[a, b]| table[usize::from(a)][0] + table[usize::from(b)][1])
             .collect()
     } else {
+        let low = subset_weights(point)?;
         bytes.iter().map(|&m| low[usize::from(m)]).collect()
     };
     Ok(Mle::from_evaluations(values).expect("one value per low-coordinate block"))
