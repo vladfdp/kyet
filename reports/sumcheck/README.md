@@ -52,6 +52,7 @@
 | SC38 | `593c8e2182c8ba197fdbf56f36a169bc2c6351b2` | [Skip unreachable work in general circuits](044-sc38.md) | checked |
 | SC39 | `f2c990314fd16e9de703d3f374a86318fd266c23` | [Reduce squared lines before squaring](045-sc39.md) | checked |
 | SC40 | `8731da9d7112e8444b8a3d05e730c6fe50419534` | [Reuse product scans under affine wrappers](046-sc40.md) | checked |
+| SC41 | `8602e79307fb4bf4be099bbe26ca142b0c89620b` | [Preserve automatic dispatch under parallelism](047-sc41.md) | checked |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The final [audit script](audit.py) checks the published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.
 

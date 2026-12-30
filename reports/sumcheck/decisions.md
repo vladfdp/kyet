@@ -196,3 +196,7 @@ Use Frobenius linearity on repeated IDs in every typed kernel. Keep the general 
 ## 2026-12-31 · SC40
 
 Apply a literal affine chain after combining ranges. Preserve the general evaluator for unsupported subexpressions and keep caller-selected reference paths.
+
+## 2026-12-31 · SC41
+
+Retain selected arithmetic as rounds shrink. Let explicit direct callers keep the serial scan option, including after worker changes.

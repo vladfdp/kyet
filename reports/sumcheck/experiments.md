@@ -457,3 +457,6 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC40.02 | Scaled base cubic | Coordinator + implementation team | SC39 | Independent cross-review | verified | 8731da9 | [Evidence](046-sc40.md) |
 | SC40.03 | Scaled and shifted square and product | Coordinator + implementation team | SC39 | Independent cross-review | verified | 8731da9 | [Evidence](046-sc40.md) |
 | SC40.04 | Extension cubic with offset | Coordinator + implementation team | SC39 | Independent cross-review | verified | 8731da9 | [Evidence](046-sc40.md) |
+| SC41.01 | Automatic workers 1 and 4 vs typed workers | Coordinator + implementation team | SC40 | Independent cross-review | verified | 8602e79 | [Evidence](047-sc41.md) |
+| SC41.02 | Cutoff and uneven range checks | Coordinator + implementation team | SC40 | Independent cross-review | verified | 8602e79 | [Evidence](047-sc41.md) |
+| SC41.03 | 13-layout factorial correctness | Coordinator + implementation team | SC40 | Independent cross-review | verified | 8602e79 | [Evidence](047-sc41.md) |
