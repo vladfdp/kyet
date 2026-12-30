@@ -122,9 +122,9 @@ The limit is 1 through 16 threads. Each worker normally needs at least 2,048 suf
 
 ## Typed product slices
 
-`Prover::direct(&circuit, n, &tables, sum, mode)` accepts an optional correct sum. `Prover::prepare_direct(&circuit, n, &tables, mode)` derives that sum from a complete first message. Both use the ordinary verifier and full messages. For a direct product root the prover reads the participating slices in adjacent pairs, bypassing input-pair allocation and gate dispatch inside the loop. The check follows the designated output, supports repeated inputs and accepts either association of a cubic. Scaling by a constant or adding another term forces fallback even when the degree remains unchanged.
+`Prover::direct(&circuit, n, &tables, sum, mode)` accepts an optional correct sum. `Prover::prepare_direct(&circuit, n, &tables, mode)` derives that sum from a complete first message. Both use the ordinary verifier and full messages. For a direct product root the prover reads the participating slices in adjacent pairs, bypassing input-pair allocation and gate dispatch inside the loop. The check follows the designated output, supports repeated inputs and accepts either association of a cubic. Outer additions or multiplications by literal constants keep the typed kernel. Adding another nonconstant term uses the general fallback.
 
-The first message supports `Binary64` and `Quadratic128` factors in every arrangement, plus one `F2` selector on a cubic. The two narrower operands are multiplied first. A selector uses a choice between zero and the other operand. A bit in a quadratic or multiple bits in a cubic use the existing fallback. After the first bind all factors are extension values.
+The first message supports `Binary64` and `Quadratic128` factors in every arrangement, plus one `F2` selector on a cubic. The two narrower operands are multiplied first. A selector uses a choice between zero and the other operand. A quadratic with a bit uses the fallback unless both factors have the same input ID. Multiple bit factors in a cubic use the fallback. After the first bind all factors are extension values.
 
 - `Direct::Scalar` uses ordinary typed products.
 - `Direct::Deferred` uses a running sum of full carryless products and reduces at the end of each outer coefficient sum in each scan range.
@@ -209,11 +209,11 @@ The rule applies to `Prover::new`, `Prover::prepare` and `Prover::with_claim`. T
 | 3 | Three Quadratic128 factors |
 | 3 | One each of F2, Binary64 and Quadratic128 |
 
-The check follows the actual gate and input IDs. It accepts both associations, permutations, repeated factors, dead gates and unused inputs. A product of sums or a higher power outside these roots keeps the general schedule. For a scaled or shifted product, the constant shift survives only in the final round. The running sum already includes the scale, so reconstruction requires no division, even for zero scale. All other targets, smaller proofs and unmeasured field combinations keep the former schedule for the entire proof, including after widening.
+The check follows the actual gate and input IDs. It accepts both associations, permutations, repeated factors, dead gates and unused inputs. A product of sums or a higher power outside these roots keeps the general schedule. For a scaled or shifted product, the constant shift survives only in the final round. The running sum already includes the scale, so reconstruction requires no division, even for zero scale. Squares of a single input ID use endpoint sums at any size and on every target. Other small proofs and unmeasured field combinations keep the general schedule, including after widening.
 
 The prover still validates all columns and folds each one once per challenge. The typed kernel uses the same ordinary endpoint and leading-coefficient identities as explicit SIMD. It processes two suffixes per iteration and reduces outer products at the end of the scan. A final single suffix uses the deferred scalar path. The message needs fixed arithmetic scratch plus its coefficient vector and any tracked copy. No folded column or original opening is removed. Construction checks at most three root input descriptors in addition to the existing policy checks.
 
-`Prover::reference` still uses full convolution. `Prover::with_options` honors the caller's exact selection and `Prover::direct` and `Prover::prepare_direct` honor their explicit modes. The monomial path stays separate. With the optional `parallel` feature, configuring workers requests the former automatic schedule for future scans, even at one worker. This preserves range reductions when requested. With ordinary worker settings an explicit direct choice takes precedence over scan workers. Use `with_direct_workers` or `prepare_direct_parallel` to split typed scans. Already prepared messages are unchanged.
+`Prover::reference` still uses full convolution. `Prover::with_options` honors the caller's exact selection and `Prover::direct` and `Prover::prepare_direct` honor their explicit modes. The monomial path stays separate. With the optional `parallel` feature, configuring workers preserves the automatic kernel. Automatic typed scans distribute whole blocks and use the same serial kernel below the cutoff. With ordinary worker settings an explicit direct choice takes precedence over scan workers. Use `with_direct_workers` or `prepare_direct_parallel` to split explicitly selected typed scans. Already prepared messages are unchanged.
 
 ## Local interactive driver
 
@@ -242,8 +242,8 @@ returns `Error::InvalidGate` on other strategies, including automatic
 selection. Unsupported roots and layouts use the ordinary worker
 fallback. These settings affect future messages and separate column
 folds. Already prepared or delivered messages stay in place. Calling
-`with_workers` or `with_worker_cutoff` again restores serial typed scans
-while retaining the selected arithmetic.
+`with_workers` or `with_worker_cutoff` on an explicit direct prover restores serial typed scans
+while retaining the selected arithmetic. Automatic typed scans remain eligible for splitting.
 
 ## Computing a sum separately
 

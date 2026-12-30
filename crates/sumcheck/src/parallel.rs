@@ -135,7 +135,8 @@ impl<'a> Prover<'a> {
     /// Available with the `parallel` feature. Accepts 1 through 16 threads.
     /// Uses at least 2,048 suffix pairs per message worker. Each worker
     /// uses private round scratch. Separate folds distribute whole columns.
-    /// Requesting workers, even one, disables automatic slice scans.
+    /// Automatic typed scans retain their kernel and partition whole
+    /// blocks. If only one block range fits, the same kernel runs serially.
     /// Explicit [`Self::direct`] selections keep their serial slice scans.
     /// Fused binds and already prepared messages remain unchanged. If a
     /// thread cannot start, the remaining workers finish all jobs.
@@ -153,13 +154,10 @@ impl<'a> Prover<'a> {
         if !(1..=MAX_THREADS).contains(&count) || min_pairs == 0 {
             return Err(Error::ResourceLimit);
         }
-        if matches!(self.strategy, super::Strategy::Automatic(_)) {
-            self.strategy = super::Strategy::Ordinary;
-        }
         self.workers = Workers {
             threads: count,
             min_pairs,
-            direct: false,
+            direct: matches!(self.strategy, super::Strategy::Automatic(_)),
         };
         Ok(self)
     }
@@ -208,8 +206,10 @@ impl<'a> Prover<'a> {
     /// Computes the sum and caches the first round with optional CPU workers.
     ///
     /// Uses [`Self::prepare`] semantics and [`Self::with_workers`] limits,
-    /// including one set of round scratch per active suffix range. Computing
-    /// the first message does not authorize binding before its delivery.
+    /// including one set of round scratch per active suffix range.
+    /// Automatic typed scans keep four extension scalars per range plus
+    /// job metadata. Computing the first message does not authorize
+    /// binding before its delivery.
     pub fn prepare_parallel(
         circuit: &'a Circuit<Q>,
         num_vars: usize,

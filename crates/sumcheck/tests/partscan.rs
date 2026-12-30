@@ -142,8 +142,8 @@ fn explicit_selection_and_pending_messages_survive_worker_changes() {
             .with_direct_workers(2, 1),
         Err(Error::InvalidGate)
     ));
-    // Eligible targets may choose automatic SIMD here. Splitting still
-    // requires an explicit direct constructor on every platform.
+    // Eligible targets may choose automatic SIMD here. Use with_workers
+    // for automatic selection. Only explicit provers accept with_direct_workers.
     let x = Mle::from_evaluations(vec![base(3); 256]).unwrap();
     let t = [Table::Base(&x)];
     assert!(matches!(

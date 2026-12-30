@@ -152,8 +152,8 @@ impl<'a> Prover<'a> {
     /// with target-wide AES and NEON, proofs of eight or more variables
     /// prefer [`crate::Direct::Simd`] for
     /// products of two base, three base, three extension, or one bit, one
-    /// base and one extension input. Repeated inputs are allowed. Explicit
-    /// worker configuration restores the general schedule on future scans.
+    /// base and one extension input. Repeated inputs are allowed. Worker
+    /// configuration retains the selected kernel, including serial tails.
     ///
     /// Rejects inconsistent input counts or dimensions and unrepresentable
     /// working sizes. The explicit variable count also covers input-free circuits.
@@ -541,14 +541,26 @@ mod tests {
                 ));
                 #[cfg(feature = "parallel")]
                 {
-                    assert!(matches!(
-                        p.with_workers(1).unwrap().strategy,
-                        Strategy::Ordinary
-                    ));
-                    assert!(matches!(
-                        hinted.with_workers(4).unwrap().strategy,
-                        Strategy::Ordinary
-                    ));
+                    for (candidate, count, min_pairs) in [
+                        (p, 1, 1),
+                        (hinted, 4, 3),
+                        (Prover::new(&c, n, &tables).unwrap(), 4, usize::MAX),
+                    ] {
+                        let parallel = candidate.with_worker_cutoff(count, min_pairs).unwrap();
+                        assert_eq!(
+                            matches!(parallel.strategy, Strategy::Automatic(Direct::Simd)),
+                            active
+                        );
+                        assert_eq!(
+                            parallel.workers.direct_count(1 << n, Direct::Simd),
+                            if matches!(parallel.strategy, Strategy::Automatic(_)) && min_pairs == 3
+                            {
+                                4
+                            } else {
+                                1
+                            }
+                        );
+                    }
                     assert!(matches!(
                         explicit.with_workers(2).unwrap().strategy,
                         Strategy::Direct(Direct::Scalar)
