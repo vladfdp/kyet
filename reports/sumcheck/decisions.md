@@ -184,3 +184,7 @@ Check the locally known endpoint sum before dropping a coefficient. Derive libra
 ## 2026-12-31 · SC37
 
 Save exact clean executables before timing. Repeat in reverse executable order with an unchanged harness. Keep serial heap instrumentation separate from throughput.
+
+## 2026-12-31 · SC38
+
+Cache only the ID list needed by scalar evaluation. Reuse scheduled execution for dead graphs, keeping all validation and original opening obligations intact.

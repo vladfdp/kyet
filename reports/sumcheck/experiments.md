@@ -447,3 +447,6 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC37.02 | Reachability, 3 rows | Coordinator + implementation team | SC36 | Independent cross-review | verified | ba3a7eb | [Evidence](043-sc37.md) |
 | SC37.03 | Structured comparisons, 108 rows | Coordinator + implementation team | SC36 | Independent cross-review | verified | ba3a7eb | [Evidence](043-sc37.md) |
 | SC37.04 | Serial requested heap, 96 rows twice | Coordinator + implementation team | SC36 | Independent cross-review | verified | ba3a7eb | [Evidence](043-sc37.md) |
+| SC38.01 | Unreachable depth 0, 4 and 9 controls | Coordinator + implementation team | SC37 | Independent cross-review | verified | 593c8e2 | [Evidence](044-sc38.md) |
+| SC38.02 | Generated transcript oracle | Coordinator + implementation team | SC37 | Independent cross-review | verified | 593c8e2 | [Evidence](044-sc38.md) |
+| SC38.03 | Structured oracle and invalid dead gates | Coordinator + implementation team | SC37 | Independent cross-review | verified | 593c8e2 | [Evidence](044-sc38.md) |

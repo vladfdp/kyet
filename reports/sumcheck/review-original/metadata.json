@@ -1,0 +1,233 @@
+{
+  "dead": {
+    "build": [
+      "cargo",
+      "build",
+      "--offline",
+      "--locked",
+      "--release",
+      "-p",
+      "kyet-sumcheck",
+      "--all-features",
+      "--lib",
+      "--message-format=json"
+    ],
+    "compiler": [
+      "rustc",
+      "-",
+      "--edition=2024",
+      "-Copt-level=3",
+      "-L",
+      "dependency=target/release/deps",
+      "-o",
+      "target/review4",
+      "--extern",
+      "kyet_field=target/release/deps/libkyet_field-991d6e43f44001b6.rlib",
+      "--extern",
+      "kyet_polynomial=target/release/deps/libkyet_polynomial-1a4fce93f2f8d64d.rlib",
+      "--extern",
+      "kyet_sumcheck=target/release/libkyet_sumcheck.rlib"
+    ],
+    "cpu": "Apple M1\n",
+    "flags": "",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "revision": "decfd7104923b4f6349e72f005dcb94427adeb53",
+    "rust": "rustc 1.92.0 (ded5c06cf 2025-12-08)\nbinary: rustc\ncommit-hash: ded5c06cf21d2b93bffd5d884aa6e96934ee4234\ncommit-date: 2025-12-08\nhost: aarch64-apple-darwin\nrelease: 1.92.0\nLLVM version: 21.1.3\n",
+    "scope": "Release, exclusive lock. 10 rounds including prover initialization, folding and finish. No claim scan, verifier or original openings. Modes 0 = full automatic, 1 = full scheduled, 2 = compact automatic. Each warmed and asserted equal. Median ns per transcript by mode.",
+    "seed": "0xa0433f0b65cdf231",
+    "source_sha256": "c4ab56569ba7869aed415fac527e398579a594559c85e8a95c760f0edcf7151b",
+    "utc": "2026-12-30T23:18:13.661269+00:00"
+  },
+  "format": "kyet-review-v1",
+  "revision": "decfd7104923b4f6349e72f005dcb94427adeb53",
+  "runs": [
+    {
+      "features": [],
+      "filter": "^sumcheck/(product|square|cubic|mixed|permuted|extension)/total/(8|12|16)$",
+      "mode": "prepared",
+      "name": "review4-0",
+      "sha256": "752ddc383156c4fce842f2ee1b56e7c1345549eeb241f837e07cb9638c19258c"
+    },
+    {
+      "features": [],
+      "filter": "^sumcheck/claimscan_(product|square|cubic|mixed|permuted|extension)/total/(8|12|16)$",
+      "mode": "direct_sum",
+      "name": "review4-1",
+      "sha256": "3581e9b19863a26ec52c1f5045baad9e67bc8a31cb3ebc69e57ad6e646173fd6"
+    },
+    {
+      "features": [],
+      "filter": "^sumcheck/equality/total/(8|12|16|18)$",
+      "mode": "prepared",
+      "name": "review4-2",
+      "sha256": "e7c9d56fa6efeea44bcc4d27f6d89983c9ec77e971facc0cc4daf50ae465e46d"
+    },
+    {
+      "features": [],
+      "filter": "^sumcheck/equality/total/(8|12|16|18)$",
+      "mode": "eq_split_prepare",
+      "name": "review4-3",
+      "sha256": "354d17895424ac0d67dad6c519ec35316f6b9148ccc6ccda0ef921eb16df305f"
+    },
+    {
+      "features": [],
+      "filter": "^sumcheck/equality/total/(8|12|16|18)$",
+      "mode": "eq_split_prepare",
+      "name": "review4-4",
+      "sha256": "fc3f06a776923180803322f260669fca7ec5df75a9771da443edae5f7ac4bd60"
+    },
+    {
+      "features": [],
+      "filter": "^sumcheck/equality/total/(8|12|16|18)$",
+      "mode": "prepared",
+      "name": "review4-5",
+      "sha256": "ef5fe59a839ca5be15610851667bf9ae9a82835a18be1b2d9a3f8714442d4210"
+    },
+    {
+      "features": [],
+      "filter": "^sumcheck/claimscan_(product|square|cubic|mixed|permuted|extension)/total/(8|12|16)$",
+      "mode": "direct_sum",
+      "name": "review4-6",
+      "sha256": "11702f97587eacf8cec06739dcf0a6448a36a440e738046ac997749054510cb8"
+    },
+    {
+      "features": [],
+      "filter": "^sumcheck/(product|square|cubic|mixed|permuted|extension)/total/(8|12|16)$",
+      "mode": "prepared",
+      "name": "review4-7",
+      "sha256": "506d415592f1592db2f67d5d211cf2458eda7034db40d95025d12bd5b10a0a58"
+    },
+    {
+      "features": [
+        "kyet-sumcheck/parallel"
+      ],
+      "filter": "^sumcheck/scale_cubic/total/20$",
+      "mode": "prepared",
+      "name": "review4-8",
+      "sha256": "0a33b189a72ef28577d1d0b5577871da87753f148ed2f54935a5066e7db4506c"
+    },
+    {
+      "features": [
+        "kyet-sumcheck/parallel"
+      ],
+      "filter": "^sumcheck/scale_cubic/total/20$",
+      "mode": "scale_generic4",
+      "name": "review4-9",
+      "sha256": "b43b26f1b19449742eadac1e817af2b9856897ec291a76e12d7d31c68d32b8df"
+    },
+    {
+      "features": [
+        "kyet-sumcheck/parallel"
+      ],
+      "filter": "^sumcheck/scale_cubic/total/20$",
+      "mode": "scale_threads4",
+      "name": "review4-10",
+      "sha256": "b13cca1bbd586d0b0d8b9d49c274d2ff636265edded249ca0aebcd00c1316bb0"
+    },
+    {
+      "features": [
+        "kyet-sumcheck/parallel"
+      ],
+      "filter": "^sumcheck/claimscan_(mixed|constant)/(claim|total)/18$",
+      "mode": "direct_sum",
+      "name": "review4-11",
+      "sha256": "995f83d9802ee4b8d4e6369b7c29112bf559a687d0d8f677b4b687e7bf69120e"
+    },
+    {
+      "features": [
+        "kyet-sumcheck/parallel"
+      ],
+      "filter": "^sumcheck/claimscan_(mixed|constant)/(claim|total)/18$",
+      "mode": "direct_sum",
+      "name": "review4-12",
+      "sha256": "016f230a276e36cd53a485cca4b9a482f6a81338611c26e5ecddee7583897cd8"
+    },
+    {
+      "features": [
+        "kyet-sumcheck/parallel"
+      ],
+      "filter": "^sumcheck/scale_cubic/total/20$",
+      "mode": "scale_threads4",
+      "name": "review4-13",
+      "sha256": "f545c2b213259cc6f9dc9e75edf4ed6a33c8697fafe2ad65ed63c5fe9f0f7720"
+    },
+    {
+      "features": [
+        "kyet-sumcheck/parallel"
+      ],
+      "filter": "^sumcheck/scale_cubic/total/20$",
+      "mode": "scale_generic4",
+      "name": "review4-14",
+      "sha256": "f04262c488db5e734eff04461078a5aaceeb105fd2f40c0adfdf4765f42c7656"
+    },
+    {
+      "features": [
+        "kyet-sumcheck/parallel"
+      ],
+      "filter": "^sumcheck/scale_cubic/total/20$",
+      "mode": "prepared",
+      "name": "review4-15",
+      "sha256": "e39618baa101329f3e1f5a2ff6bda20dec76c8d7fd8219ad148b52d9c6185e2a"
+    }
+  ],
+  "seeds": {
+    "all other Criterion": "0xffc7451a8e63019b",
+    "extension": "0x0038bae5719cfe64",
+    "scale_cubic": "0x6a09e667c39d52f1"
+  },
+  "settings": {
+    "Cargo config": [],
+    "Cargo manifests": {
+      "Cargo.toml": "73a406b66048eba390fefc8a1a77d6bde53d2766d8290f909560370db1f27040",
+      "crates/field/Cargo.toml": "995ee33734f3afa9f75aa51566a9fe66b809351cf017b72872ff743c29eadd8e",
+      "crates/polynomial/Cargo.toml": "dc0963ad9bf3306a0b27c83a0e24fd71e8cfa3d18bd272320e7b616013520dbe",
+      "crates/sumcheck/Cargo.toml": "198db9c75cfeb7ad945602509ebb3ae8d24ce14f96ca0e87db657806e288f300"
+    },
+    "Cargo.lock": "e3bfa8657868ea1ca583a925b7c27880544465dc4e342f040fd19703d08978ca",
+    "benchmark sources": {
+      "benches/common/mod.rs": "a5486523d3025ce70681d0d587486bcb3fc80868c59420fb41067cc51d48a332",
+      "crates/field/benches/field.rs": "f5b0a485c22a79e83c478acbdd21c5d9e9b6874e4cb0311bc814e83a610dfce8",
+      "crates/polynomial/benches/polynomial.rs": "2a1906f5f22b5d6df3be12b17bf463599b79dbe0f1d30a1d6101efb6add536d5",
+      "crates/sumcheck/benches/heap/heap.rs": "42b52b5dd8d9b76e65d02450cbf36bb73945430855170c01a0ad7db9f94e08a8",
+      "crates/sumcheck/benches/metal/fold.rs": "815fd5aa7254848f713e7b09fb4906af84fccbad2d63264e732b9a590c556084",
+      "crates/sumcheck/benches/metal/hybrid.rs": "5a2d09bb85a0e2164998c20893a99711ee6eae0b7727ed362484669095b5c791",
+      "crates/sumcheck/benches/sumcheck.rs": "2b1bf872a7b63a4dd789e52383c805cf78c82274c8905003514079ef46826bc8",
+      "crates/sumcheck/benches/support/batch.rs": "d5b6ad7c990e9af478722f1d72507d4fefb67488726cd1b60fbaf4047c6a91cf",
+      "crates/sumcheck/benches/support/claimbench.rs": "377c22437e95c8f9fe6999bab1550b7d263d7ce01fd3b34306d9a602f5b3f719",
+      "crates/sumcheck/benches/support/eq.rs": "917728a3155481b557f228dded72624df2edd8648d249dafd9107847c323d474",
+      "crates/sumcheck/benches/support/fastsel.rs": "2ea8c5e40825dd7a3f03e52cf6f9de7b017b0bae9540bf347a6dee655c559c3c",
+      "crates/sumcheck/benches/support/fastsel_core.rs": "52daae1541c6529a30a87a306357ea207c1a70dbc40eba4b523d4c801203e687",
+      "crates/sumcheck/benches/support/forms.rs": "40a345691f21f57d7bcc9c94541dbffe1b16995416d87faddb6892060b828291",
+      "crates/sumcheck/benches/support/grid.rs": "727e91d07bbee975e54031f6298430516b898068de8ecb2cad6bbc3da838a30a",
+      "crates/sumcheck/benches/support/interleaved.rs": "3a4d33f643f4be0318e5eecef0d041be683906d048f637cc6367513e045ea675",
+      "crates/sumcheck/benches/support/monomial.rs": "cc0a3d243f9a09cf21f644f582595b115f783d074f4e11a47d2d8cfde7a7b291",
+      "crates/sumcheck/benches/support/partscan.rs": "c9f50c032ba22089bd0ff2eb44290062791902cb4d5da1d6e5e9ec65b1edf555",
+      "crates/sumcheck/benches/support/scale.rs": "bf97e0c755f2dd47668492aa461a759bede0aaded4562e551b7fab4d465de4a3",
+      "crates/sumcheck/benches/support/search.rs": "d8c49d35b203ddafa004db6330a609aef5e83b203beceafaa4e1b46cb7fb40c3",
+      "crates/sumcheck/benches/support/selection.rs": "d1969c0a9ab3b0a6c64a556388c2801310e726203ffacbf408650f624ba2839b",
+      "crates/sumcheck/benches/support/selector.rs": "4636d284d98af0492b931e022fcd4a071273e3249de5e42abae4299370153e99",
+      "crates/sumcheck/benches/support/stream.rs": "d576e7e37c96a56e28c356f1f051e6ae55a8f44d1e4c79fbc8c034680627bbef"
+    },
+    "build environment": {},
+    "cargo": "cargo 1.92.0 (344c4567c 2025-10-21)",
+    "measurement options": {
+      "measurement-time": 0.16,
+      "nresamples": 1000,
+      "sample-size": 15,
+      "warm-up-time": 0.045
+    },
+    "platform": {
+      "logical_cpus": 8,
+      "native_cpu": "native          - Select the CPU of the current host (currently apple-m1).",
+      "os": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "processor": "arm"
+    },
+    "rustc": "rustc 1.92.0 (ded5c06cf 2025-12-08)\nbinary: rustc\ncommit-hash: ded5c06cf21d2b93bffd5d884aa6e96934ee4234\ncommit-date: 2025-12-08\nhost: aarch64-apple-darwin\nrelease: 1.92.0\nLLVM version: 21.1.3"
+  },
+  "sha256": {
+    "criterion.tsv": "d156ac7d275315e98f9db93173b0101d9ba5108cae0a1357373b9e4c948e9435",
+    "dead.rs": "c91afad08f6caa5085c1e66ca1039633e83be4bc0e8922d46ea58149a7f85a9b",
+    "dead.tsv": "69fd985f3aca95635941bbb00f8b17fc9393da24803cc937b4bff0105568b3e6"
+  },
+  "status": ""
+}
