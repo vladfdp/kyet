@@ -155,8 +155,7 @@ impl<'a> MaskedProver<'a> {
     /// Returns the next normalized polynomial in ascending coefficient order.
     ///
     /// Retains a copy until binding except on the final round. Mask scans
-    /// share a heap lookup table of at most 256 extension scalars, built
-    /// with up to eight temporary equality weights. Each active range uses
+    /// share at most eight heap-allocated equality weights. Each active range uses
     /// up to 256 triples of extension scalars on its own stack. No suffix
     /// loop allocates. Returns [`Error::PendingRound`] for duplicate
     /// delivery, [`Error::Finished`] after the last bind or
@@ -172,7 +171,7 @@ impl<'a> MaskedProver<'a> {
             first
         } else if let Some(bits) = &self.packed {
             let bound = bits.num_vars() - self.remaining;
-            let weights = subset_weights(&self.prefix[..bound])?;
+            let weights = equality_hypercube(&self.prefix[..bound]).ok_or(Error::ResourceLimit)?;
             let [c0, c2, c3] = match bound {
                 1 => self.bucket_sum::<4>(bits.bytes(), &weights),
                 2 => self.bucket_sum::<16>(bits.bytes(), &weights),
@@ -223,13 +222,7 @@ impl<'a> MaskedProver<'a> {
                 buckets[delta][1] += p1;
                 buckets[delta][2] += p2;
             }
-            let mut sums = [Q::ZERO; 3];
-            for (&w, bucket) in weights.iter().zip(&buckets).skip(1) {
-                for (sum, &x) in sums.iter_mut().zip(bucket) {
-                    *sum += w * x;
-                }
-            }
-            sums
+            weighted_buckets(&mut buckets, weights)
         };
         #[cfg(feature = "parallel")]
         {
@@ -251,7 +244,6 @@ impl<'a> MaskedProver<'a> {
     /// The first bind creates two half-length extension columns. After
     /// `t = min(delay, n)` binds, a third column of `N/2^t` values
     /// temporarily overlaps packed bits and up to 512 lookup values.
-    /// Up to eight equality weights are used to build the lookup.
     /// Later folds reuse all three allocations. Returns [`Error::MissingRound`]
     /// before delivery, [`Error::Finished`] after the last bind or
     /// [`Error::ResourceLimit`] if equality weights cannot be reserved.
@@ -310,29 +302,48 @@ impl<'a> MaskedProver<'a> {
     }
 }
 
+// A mask's weight is the sum of the weights of its set bits. At bit j
+// the upper half gives its marginal. Fold that half into the lower half
+// so later bits see both choices of j. Costs one product per bit and lane.
+fn weighted_buckets<const LANES: usize>(buckets: &mut [[Q; LANES]], weights: &[Q]) -> [Q; LANES] {
+    debug_assert_eq!(buckets.len(), 1 << weights.len());
+    let mut result = [Q::ZERO; LANES];
+    for (bit, &weight) in weights.iter().enumerate().rev() {
+        let (low, high) = buckets.split_at_mut(1 << bit);
+        let mut selected = [Q::ZERO; LANES];
+        for (dst, src) in low.iter_mut().zip(high.iter()) {
+            for j in 0..LANES {
+                selected[j] += src[j];
+                dst[j] += src[j];
+            }
+        }
+        for j in 0..LANES {
+            result[j] += selected[j] * weight;
+        }
+    }
+    result
+}
+
 // For one or two variables the sole byte has zero high padding.
 // After four challenges combine two byte lookups instead of indexing 2^16 masks.
 fn materialize(bytes: &[u8], point: &[Q]) -> Result<Mle<Q>, Error> {
-    let values = if let [a, b, c, r] = *point {
-        // Scale the eight singleton weights before expanding all 256 masks.
-        let weights = equality_hypercube(&[a, b, c]).ok_or(Error::ResourceLimit)?;
-        let mut table = vec![[Q::ZERO; 2]; 256];
-        for (bit, w) in weights.into_iter().enumerate() {
-            let hi = w * r;
-            let lo = w + hi;
-            let step = 1 << bit;
-            for i in 0..step {
-                table[step + i] = [table[i][0] + lo, table[i][1] + hi];
-            }
-        }
+    let mut low = subset_weights(&point[..point.len().min(3)])?;
+    let values = if let Some(&r) = point.get(3) {
+        let high: Vec<_> = low
+            .iter_mut()
+            .map(|w| {
+                let t = *w * r;
+                *w += t;
+                t
+            })
+            .collect();
         bytes
             .as_chunks::<2>()
             .0
             .iter()
-            .map(|&[a, b]| table[usize::from(a)][0] + table[usize::from(b)][1])
+            .map(|&[a, b]| low[usize::from(a)] + high[usize::from(b)])
             .collect()
     } else {
-        let low = subset_weights(point)?;
         bytes.iter().map(|&m| low[usize::from(m)]).collect()
     };
     Ok(Mle::from_evaluations(values).expect("one value per low-coordinate block"))
