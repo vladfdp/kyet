@@ -646,3 +646,9 @@ This group uses the same dimensions and proof checks with SplitMix64 seed
 `0xa43d81bc27e9f065`. Here `--reverse` reverses the complete case list,
 including sizes, shapes, counts, cutoffs, formats and schedules. Compare
 like inputs within each group. The two streams are independent test fixtures.
+
+## Large arithmetic circuits
+
+Run `cargo bench --locked -p kyet-sumcheck --bench circuits -- --list` to see case IDs and replace `--list` with `--test` for full transcript checks. Use `--measure` under an exclusive timing lock, then repeat with `--measure --reverse`. Each TSV row contains the case ID, block index, repetitions and total nanoseconds. Divide by the repetition count before taking the median of seven blocks per traversal. Keep both orders.
+
+IDs give family, width, variables, total gates, reachable gates, degree bound, depth in edges, busiest gate's read count and mode. The seed is `0x323d4cb1290009ae`. Each case starts with eight triples of Binary64, Quadratic128 and F2 tables, bound low bit first. For complete proofs the clock covers deriving the claim, allocating prover state, all messages, conversions, folds, original openings, verifier checks and teardown. It excludes generating tables, challenges, the public circuit, reference transcript and independent tensor weights. The reference derives the sum in a separate pass. Ordinary preparation obtains it from the first message. Both use the same public verifier. Each timed mode first passes a complete coefficient comparison and one warm-up. The benchmark uses deterministic challenges solely for reproducibility.

@@ -27,3 +27,7 @@ path = "benches/heap/heap.rs"
 name = "review"
 harness = false
 required-features = ["parallel"]
+
+[[bench]]
+name = "circuits"
+harness = false
