@@ -1,0 +1,5 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/fast_selectors/total/12	87149.4071	87130.9571	9	10	21.2722	elements
+sumcheck/fast_selectors/total/16	1325879.1000	1325879.1000	10	10	20.2313	elements
+sumcheck/fast_selectors/total/18	5131167.0000	5131167.0000	10	10	19.5738	elements
+sumcheck/fast_selectors/total/8	8647.7550	8647.7550	10	10	33.7803	elements

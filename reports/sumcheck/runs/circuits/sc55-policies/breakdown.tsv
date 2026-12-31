@@ -1,0 +1,81 @@
+family	width	variables	policy	order	mode	switches	selected	ordinary_ns	zero_ns	candidate_ns	vs_ordinary	vs_zero	compile_ns	hot_min_uses_to_beat_ordinary
+copies	32	9	cold	A	cold079	structural sharing + commutative order + common factors + simplification + affine columns	1	2696000.000000	2809291.000000	187187.500000	14.402671	15.007898	76309.500000	NA
+copies	32	9	cold	B	cold079	structural sharing + commutative order + common factors + simplification + affine columns	1	2637833.000000	2803750.000000	186250.000000	14.162862	15.053691	78987.153846	NA
+copies	128	7	cold	A	cold079	structural sharing + commutative order + common factors + simplification + affine columns	1	2665375.000000	2761167.000000	395194.666667	6.744461	6.986853	356722.333333	NA
+copies	128	7	cold	B	cold079	structural sharing + commutative order + common factors + simplification + affine columns	1	2643000.000000	2758083.000000	395139.000000	6.688785	6.980032	355402.666667	NA
+copies	32	9	hot	A	hot095	structural sharing + commutative order + common factors + simplification + regrouping filter + affine columns + affine filter	1	2696000.000000	2799375.000000	108208.300000	24.914909	25.870243	77685.923077	1
+copies	32	9	hot	B	hot095	structural sharing + commutative order + common factors + simplification + regrouping filter + affine columns + affine filter	1	2637833.000000	2795750.000000	108316.600000	24.352989	25.810910	79391.000000	1
+copies	128	7	hot	A	hot095	structural sharing + commutative order + common factors + simplification + regrouping filter + affine columns + affine filter	1	2665375.000000	2757708.000000	38578.500000	69.089648	71.483028	356708.333333	1
+copies	128	7	hot	B	hot095	structural sharing + commutative order + common factors + simplification + regrouping filter + affine columns + affine filter	1	2643000.000000	2758291.000000	38225.333333	69.142628	72.158717	359333.333333	1
+reversed	32	9	cold	A	cold079	structural sharing + commutative order + common factors + simplification + affine columns	1	2817292.000000	2911416.000000	187027.666667	15.063504	15.566766	76955.076923	NA
+reversed	32	9	cold	B	cold079	structural sharing + commutative order + common factors + simplification + affine columns	1	2819667.000000	2858458.000000	187507.000000	15.037663	15.244540	78330.153846	NA
+reversed	128	7	cold	A	cold079	structural sharing + commutative order + common factors + simplification + affine columns	1	2835458.000000	2861416.000000	395125.000000	7.176104	7.241799	357583.333333	NA
+reversed	128	7	cold	B	cold079	structural sharing + commutative order + common factors + simplification + affine columns	1	2829542.000000	2831000.000000	395264.000000	7.158613	7.162302	356944.333333	NA
+reversed	32	9	hot	A	hot095	structural sharing + commutative order + common factors + simplification + regrouping filter + affine columns + affine filter	1	2817292.000000	2854917.000000	113796.333333	24.757318	25.087952	77935.923077	1
+reversed	32	9	hot	B	hot095	structural sharing + commutative order + common factors + simplification + regrouping filter + affine columns + affine filter	1	2819667.000000	2857208.000000	108291.600000	26.037726	26.384392	78705.153846	1
+reversed	128	7	hot	A	hot095	structural sharing + commutative order + common factors + simplification + regrouping filter + affine columns + affine filter	1	2835458.000000	2825250.000000	37604.925926	75.401239	75.129785	359916.666667	1
+reversed	128	7	hot	B	hot095	structural sharing + commutative order + common factors + simplification + regrouping filter + affine columns + affine filter	1	2829542.000000	2836791.000000	37668.222222	75.117482	75.309925	360055.666667	1
+shared	32	9	cold	A	cold206	commutative order + common factors + simplification + affine columns + affine filter	1	1389292.000000	1485667.000000	176965.333333	7.850645	8.395243	68825.000000	NA
+shared	32	9	cold	B	cold206	commutative order + common factors + simplification + affine columns + affine filter	1	1396500.000000	1483042.000000	178257.000000	7.834194	8.319685	69791.666667	NA
+shared	128	7	cold	A	cold206	commutative order + common factors + simplification + affine columns + affine filter	1	1352709.000000	1455708.000000	366958.333333	3.686274	3.966957	328218.750000	NA
+shared	128	7	cold	B	cold206	commutative order + common factors + simplification + affine columns + affine filter	1	1344791.000000	1406292.000000	360694.666667	3.728336	3.898843	325208.500000	NA
+shared	32	9	hot	A	hot207	structural sharing + commutative order + common factors + simplification + affine columns + affine filter	1	1389292.000000	1478250.000000	107054.200000	12.977464	13.808426	70208.333333	1
+shared	32	9	hot	B	hot207	structural sharing + commutative order + common factors + simplification + affine columns + affine filter	1	1396500.000000	1477042.000000	107325.000000	13.011880	13.762329	71052.800000	1
+shared	128	7	hot	A	hot207	structural sharing + commutative order + common factors + simplification + affine columns + affine filter	1	1352709.000000	1410583.000000	34131.966667	39.631733	41.327329	333416.666667	1
+shared	128	7	hot	B	hot207	structural sharing + commutative order + common factors + simplification + affine columns + affine filter	1	1344791.000000	1407000.000000	34213.900000	39.305399	41.123637	332416.750000	1
+grid	32	9	cold	A	cold071	structural sharing + commutative order + common factors + affine columns	1	3152625.000000	2974166.000000	126385.375000	24.944540	23.532517	58546.277778	NA
+grid	32	9	cold	B	cold071	structural sharing + commutative order + common factors + affine columns	1	3151875.000000	2975084.000000	126927.125000	24.832163	23.439308	58855.352941	NA
+grid	128	7	cold	A	cold071	structural sharing + commutative order + common factors + affine columns	1	2610667.000000	2985417.000000	269125.000000	9.700574	11.093050	229750.000000	NA
+grid	128	7	cold	B	cold071	structural sharing + commutative order + common factors + affine columns	1	2605708.000000	2979917.000000	270375.000000	9.637385	11.021422	238375.000000	NA
+grid	32	9	hot	A	hot198	commutative order + common factors + affine columns + affine filter	1	3152625.000000	2975916.000000	68455.600000	46.053573	43.472207	74642.857143	1
+grid	32	9	hot	B	hot198	commutative order + common factors + affine columns + affine filter	1	3151875.000000	2973834.000000	68116.666667	46.271715	43.657950	73982.142857	1
+grid	128	7	hot	A	hot198	commutative order + common factors + affine columns + affine filter	1	2610667.000000	2977292.000000	39201.923077	66.595381	75.947601	307687.500000	1
+grid	128	7	hot	B	hot198	commutative order + common factors + affine columns + affine filter	1	2605708.000000	2993041.000000	39009.615385	66.796557	76.725724	309531.250000	1
+cancel	32	9	cold	A	cold047	structural sharing + commutative order + common factors + simplification + coefficient demand	1	1189000.000000	1153458.000000	239608.400000	4.962263	4.813930	23071.977273	NA
+cancel	32	9	cold	B	cold047	structural sharing + commutative order + common factors + simplification + coefficient demand	1	1186792.000000	1153833.000000	239683.200000	4.951503	4.813992	22895.840909	NA
+cancel	128	7	cold	A	cold047	structural sharing + commutative order + common factors + simplification + coefficient demand	1	1146375.000000	1096750.000000	145589.285714	7.874034	7.533178	86941.000000	NA
+cancel	128	7	cold	B	cold047	structural sharing + commutative order + common factors + simplification + coefficient demand	1	1156959.000000	1103417.000000	146684.571429	7.887394	7.522379	89076.416667	NA
+cancel	32	9	hot	A	hot060	common factors + simplification + regrouping filter + coefficient demand + affine filter	1	1189000.000000	1153000.000000	215591.800000	5.515052	5.348070	26387.052632	1
+cancel	32	9	hot	B	hot060	common factors + simplification + regrouping filter + coefficient demand + affine filter	1	1186792.000000	1152916.000000	215225.000000	5.514192	5.356794	25869.666667	1
+cancel	128	7	hot	A	hot060	common factors + simplification + regrouping filter + coefficient demand + affine filter	1	1146375.000000	1098500.000000	59164.176471	19.376168	18.566979	112120.333333	1
+cancel	128	7	hot	B	hot060	common factors + simplification + regrouping filter + coefficient demand + affine filter	1	1156959.000000	1104750.000000	59085.764706	19.581011	18.697397	111537.000000	1
+powers	32	9	cold	A	cold108	common factors + simplification + coefficient demand + affine columns	1	1014250.000000	3117834.000000	198236.166667	5.116372	15.727877	83227.538462	NA
+powers	32	9	cold	B	cold108	common factors + simplification + coefficient demand + affine columns	1	1015417.000000	3129292.000000	194555.500000	5.219164	16.084315	84232.583333	NA
+powers	128	7	cold	A	cold108	common factors + simplification + coefficient demand + affine columns	1	987437.500000	3128417.000000	395694.333333	2.495455	7.906146	1018500.000000	NA
+powers	128	7	cold	B	cold108	common factors + simplification + coefficient demand + affine columns	1	988479.500000	3119875.000000	392111.000000	2.520918	7.956612	354180.666667	NA
+powers	32	9	hot	A	hot124	common factors + simplification + regrouping filter + coefficient demand + affine columns + affine filter	1	1014250.000000	3116292.000000	110791.700000	9.154567	28.127486	84447.916667	1
+powers	32	9	hot	B	hot124	common factors + simplification + regrouping filter + coefficient demand + affine columns + affine filter	1	1015417.000000	3123500.000000	110850.000000	9.160280	28.177718	84208.333333	1
+powers	128	7	hot	A	hot124	common factors + simplification + regrouping filter + coefficient demand + affine columns + affine filter	1	987437.500000	3152791.000000	37037.037037	26.660813	85.125357	362264.000000	1
+powers	128	7	hot	B	hot124	common factors + simplification + regrouping filter + coefficient demand + affine columns + affine filter	1	988479.500000	3119417.000000	37205.259259	26.568273	83.843442	361819.333333	1
+affine	32	9	cold	A	cold076	common factors + simplification + affine columns	1	2003917.000000	1890209.000000	399389.000000	5.017457	4.732752	142520.875000	NA
+affine	32	9	cold	B	cold076	common factors + simplification + affine columns	1	2007958.000000	1886375.000000	398000.000000	5.045121	4.739636	142982.142857	NA
+affine	128	7	cold	A	cold076	common factors + simplification + affine columns	1	1989458.000000	1829833.000000	603354.000000	3.297331	3.032768	522271.000000	NA
+affine	128	7	cold	B	cold076	common factors + simplification + affine columns	1	1988667.000000	1828417.000000	598791.500000	3.321134	3.053512	524541.500000	NA
+affine	32	9	hot	A	hot221	structural sharing + common factors + simplification + regrouping filter + affine columns	1	2003917.000000	1885750.000000	255520.750000	7.842482	7.380027	146065.428571	1
+affine	32	9	hot	B	hot221	structural sharing + common factors + simplification + regrouping filter + affine columns	1	2007958.000000	1888083.000000	255031.250000	7.873380	7.403340	145845.142857	1
+affine	128	7	hot	A	hot221	structural sharing + common factors + simplification + regrouping filter + affine columns	1	1989458.000000	1825458.000000	73476.214286	27.076218	24.844203	541187.500000	1
+affine	128	7	hot	B	hot221	structural sharing + common factors + simplification + regrouping filter + affine columns	1	1988667.000000	1827125.000000	73761.928571	26.960616	24.770570	538771.000000	1
+chain	32	9	cold	A	cold208	regrouping filter + affine columns	1	808166.500000	801125.000000	199534.833333	4.050253	4.014963	3365.352349	NA
+chain	32	9	cold	B	cold208	regrouping filter + affine columns	1	808354.000000	800667.000000	199243.166667	4.057123	4.018542	3339.166667	NA
+chain	128	7	cold	A	cold208	regrouping filter + affine columns	1	783750.000000	750708.500000	194250.000000	4.034749	3.864651	11475.852273	NA
+chain	128	7	cold	B	cold208	regrouping filter + affine columns	1	819750.000000	748896.000000	193625.000000	4.233699	3.867765	11350.191011	NA
+chain	32	9	hot	A	hot222	commutative order + common factors + simplification + regrouping filter + affine columns	1	808166.500000	800854.500000	179243.000000	4.508776	4.467982	27293.918919	1
+chain	32	9	hot	B	hot222	commutative order + common factors + simplification + regrouping filter + affine columns	1	808354.000000	800208.000000	178895.833333	4.518574	4.473039	27459.459459	1
+chain	128	7	hot	A	hot222	commutative order + common factors + simplification + regrouping filter + affine columns	1	783750.000000	748916.500000	129073.000000	6.072145	5.802271	125750.000000	1
+chain	128	7	hot	B	hot222	commutative order + common factors + simplification + regrouping filter + affine columns	1	819750.000000	748146.000000	128479.125000	6.380414	5.823094	125349.000000	1
+diamonds	32	9	cold	A	cold111	structural sharing + commutative order + common factors + simplification + coefficient demand + affine columns	1	1103416.000000	1051625.000000	629416.500000	1.753078	1.670794	51704.150000	NA
+diamonds	32	9	cold	B	cold111	structural sharing + commutative order + common factors + simplification + coefficient demand + affine columns	1	1105416.000000	1053541.000000	629375.000000	1.756371	1.673948	52179.150000	NA
+diamonds	128	7	cold	A	cold111	structural sharing + commutative order + common factors + simplification + coefficient demand + affine columns	1	1066250.000000	982354.000000	681708.500000	1.564085	1.441018	235475.000000	NA
+diamonds	128	7	cold	B	cold111	structural sharing + commutative order + common factors + simplification + coefficient demand + affine columns	1	1068167.000000	983958.000000	679062.500000	1.573002	1.448995	237958.200000	NA
+diamonds	32	9	hot	A	hot111	structural sharing + commutative order + common factors + simplification + coefficient demand + affine columns	1	1103416.000000	1110542.000000	573646.000000	1.923514	1.935936	51704.150000	1
+diamonds	32	9	hot	B	hot111	structural sharing + commutative order + common factors + simplification + coefficient demand + affine columns	1	1105416.000000	1053666.000000	573625.000000	1.927071	1.836855	52179.150000	1
+diamonds	128	7	hot	A	hot111	structural sharing + commutative order + common factors + simplification + coefficient demand + affine columns	1	1066250.000000	983625.000000	443500.000000	2.404171	2.217869	235475.000000	1
+diamonds	128	7	hot	B	hot111	structural sharing + commutative order + common factors + simplification + coefficient demand + affine columns	1	1068167.000000	983583.500000	442638.666667	2.413181	2.222091	237958.200000	1
+distinct	32	9	cold	A	cold066	commutative order + affine columns	1	1218458.000000	1319542.000000	1110000.000000	1.097710	1.188777	7352.189781	NA
+distinct	32	9	cold	B	cold066	commutative order + affine columns	1	1216625.000000	1316583.000000	1112333.000000	1.093760	1.183623	7310.832117	NA
+distinct	128	7	cold	A	cold066	commutative order + affine columns	1	1200708.000000	1265958.000000	1122958.000000	1.069237	1.127342	27158.783784	NA
+distinct	128	7	cold	B	cold066	commutative order + affine columns	1	1195167.000000	1263333.000000	1118709.000000	1.068345	1.129278	27033.783784	NA
+distinct	32	9	hot	A	hot211	structural sharing + commutative order + regrouping filter + affine columns	1	1218458.000000	1316042.000000	1100708.000000	1.106977	1.195632	19973.862745	1
+distinct	32	9	hot	B	hot211	structural sharing + commutative order + regrouping filter + affine columns	1	1216625.000000	1317792.000000	1099625.000000	1.106400	1.198401	20005.000000	1
+distinct	128	7	hot	A	hot211	structural sharing + commutative order + regrouping filter + affine columns	1	1200708.000000	1266666.000000	1092875.000000	1.098669	1.159022	100391.600000	1
+distinct	128	7	hot	B	hot211	structural sharing + commutative order + regrouping filter + affine columns	1	1195167.000000	1263084.000000	1089709.000000	1.096776	1.159102	102829.200000	1

@@ -1,0 +1,10 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/degree8/first/12	1942453.2500	1942453.2500	10	10	474.2318	elements
+sumcheck/degree8/first/16	30250479.0000	30248416.0000	9	10	461.5542	elements
+sumcheck/degree8/first/8	121598.7500	121598.7500	10	10	474.9951	elements
+sumcheck/degree8/supplied/12	4018073.0000	4018073.0000	10	10	980.9749	elements
+sumcheck/degree8/supplied/16	61809771.0000	61809771.0000	10	10	943.1423	elements
+sumcheck/degree8/supplied/8	274182.0652	274182.0652	10	10	1071.0237	elements
+sumcheck/degree8/total/12	4282927.2500	4282927.2500	10	10	1045.6365	elements
+sumcheck/degree8/total/16	66770187.5000	66770187.5000	10	10	1018.8322	elements
+sumcheck/degree8/total/8	300128.0000	300128.0000	10	10	1172.3750	elements

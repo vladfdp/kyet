@@ -1,0 +1,9 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/stream10/supplied/12	1204833.3333	1204833.3333	10	10	294.1488	elements
+sumcheck/stream10/supplied/16	22869354.0000	22869354.0000	10	10	348.9586	elements
+sumcheck/stream10/supplied/18	90570938.0000	90570938.0000	10	10	345.5007	elements
+sumcheck/stream10/supplied/8	65518.3478	65518.3478	10	10	255.9310	elements
+sumcheck/stream10/total/12	1336095.9000	1333333.4000	9	10	325.5208	elements
+sumcheck/stream10/total/16	29015458.0000	29018541.0000	9	10	442.7878	elements
+sumcheck/stream10/total/18	117003708.5000	117003708.5000	10	10	446.3337	elements
+sumcheck/stream10/total/8	81328.3333	81328.3333	10	10	317.6888	elements

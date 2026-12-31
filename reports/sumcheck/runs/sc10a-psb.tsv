@@ -1,0 +1,7 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/shared_square/total/12	397904.9375	397904.9375	10	10	97.1448	elements
+sumcheck/shared_square/total/16	6280042.0000	6280042.0000	10	10	95.8258	elements
+sumcheck/shared_square/total/8	27723.2558	27723.2558	10	10	108.2940	elements
+sumcheck/square/total/12	103867.9516	103867.9516	10	10	25.3584	elements
+sumcheck/square/total/16	1624734.2500	1626453.1250	8	10	24.8177	elements
+sumcheck/square/total/8	8418.4866	8418.4866	10	10	32.8847	elements

@@ -1,0 +1,62 @@
+{
+  "filter": "^sumcheck/(batch_shared|batch_disjoint)/(total|supplied)/(8|12|16)$",
+  "name": "sc18b-dots",
+  "schema_version": 1,
+  "settings": {
+    "Cargo config": [],
+    "Cargo features": [],
+    "Cargo manifests": {
+      "Cargo.toml": "73a406b66048eba390fefc8a1a77d6bde53d2766d8290f909560370db1f27040",
+      "crates/field/Cargo.toml": "995ee33734f3afa9f75aa51566a9fe66b809351cf017b72872ff743c29eadd8e",
+      "crates/polynomial/Cargo.toml": "dc0963ad9bf3306a0b27c83a0e24fd71e8cfa3d18bd272320e7b616013520dbe",
+      "crates/sumcheck/Cargo.toml": "d17654772ae6b5439f6529915d6eb7ad9c422be05b7bc904eaeb051e482ae520"
+    },
+    "Cargo.lock": "e3bfa8657868ea1ca583a925b7c27880544465dc4e342f040fd19703d08978ca",
+    "benchmark sources": {
+      "benches/common/mod.rs": "a5486523d3025ce70681d0d587486bcb3fc80868c59420fb41067cc51d48a332",
+      "crates/field/benches/field.rs": "f5b0a485c22a79e83c478acbdd21c5d9e9b6874e4cb0311bc814e83a610dfce8",
+      "crates/polynomial/benches/polynomial.rs": "2a1906f5f22b5d6df3be12b17bf463599b79dbe0f1d30a1d6101efb6add536d5",
+      "crates/sumcheck/benches/metal/fold.rs": "815fd5aa7254848f713e7b09fb4906af84fccbad2d63264e732b9a590c556084",
+      "crates/sumcheck/benches/sumcheck.rs": "7ba5114070de8a02080d0d5fc9600d37daa81c3be6e3d8c8bb0b5ae5172bd678",
+      "crates/sumcheck/benches/support/batch.rs": "835520ac839131b5161d6c32e18c7105d903e0d873e88fd6cc7fc9b11153dd4c",
+      "crates/sumcheck/benches/support/eq.rs": "785553edc64459ab6de0bb29a2a0a8e9145084863a5d62d3e67476dd3e9532bb",
+      "crates/sumcheck/benches/support/search.rs": "d8c49d35b203ddafa004db6330a609aef5e83b203beceafaa4e1b46cb7fb40c3",
+      "crates/sumcheck/benches/support/selector.rs": "6db19e6b13df95a61b2fcf5af940dbe8626d326cd1e5ad5584eac1379f6f586e",
+      "crates/sumcheck/benches/support/stream.rs": "abf2f25c9197c9902658fa990d24fcaf9f708ad245cea9ed2a19ca8aef60398c"
+    },
+    "build environment": {},
+    "cargo": "cargo 1.92.0 (344c4567c 2025-10-21)",
+    "measurement options": {
+      "measurement-time": 0.06,
+      "nresamples": 1000,
+      "sample-size": 10,
+      "warm-up-time": 0.02
+    },
+    "platform": {
+      "logical_cpus": 8,
+      "native_cpu": "native          - Select the CPU of the current host (currently apple-m1).",
+      "os": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "processor": "arm"
+    },
+    "rustc": "rustc 1.92.0 (ded5c06cf 2025-12-08)\nbinary: rustc\ncommit-hash: ded5c06cf21d2b93bffd5d884aa6e96934ee4234\ncommit-date: 2025-12-08\nhost: aarch64-apple-darwin\nrelease: 1.92.0\nLLVM version: 21.1.3"
+  },
+  "source": {
+    "revision": "3be04382600dcd7a68ddb6f4e14bfc327ec25943",
+    "status": "",
+    "sumcheck": "dots"
+  },
+  "samples": {
+    "sumcheck/batch_disjoint/supplied/12": {"iters":[56.0,56.0,56.0,56.0,56.0,56.0,56.0,56.0,56.0,56.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[6031042.0,6008625.0,6043959.0,6055291.0,6015041.0,5989667.0,6026542.0,5995042.0,5996500.0,6007625.0]},
+    "sumcheck/batch_disjoint/supplied/16": {"iters":[4.0,4.0,4.0,4.0,4.0,4.0,4.0,4.0,4.0,4.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[6331083.0,6119375.0,6118292.0,6132334.0,6121833.0,6207250.0,6171125.0,6186125.0,6118000.0,6141291.0]},
+    "sumcheck/batch_disjoint/supplied/8": {"iters":[674.0,674.0,674.0,674.0,674.0,674.0,674.0,674.0,674.0,674.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[5843666.0,5857458.0,5823250.0,5843166.0,5830000.0,5821000.0,5865833.0,5799417.0,5793041.0,5776708.0]},
+    "sumcheck/batch_disjoint/total/12": {"iters":[22.0,22.0,22.0,22.0,22.0,22.0,22.0,22.0,22.0,22.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[6222917.0,6236375.0,6177917.0,6172375.0,6178042.0,6179833.0,6206541.0,6204000.0,6232417.0,6284209.0]},
+    "sumcheck/batch_disjoint/total/16": {"iters":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[8900459.0,8277167.0,8452083.0,8897166.0,8281875.0,8369917.0,8876792.0,8900167.0,8715083.0,8193791.0]},
+    "sumcheck/batch_disjoint/total/8": {"iters":[294.0,294.0,294.0,294.0,294.0,294.0,294.0,294.0,294.0,294.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[6361958.0,6174792.0,5816125.0,5859000.0,6364917.0,6365709.0,6361000.0,6363333.0,5859166.0,5819792.0]},
+    "sumcheck/batch_shared/supplied/12": {"iters":[76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0,76.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[5993375.0,5991125.0,6006458.0,5991041.0,5996834.0,5987917.0,5997666.0,5991333.0,5993500.0,5996166.0]},
+    "sumcheck/batch_shared/supplied/16": {"iters":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[6119042.0,6561167.0,6705000.0,6712792.0,6692083.0,6691250.0,6683041.0,7214708.0,6684208.0,6809250.0]},
+    "sumcheck/batch_shared/supplied/8": {"iters":[881.0,881.0,881.0,881.0,881.0,881.0,881.0,881.0,881.0,881.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[6013542.0,5999708.0,6006166.0,6003666.0,5999125.0,6005958.0,5997584.0,6001333.0,5752250.0,5534000.0]},
+    "sumcheck/batch_shared/total/12": {"iters":[24.0,24.0,24.0,24.0,24.0,24.0,24.0,24.0,24.0,24.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[6079083.0,6081709.0,6079292.0,6158208.0,6154667.0,6202625.0,6085875.0,6088375.0,6086209.0,6082917.0]},
+    "sumcheck/batch_shared/total/16": {"iters":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[8045334.0,8041459.0,8043416.0,8037167.0,8045084.0,8032750.0,8032583.0,8042208.0,8639834.0,8560375.0]},
+    "sumcheck/batch_shared/total/8": {"iters":[334.0,334.0,334.0,334.0,334.0,334.0,334.0,334.0,334.0,334.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[6013708.0,5699750.0,5531042.0,5711375.0,6003667.0,6009333.0,6003709.0,6009625.0,6013167.0,6011583.0]}
+  }
+}

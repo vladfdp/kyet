@@ -1,0 +1,5 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/selectors/total/12	478609.7000	478609.7000	10	10	116.8481	elements
+sumcheck/selectors/total/16	7700062.5000	7700062.5000	10	10	117.4936	elements
+sumcheck/selectors/total/18	28323750.0000	28323750.0000	10	10	108.0465	elements
+sumcheck/selectors/total/8	34755.1170	34755.1170	10	10	135.7622	elements

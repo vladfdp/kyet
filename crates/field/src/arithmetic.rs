@@ -163,3 +163,87 @@ fn reduce128(low: u128, cross: u128, high: u128) -> u128 {
     let folded = high ^ (high >> 127) ^ (high >> 126) ^ (high >> 121);
     low ^ folded ^ (folded << 1) ^ (folded << 2) ^ (folded << 7)
 }
+
+/// A running sum of [`crate::Binary64`] products with one final reduction.
+///
+/// Starting from [`Self::ZERO`], add any number of products in any order.
+/// Addition is XOR, so each polynomial accumulator stays within 127 bits.
+/// This variable-time accumulator requires no allocation.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Binary64ProductSum(u128);
+
+impl Binary64ProductSum {
+    /// An empty sum.
+    pub const ZERO: Self = Self(0);
+
+    /// Adds one product without reducing it.
+    #[inline]
+    pub fn add_product(&mut self, a: crate::Binary64, b: crate::Binary64) {
+        self.0 ^= carryless_mul64(a.to_bits(), b.to_bits());
+    }
+
+    /// Adds `a[0] b[0] + a[1] b[1]` without reduction.
+    ///
+    /// Uses the low and high polynomial lanes on Apple AArch64 with AES
+    /// and NEON. Other targets use the portable carryless multiplier.
+    #[inline]
+    #[allow(unsafe_code)]
+    pub fn add_pair(&mut self, a: [crate::Binary64; 2], b: [crate::Binary64; 2]) {
+        #[cfg(target_arch = "aarch64")]
+        if PMULL {
+            use core::arch::aarch64::{
+                vmull_high_p64, vmull_p64, vreinterpretq_p64_u64, vreinterpretq_u64_p128,
+            };
+            // SAFETY: PMULL checks the target-wide AES and NEON features.
+            // On little-endian Apple targets the second word is lane 1.
+            unsafe {
+                let lanes = |x: [crate::Binary64; 2]| {
+                    let bits = u128::from(x[0].to_bits()) | (u128::from(x[1].to_bits()) << 64);
+                    vreinterpretq_p64_u64(vreinterpretq_u64_p128(bits))
+                };
+                self.0 ^=
+                    vmull_p64(a[0].to_bits(), b[0].to_bits()) ^ vmull_high_p64(lanes(a), lanes(b));
+            }
+            return;
+        }
+        self.add_product(a[0], b[0]);
+        self.add_product(a[1], b[1]);
+    }
+
+    /// Reduces the accumulated polynomial modulo the Binary64 modulus.
+    ///
+    /// An empty sum gives zero.
+    #[inline]
+    pub fn finish(self) -> crate::Binary64 {
+        crate::Binary64::from_bits(reduce64(self.0)).expect("all 64-bit words are valid")
+    }
+}
+
+#[cfg(test)]
+mod product_sum_tests {
+    use crate::{Binary64 as B, Binary64ProductSum, Field};
+
+    #[test]
+    fn unreduced_pairs_and_singletons_agree_with_scalar_products() {
+        let mut sum = Binary64ProductSum::ZERO;
+        assert_eq!(sum.finish(), B::ZERO);
+        let mut expected = B::ZERO;
+        let mut seed = 0x7fbb_5156_81ea_02cau64;
+        let mut next = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            B::from_bits(seed).unwrap()
+        };
+        for _ in 0..256 {
+            let [a, b, c, d] = [next(), next(), next(), next()];
+            sum.add_pair([a, b], [c, d]);
+            expected += a * c + b * d;
+            assert_eq!(sum.finish(), expected);
+            sum.add_product(a, d);
+            expected += a * d;
+            assert_eq!(sum.finish(), expected);
+        }
+        let hi = B::from_bits(1 << 63).unwrap();
+        sum.add_pair([hi, hi], [hi, hi]);
+        assert_eq!(sum.finish(), expected);
+    }
+}

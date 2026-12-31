@@ -1,0 +1,21 @@
+family	policy	selected	switches	sizes	wins	losses	split	other	vs_ordinary_a	vs_ordinary_b	vs_ordinary_gm	worst_vs_ordinary	vs_zero_a	vs_zero_b	vs_zero_gm
+copies	cold	cold079	structural sharing + commutative order + common factors + simplification + affine columns	2	2	0	0	0	9.876142	10.140451	10.007424	6.761343	10.424823	10.609836	10.516923
+copies	hot	hot077	structural sharing + common factors + simplification + affine columns	2	2	0	0	0	41.123388	41.263074	41.193172	24.315995	43.427830	45.135437	44.273401
+reversed	cold	cold079	structural sharing + commutative order + common factors + simplification + affine columns	2	2	0	0	0	10.411044	11.039748	10.720788	7.099844	10.594133	10.939453	10.765408
+reversed	hot	hot078	commutative order + common factors + simplification + affine columns	2	2	0	0	0	44.019713	46.923389	45.448368	26.116910	44.359533	46.325275	45.331750
+shared	cold	cold078	commutative order + common factors + simplification + affine columns	2	2	0	0	0	5.453409	5.461534	5.457470	3.715200	5.739675	5.686462	5.713007
+shared	hot	hot095	structural sharing + commutative order + common factors + simplification + cost filter + affine columns	2	2	0	0	0	22.434606	22.725648	22.579658	12.847938	23.629543	23.841381	23.735226
+grid	cold	cold103	structural sharing + commutative order + common factors + coefficient demand + affine columns	2	2	0	0	0	15.315701	15.688189	15.500827	9.556750	15.875295	16.279641	16.076197
+grid	hot	hot095	structural sharing + commutative order + common factors + simplification + cost filter + affine columns	2	2	0	0	0	54.795947	60.847756	57.742622	45.313995	56.755534	61.195163	58.933557
+cancel	cold	cold063	structural sharing + commutative order + common factors + simplification + cost filter + coefficient demand	2	2	0	0	0	6.218609	6.224944	6.221776	4.912105	5.992497	5.994404	5.993450
+cancel	hot	hot044	common factors + simplification + coefficient demand	2	2	0	0	0	10.478730	9.841249	10.154989	4.916681	10.072600	9.702768	9.885955
+powers	cold	cold108	common factors + simplification + coefficient demand + affine columns	2	2	0	0	0	3.642177	4.938297	4.241008	2.468952	11.292523	14.947319	12.992034
+powers	hot	hot126	commutative order + common factors + simplification + cost filter + coefficient demand + affine columns	2	2	0	0	0	15.727712	21.610501	18.435936	9.212516	48.688755	49.620721	49.152529
+affine	cold	cold100	common factors + coefficient demand + affine columns	2	2	0	0	0	4.126717	4.141239	4.133971	3.286641	3.822914	3.836774	3.829838
+affine	hot	hot076	common factors + simplification + affine columns	2	2	0	0	0	14.605162	14.648678	14.626904	7.864682	13.534610	13.559004	13.546802
+chain	cold	cold064	affine columns	2	2	0	0	0	4.069265	4.072379	4.070821	4.057829	3.934580	3.941566	3.938072
+chain	hot	hot071	structural sharing + commutative order + common factors + affine columns	2	2	0	0	0	5.262473	5.237856	5.250150	4.501906	5.158425	5.134011	5.146204
+diamonds	cold	cold062	commutative order + common factors + simplification + cost filter + coefficient demand	2	2	0	0	0	1.552748	1.555534	1.554140	1.433085	1.453972	1.456626	1.455298
+diamonds	hot	hot047	structural sharing + commutative order + common factors + simplification + coefficient demand	2	2	0	0	0	1.939640	1.936909	1.938274	1.816587	1.837364	1.816197	1.826750
+distinct	cold	cold064	affine columns	2	1	0	0	1	1.056645	1.055259	1.055952	1.040938	1.130242	1.129699	1.129970
+distinct	hot	hot078	commutative order + common factors + simplification + affine columns	2	2	0	0	0	1.095637	1.096331	1.095984	1.085536	1.173142	1.171440	1.172291

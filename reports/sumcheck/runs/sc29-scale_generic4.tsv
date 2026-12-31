@@ -1,0 +1,16 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/scale_cubic/total/16	1464754.2000	1464754.2000	10	10	22.3504	elements
+sumcheck/scale_cubic/total/18	4776010.5000	4776010.5000	10	10	18.2190	elements
+sumcheck/scale_cubic/total/20	20927604.0000	20927604.0000	10	10	19.9581	elements
+sumcheck/scale_extension/total/16	1986609.5000	1986609.5000	8	10	30.3133	elements
+sumcheck/scale_extension/total/18	6433916.5000	6433916.5000	10	10	24.5434	elements
+sumcheck/scale_extension/total/20	23700500.0000	23770625.0000	9	10	22.6694	elements
+sumcheck/scale_mixed/total/16	1811953.1250	1805271.0000	9	10	27.5462	elements
+sumcheck/scale_mixed/total/18	5829812.5000	5829812.5000	10	10	22.2390	elements
+sumcheck/scale_mixed/total/20	20395021.5000	20375750.5000	8	10	19.4318	elements
+sumcheck/scale_mixed10/total/16	5615239.5000	5615239.5000	10	10	85.6818	elements
+sumcheck/scale_mixed10/total/18	26804979.0000	26804979.0000	10	10	102.2529	elements
+sumcheck/scale_mixed10/total/20	84396958.0000	84396958.0000	8	10	80.4872	elements
+sumcheck/scale_product/total/16	614216.6500	614216.6500	10	10	9.3722	elements
+sumcheck/scale_product/total/18	1951588.5000	1953135.5000	7	10	7.4506	elements
+sumcheck/scale_product/total/20	7777791.5000	7777791.5000	10	10	7.4175	elements

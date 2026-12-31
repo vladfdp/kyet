@@ -1,0 +1,65 @@
+{
+  "filter": "^sumcheck/(product|cubic|mixed10|degree8|shared_square)/(total)/(8|12|16|18)$",
+  "name": "sc15-fine4b",
+  "schema_version": 1,
+  "settings": {
+    "Cargo config": [],
+    "Cargo features": [
+      "kyet-sumcheck/parallel"
+    ],
+    "Cargo manifests": {
+      "Cargo.toml": "73a406b66048eba390fefc8a1a77d6bde53d2766d8290f909560370db1f27040",
+      "crates/field/Cargo.toml": "995ee33734f3afa9f75aa51566a9fe66b809351cf017b72872ff743c29eadd8e",
+      "crates/polynomial/Cargo.toml": "dc0963ad9bf3306a0b27c83a0e24fd71e8cfa3d18bd272320e7b616013520dbe",
+      "crates/sumcheck/Cargo.toml": "d17654772ae6b5439f6529915d6eb7ad9c422be05b7bc904eaeb051e482ae520"
+    },
+    "Cargo.lock": "e3bfa8657868ea1ca583a925b7c27880544465dc4e342f040fd19703d08978ca",
+    "benchmark sources": {
+      "benches/common/mod.rs": "a5486523d3025ce70681d0d587486bcb3fc80868c59420fb41067cc51d48a332",
+      "crates/field/benches/field.rs": "f5b0a485c22a79e83c478acbdd21c5d9e9b6874e4cb0311bc814e83a610dfce8",
+      "crates/polynomial/benches/polynomial.rs": "2a1906f5f22b5d6df3be12b17bf463599b79dbe0f1d30a1d6101efb6add536d5",
+      "crates/sumcheck/benches/sumcheck.rs": "8ee333ef780f14865886bb3dae15693abf97bc7176d6697b33915d5b7f263c13",
+      "crates/sumcheck/benches/support/batch.rs": "c3b1839871b51a529aaf130797e792794c4b0282d59bd5386eebcfb5804bf176",
+      "crates/sumcheck/benches/support/eq.rs": "785553edc64459ab6de0bb29a2a0a8e9145084863a5d62d3e67476dd3e9532bb",
+      "crates/sumcheck/benches/support/stream.rs": "abf2f25c9197c9902658fa990d24fcaf9f708ad245cea9ed2a19ca8aef60398c"
+    },
+    "build environment": {},
+    "cargo": "cargo 1.92.0 (344c4567c 2025-10-21)",
+    "measurement options": {
+      "measurement-time": 0.06,
+      "nresamples": 1000,
+      "sample-size": 10,
+      "warm-up-time": 0.02
+    },
+    "platform": {
+      "logical_cpus": 8,
+      "native_cpu": "native          - Select the CPU of the current host (currently apple-m1).",
+      "os": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "processor": "arm"
+    },
+    "rustc": "rustc 1.92.0 (ded5c06cf 2025-12-08)\nbinary: rustc\ncommit-hash: ded5c06cf21d2b93bffd5d884aa6e96934ee4234\ncommit-date: 2025-12-08\nhost: aarch64-apple-darwin\nrelease: 1.92.0\nLLVM version: 21.1.3"
+  },
+  "source": {
+    "revision": "d5a41500ff137e60a6b6642db4117548a15cfa06",
+    "status": "",
+    "sumcheck": "fine4"
+  },
+  "samples": {
+    "sumcheck/cubic/total/12": {"iters":[21.0,21.0,21.0,21.0,21.0,21.0,21.0,21.0,21.0,21.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[5736000.0,5670875.0,5708375.0,5757959.0,5729041.0,5702917.0,5745583.0,5662167.0,5639416.0,5687292.0]},
+    "sumcheck/cubic/total/16": {"iters":[3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0,3.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[6749542.0,6667750.0,6719500.0,6717375.0,6759917.0,6795084.0,6745334.0,6725875.0,6740709.0,6740417.0]},
+    "sumcheck/cubic/total/8": {"iters":[381.0,381.0,381.0,381.0,381.0,381.0,381.0,381.0,381.0,381.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[5656958.0,5609167.0,5606792.0,5637625.0,5621542.0,5631334.0,5607125.0,5616375.0,5608125.0,5607875.0]},
+    "sumcheck/degree8/total/12": {"iters":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[6811291.0,6863583.0,6782083.0,6774417.0,6827958.0,6862042.0,6801292.0,6774458.0,6845459.0,6758333.0]},
+    "sumcheck/degree8/total/16": {"iters":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[10888875.0,10781708.0,10932125.0,10867125.0,10950125.0,11746833.0,11827666.0,11753541.0,11735625.0,11783666.0]},
+    "sumcheck/degree8/total/8": {"iters":[67.0,67.0,67.0,67.0,67.0,67.0,67.0,67.0,67.0,67.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[6032916.0,6032875.0,5920458.0,5631084.0,5639375.0,5629208.0,5632666.0,5642083.0,5631292.0,5588708.0]},
+    "sumcheck/mixed10/total/12": {"iters":[9.0,9.0,9.0,9.0,9.0,9.0,9.0,9.0,9.0,9.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[6594750.0,6600667.0,6691666.0,6718292.0,6706958.0,6731666.0,6679917.0,6675500.0,6741417.0,6758375.0]},
+    "sumcheck/mixed10/total/16": {"iters":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[7634375.0,7612833.0,7732209.0,8047375.0,8247333.0,8199458.0,8245791.0,8250250.0,8267459.0,8229333.0]},
+    "sumcheck/mixed10/total/18": {"iters":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sampling_mode":"Flat","throughput":{"Elements":262144},"times":[31845583.0,30974791.0,32252542.0,32280209.0,32172042.0,32461000.0,31980833.0,33091416.0,33507500.0,33710834.0]},
+    "sumcheck/mixed10/total/8": {"iters":[97.0,97.0,97.0,97.0,97.0,97.0,97.0,97.0,97.0,97.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[5783292.0,5802292.0,5804083.0,5791875.0,5809958.0,5808208.0,5790125.0,5791375.0,5757416.0,5414125.0]},
+    "sumcheck/product/total/12": {"iters":[28.0,28.0,28.0,28.0,28.0,28.0,28.0,28.0,28.0,28.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[5417792.0,5514459.0,5338417.0,5424625.0,5314250.0,5340167.0,5388416.0,5460416.0,5318917.0,5247875.0]},
+    "sumcheck/product/total/16": {"iters":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[6139500.0,6188208.0,6088500.0,6118375.0,6114209.0,6039417.0,6017167.0,6076000.0,6123750.0,6208584.0]},
+    "sumcheck/product/total/8": {"iters":[904.0,904.0,904.0,904.0,904.0,904.0,904.0,904.0,904.0,904.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[6010625.0,6056292.0,6250167.0,5987542.0,6022250.0,5990125.0,6010000.0,6030083.0,5986542.0,6007667.0]},
+    "sumcheck/shared_square/total/12": {"iters":[16.0,16.0,16.0,16.0,16.0,16.0,16.0,16.0,16.0,16.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[6719959.0,6748458.0,6791125.0,6743083.0,6660000.0,6568000.0,6610167.0,6372000.0,6474125.0,6460250.0]},
+    "sumcheck/shared_square/total/16": {"iters":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[6310334.0,6435292.0,6768500.0,6729458.0,6710750.0,6709375.0,6818834.0,6945375.0,7132667.0,7216458.0]},
+    "sumcheck/shared_square/total/8": {"iters":[258.0,258.0,258.0,258.0,258.0,258.0,258.0,258.0,258.0,258.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[5973875.0,5968209.0,6164583.0,6216833.0,6141875.0,6053334.0,6097292.0,6042458.0,6042250.0,6066959.0]}
+  }
+}

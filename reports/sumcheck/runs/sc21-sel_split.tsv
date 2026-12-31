@@ -1,0 +1,9 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit
+sumcheck/packed_selectors/ready/12	135942.1333	135927.7778	9	10	33.1855	elements
+sumcheck/packed_selectors/ready/16	3183020.7500	3183020.7500	10	10	48.5690	elements
+sumcheck/packed_selectors/ready/18	10546187.5000	10546187.5000	10	10	40.2305	elements
+sumcheck/packed_selectors/ready/8	17249.9400	17249.9400	10	10	67.3826	elements
+sumcheck/packed_selectors/total/12	135830.8971	135830.8971	10	10	33.1618	elements
+sumcheck/packed_selectors/total/16	4391292.0000	4391292.0000	10	10	67.0058	elements
+sumcheck/packed_selectors/total/18	14355187.5000	14355187.5000	10	10	54.7607	elements
+sumcheck/packed_selectors/total/8	15014.3489	15014.3489	6	10	58.6498	elements

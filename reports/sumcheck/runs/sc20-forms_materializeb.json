@@ -1,0 +1,64 @@
+{
+  "filter": "^sumcheck/(forms_factored|forms_shared|forms_expanded)/(total)/(8|12|16|18)$",
+  "name": "sc20-forms_materializeb",
+  "schema_version": 1,
+  "settings": {
+    "Cargo config": [],
+    "Cargo features": [],
+    "Cargo manifests": {
+      "Cargo.toml": "73a406b66048eba390fefc8a1a77d6bde53d2766d8290f909560370db1f27040",
+      "crates/field/Cargo.toml": "995ee33734f3afa9f75aa51566a9fe66b809351cf017b72872ff743c29eadd8e",
+      "crates/polynomial/Cargo.toml": "dc0963ad9bf3306a0b27c83a0e24fd71e8cfa3d18bd272320e7b616013520dbe",
+      "crates/sumcheck/Cargo.toml": "d17654772ae6b5439f6529915d6eb7ad9c422be05b7bc904eaeb051e482ae520"
+    },
+    "Cargo.lock": "e3bfa8657868ea1ca583a925b7c27880544465dc4e342f040fd19703d08978ca",
+    "benchmark sources": {
+      "benches/common/mod.rs": "a5486523d3025ce70681d0d587486bcb3fc80868c59420fb41067cc51d48a332",
+      "crates/field/benches/field.rs": "f5b0a485c22a79e83c478acbdd21c5d9e9b6874e4cb0311bc814e83a610dfce8",
+      "crates/polynomial/benches/polynomial.rs": "2a1906f5f22b5d6df3be12b17bf463599b79dbe0f1d30a1d6101efb6add536d5",
+      "crates/sumcheck/benches/metal/fold.rs": "815fd5aa7254848f713e7b09fb4906af84fccbad2d63264e732b9a590c556084",
+      "crates/sumcheck/benches/sumcheck.rs": "b0ee0a40ddf6de247266f42623327ecc3424dced1d21501732d5ac5c384b7504",
+      "crates/sumcheck/benches/support/batch.rs": "835520ac839131b5161d6c32e18c7105d903e0d873e88fd6cc7fc9b11153dd4c",
+      "crates/sumcheck/benches/support/eq.rs": "917728a3155481b557f228dded72624df2edd8648d249dafd9107847c323d474",
+      "crates/sumcheck/benches/support/forms.rs": "40a345691f21f57d7bcc9c94541dbffe1b16995416d87faddb6892060b828291",
+      "crates/sumcheck/benches/support/interleaved.rs": "3a4d33f643f4be0318e5eecef0d041be683906d048f637cc6367513e045ea675",
+      "crates/sumcheck/benches/support/search.rs": "d8c49d35b203ddafa004db6330a609aef5e83b203beceafaa4e1b46cb7fb40c3",
+      "crates/sumcheck/benches/support/selector.rs": "6db19e6b13df95a61b2fcf5af940dbe8626d326cd1e5ad5584eac1379f6f586e",
+      "crates/sumcheck/benches/support/stream.rs": "d576e7e37c96a56e28c356f1f051e6ae55a8f44d1e4c79fbc8c034680627bbef"
+    },
+    "build environment": {},
+    "cargo": "cargo 1.92.0 (344c4567c 2025-10-21)",
+    "measurement options": {
+      "measurement-time": 0.06,
+      "nresamples": 1000,
+      "sample-size": 10,
+      "warm-up-time": 0.02
+    },
+    "platform": {
+      "logical_cpus": 8,
+      "native_cpu": "native          - Select the CPU of the current host (currently apple-m1).",
+      "os": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "processor": "arm"
+    },
+    "rustc": "rustc 1.92.0 (ded5c06cf 2025-12-08)\nbinary: rustc\ncommit-hash: ded5c06cf21d2b93bffd5d884aa6e96934ee4234\ncommit-date: 2025-12-08\nhost: aarch64-apple-darwin\nrelease: 1.92.0\nLLVM version: 21.1.3"
+  },
+  "source": {
+    "revision": "72024dbc2299f4c1cd95148cebf03c7906a57e14",
+    "status": "",
+    "sumcheck": "forms_materialize"
+  },
+  "samples": {
+    "sumcheck/forms_expanded/total/12": {"iters":[7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0,7.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[6665709.0,6517708.0,6633375.0,6539042.0,6503709.0,6673583.0,6670375.0,6447583.0,6585459.0,6630791.0]},
+    "sumcheck/forms_expanded/total/16": {"iters":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[15642167.0,15320542.0,15420000.0,15368500.0,15619500.0,15342667.0,15201291.0,15421958.0,15607250.0,15435542.0]},
+    "sumcheck/forms_expanded/total/18": {"iters":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sampling_mode":"Flat","throughput":{"Elements":262144},"times":[61512875.0,61875916.0,62670667.0,61773458.0,60232125.0,59405875.0,59223333.0,58783208.0,58341292.0,58372625.0]},
+    "sumcheck/forms_expanded/total/8": {"iters":[86.0,86.0,86.0,86.0,86.0,86.0,86.0,86.0,86.0,86.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[5999500.0,5993375.0,6010417.0,6039208.0,6009417.0,6045584.0,6219375.0,6025292.0,6009042.0,5940792.0]},
+    "sumcheck/forms_factored/total/12": {"iters":[19.0,19.0,19.0,19.0,19.0,19.0,19.0,19.0,19.0,19.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[5841750.0,5682667.0,5688292.0,5687917.0,5683875.0,5687375.0,5685875.0,5685334.0,5692833.0,5918375.0]},
+    "sumcheck/forms_factored/total/16": {"iters":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[9927209.0,9719292.0,10343458.0,10347125.0,9805708.0,9725000.0,10390500.0,9524542.0,10078917.0,10349417.0]},
+    "sumcheck/forms_factored/total/18": {"iters":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sampling_mode":"Flat","throughput":{"Elements":262144},"times":[20615375.0,20025708.0,20651208.0,19849000.0,20489000.0,20040292.0,20444083.0,20169792.0,20256792.0,20052291.0]},
+    "sumcheck/forms_factored/total/8": {"iters":[256.0,256.0,256.0,256.0,256.0,256.0,256.0,256.0,256.0,256.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[5747333.0,5713875.0,5893583.0,6268708.0,6169250.0,5719959.0,5711917.0,5724167.0,5720250.0,6011583.0]},
+    "sumcheck/forms_shared/total/12": {"iters":[19.0,19.0,19.0,19.0,19.0,19.0,19.0,19.0,19.0,19.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[6552208.0,6083417.0,5978500.0,6336375.0,6535250.0,6543250.0,6542708.0,6214042.0,5985083.0,6200459.0]},
+    "sumcheck/forms_shared/total/16": {"iters":[2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[10910625.0,10869417.0,10089542.0,10555375.0,10913416.0,10763334.0,10045917.0,10676166.0,10869000.0,10918375.0]},
+    "sumcheck/forms_shared/total/18": {"iters":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sampling_mode":"Flat","throughput":{"Elements":262144},"times":[22253500.0,22530125.0,24443667.0,22186292.0,21878125.0,21791167.0,21837250.0,21804208.0,21838209.0,21779333.0]},
+    "sumcheck/forms_shared/total/8": {"iters":[233.0,233.0,233.0,233.0,233.0,233.0,233.0,233.0,233.0,233.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[5976208.0,5981917.0,5979000.0,5970708.0,5978459.0,5972875.0,5698416.0,5467375.0,5528708.0,5978292.0]}
+  }
+}

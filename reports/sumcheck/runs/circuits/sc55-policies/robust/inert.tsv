@@ -1,0 +1,10 @@
+width	variables	policy	pairs	redundant_wins	redundant_losses	split	other
+32	9	cold	880	0	0	470	410
+32	9	hot	880	0	0	445	435
+32	9	compile	880	0	1	419	460
+128	7	cold	880	0	0	460	420
+128	7	hot	880	0	0	449	431
+128	7	compile	880	1	0	449	430
+all	all	cold	1760	0	0	930	830
+all	all	hot	1760	0	0	894	866
+all	all	compile	1760	1	1	868	890

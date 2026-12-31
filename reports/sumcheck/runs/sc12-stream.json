@@ -1,0 +1,54 @@
+{
+  "filter": "^sumcheck/(stream10)/(total|supplied)/(8|12|16|18)$",
+  "name": "sc12-stream",
+  "schema_version": 1,
+  "settings": {
+    "Cargo config": [],
+    "Cargo features": [],
+    "Cargo manifests": {
+      "Cargo.toml": "73a406b66048eba390fefc8a1a77d6bde53d2766d8290f909560370db1f27040",
+      "crates/field/Cargo.toml": "995ee33734f3afa9f75aa51566a9fe66b809351cf017b72872ff743c29eadd8e",
+      "crates/polynomial/Cargo.toml": "dc0963ad9bf3306a0b27c83a0e24fd71e8cfa3d18bd272320e7b616013520dbe",
+      "crates/sumcheck/Cargo.toml": "fe8293726ba38a4113e15a6748c9c64e2ca168efa860a6102dd9ea3800b4f45a"
+    },
+    "Cargo.lock": "e3bfa8657868ea1ca583a925b7c27880544465dc4e342f040fd19703d08978ca",
+    "benchmark sources": {
+      "benches/common/mod.rs": "a5486523d3025ce70681d0d587486bcb3fc80868c59420fb41067cc51d48a332",
+      "crates/field/benches/field.rs": "f5b0a485c22a79e83c478acbdd21c5d9e9b6874e4cb0311bc814e83a610dfce8",
+      "crates/polynomial/benches/polynomial.rs": "2a1906f5f22b5d6df3be12b17bf463599b79dbe0f1d30a1d6101efb6add536d5",
+      "crates/sumcheck/benches/sumcheck.rs": "7ca8200bfb3b87c2b49104c9c74a3dca1b30b4edff94bf640db9005442abbedd",
+      "crates/sumcheck/benches/support/eq.rs": "785553edc64459ab6de0bb29a2a0a8e9145084863a5d62d3e67476dd3e9532bb",
+      "crates/sumcheck/benches/support/stream.rs": "abf2f25c9197c9902658fa990d24fcaf9f708ad245cea9ed2a19ca8aef60398c"
+    },
+    "build environment": {},
+    "cargo": "cargo 1.92.0 (344c4567c 2025-10-21)",
+    "measurement options": {
+      "measurement-time": 0.06,
+      "nresamples": 1000,
+      "sample-size": 10,
+      "warm-up-time": 0.02
+    },
+    "platform": {
+      "logical_cpus": 8,
+      "native_cpu": "native          - Select the CPU of the current host (currently apple-m1).",
+      "os": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "processor": "arm"
+    },
+    "rustc": "rustc 1.92.0 (ded5c06cf 2025-12-08)\nbinary: rustc\ncommit-hash: ded5c06cf21d2b93bffd5d884aa6e96934ee4234\ncommit-date: 2025-12-08\nhost: aarch64-apple-darwin\nrelease: 1.92.0\nLLVM version: 21.1.3"
+  },
+  "source": {
+    "revision": "509626bdf2b4ac8f84b0d8b5c66f8231e99eda58",
+    "status": "",
+    "sumcheck": "stream"
+  },
+  "samples": {
+    "sumcheck/stream10/supplied/12": {"iters":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[6609083.0,6630500.0,6533667.0,6606667.0,6548875.0,6607209.0,6647791.0,6537208.0,6527666.0,6551833.0]},
+    "sumcheck/stream10/supplied/16": {"iters":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[25309500.0,24315708.0,24186042.0,24681417.0,24675750.0,26429917.0,26803917.0,28100084.0,29235208.0,28565750.0]},
+    "sumcheck/stream10/supplied/18": {"iters":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sampling_mode":"Flat","throughput":{"Elements":262144},"times":[109127542.0,105728959.0,106801541.0,104653083.0,105826459.0,109930875.0,105477208.0,109578250.0,106717625.0,104738666.0]},
+    "sumcheck/stream10/supplied/8": {"iters":[83.0,83.0,83.0,83.0,83.0,83.0,83.0,83.0,83.0,83.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[6089875.0,6000083.0,6022500.0,6126459.0,6057417.0,6042125.0,6068500.0,6005250.0,6067292.0,6204792.0]},
+    "sumcheck/stream10/total/12": {"iters":[4.0,4.0,4.0,4.0,4.0,4.0,4.0,4.0,4.0,4.0],"sampling_mode":"Flat","throughput":{"Elements":4096},"times":[6270125.0,6288167.0,6565708.0,6253500.0,6282708.0,6285833.0,6261792.0,6301125.0,6266500.0,6301166.0]},
+    "sumcheck/stream10/total/16": {"iters":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sampling_mode":"Flat","throughput":{"Elements":65536},"times":[27667459.0,27775291.0,27705917.0,27681167.0,27857208.0,27668417.0,27683083.0,27751291.0,27706209.0,27806500.0]},
+    "sumcheck/stream10/total/18": {"iters":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"sampling_mode":"Flat","throughput":{"Elements":262144},"times":[141729875.0,134580750.0,126648375.0,122193875.0,125606458.0,123585875.0,131015583.0,126207667.0,122732000.0,122672584.0]},
+    "sumcheck/stream10/total/8": {"iters":[67.0,67.0,67.0,67.0,67.0,67.0,67.0,67.0,67.0,67.0],"sampling_mode":"Flat","throughput":{"Elements":256},"times":[6095292.0,5984167.0,5984625.0,6083000.0,5974708.0,6011042.0,6059209.0,5985916.0,6028750.0,5988666.0]}
+  }
+}
