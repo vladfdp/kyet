@@ -270,3 +270,7 @@ Retain sparse plans as an explicit option. Specializing squares already removes 
 ## 2026-12-31 · SC52
 
 Materialize affine boundaries only. Keep both forced and estimated selections. The conservative filter can lower payload and give back time. Repeat the unstable run in full. [SC52](058-sc52.md)
+
+## 2026-12-31 · SC53
+
+Separate compile time and retained plan space from proof execution. Large differences remain between equivalent controls, so preserve the repeat, require order agreement and test selected settings on another seed. [SC53](059-sc53.md)

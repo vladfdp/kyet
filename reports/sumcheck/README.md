@@ -68,6 +68,7 @@ Through SC48 the first 54 numbered reports cover 490 [tracked items](experiments
 | SC50 | `69248d3914e42d569f27803c25ea3542d34b4225` | [Compile and regroup public circuits](056-sc50.md) | checked |
 | SC51 | `9066c31c7619db48c4be4b05d5dd359603061901` | [Sparse coefficient demand across the DAG](057-sc51.md) | checked |
 | SC52 | `444bdf25af73fcee664d4dbceebaa60d69c85249` | [Materialize affine boundaries with bounded payload](058-sc52.md) | checked |
+| SC53 | `4f86e615082d27a7caf51abdd2b41d56b2e9b960` | [Full circuit matrix, heap peaks and same-build repeat](059-sc53.md) | checked |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The historical [audit script](audit.py) checks the original published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.
 

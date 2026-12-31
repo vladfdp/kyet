@@ -31,3 +31,37 @@ python3 -B reports/sumcheck/phase5.py export NAME --raw
 ```
 
 At the report-bearing tip run `python3 -B reports/sumcheck/phase5.py audit NAME` with the archived name. Append `--raw` only with the original ignored local recording. This verifies both traversals and re-renders the complete comparison from the raw counts.
+
+## Full factorial analysis
+
+The full suite has an ordinary control plus every combination of seven switches in three modes on each of the 20 fixtures. Cold rebuilds and drops the plan per proof, hot reuses the plan and compile times only building and dropping it. All three execute a complete untimed preflight. Compilation uses the public circuit and variable count. Even hot proof timing includes rebuilding any witness-dependent affine columns, the initial sum and full verification. Repetitions reuse the same fixture.
+
+For each family and timing policy, rank ordinary and 128 masks by geometric mean of the four ordinary/candidate speedups, weighting each width and traversal equally. Exact fractions here refer to exported six-decimal medians. Ties prefer ordinary, then fewer switches, then lower mask. Winners are descriptive selections on this sample. A reuse threshold is the smallest positive integer k for which compile + k × hot < k × ordinary. It assumes a stationary cost and one eventual plan disposal. No threshold exists when hot is slower or tied. It does not time a batch.
+
+Each switch effect pairs the 64 masks with that bit off against the same masks with it on, per family, width and proof policy. Count a win when both orders reach 1.05× and a loss when both are at or below 1/1.05. Opposite directions are split. For every pair of switches compare 32 matched backgrounds with the ratio (t₁₀ t₀₁)/(t₀₀ t₁₁). Above one means the combined speedup exceeds the product of the isolated speedups. It can still be slower than ordinary. Rank by the weaker departure from one when both geometric means agree in direction. In the first seven-bit matrix the cost switch controls both regrouping and affine selection. See the separate policy trial for mixed choices.
+
+## Heap and work counts
+
+Alongside each full suite, compile the two branch-only probes at the exact same implementation SHA. Run under the shared build lock outside timing. The counting allocator checks every message, tensor openings and live-byte balance. A successful resize replaces the previous request and counts as one request. These are peak incremental bytes requested from the allocator. They exclude preexisting fixtures, allocator metadata, physical relocation overlap, stacks and process overhead. Peak across a one-shot proof is max(plan build peak, retained plan + additional proof peak). Hot resident peak uses the second quantity. The proof-only column excludes the retained plan. The fixture baseline includes the reference, so do not equate it with the original input payload.
+
+The static probe counts products per evaluated suffix, one per specialized square, and Q slots in coefficient scratch. Exclude input pair caches, the output accumulator, column creation, binding, opening recovery, verifier and plan metadata. Static counts alone cannot predict timing.
+
+```sh
+mkdir -p target/phase5
+set -eu
+cargo build --locked --release -p kyet-sumcheck -p kyet-field -p kyet-polynomial
+for probe in stats5 memory5; do
+  rustc --edition=2024 -D warnings -O reports/sumcheck/$probe.rs -L dependency=target/release/deps --extern kyet_sumcheck=target/release/libkyet_sumcheck.rlib --extern kyet_field=target/release/libkyet_field.rlib --extern kyet_polynomial=target/release/libkyet_polynomial.rlib -o target/phase5/$probe
+  target/phase5/$probe >target/phase5/$probe.tsv
+done
+python3 -B reports/sumcheck/impact.py target/phase5/memory5.tsv target/phase5/stats5.tsv --masks 0 127 >target/phase5/impact.tsv
+wc -l target/phase5/*tsv
+```
+
+With the archived run in `d=reports/sumcheck/runs/circuits/sc53-full` or the corresponding later directory, verify the analysis and selected heap rows with
+
+```sh
+python3 -B reports/sumcheck/coverage.py "${d##*/}" --suite full
+python3 -B reports/sumcheck/analysis5.py "$d/times.tsv" --out "$d" --audit
+python3 -B reports/sumcheck/impact.py "$d/memory5.tsv" "$d/stats5.tsv" --masks 0 127 --winners "$d/winners.tsv" | cmp - "$d/impact.tsv"
+```

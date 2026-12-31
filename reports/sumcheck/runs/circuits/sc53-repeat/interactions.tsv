@@ -1,0 +1,841 @@
+family	width	variables	policy	rank	strength	first	second	pairs	reinforce	oppose	split	other	gm_a	gm_b	gm_both
+copies	32	9	cold	1	2.047338	common factors	affine columns	32	32	0	0	0	2.053844	2.047338	2.050589
+copies	32	9	cold	2	1.794790	structural sharing	common factors	32	0	32	0	0	0.556815	0.557168	0.556991
+copies	32	9	cold	3	1.313590	common factors	simplification	32	32	0	0	0	1.316198	1.313590	1.314893
+copies	32	9	cold	4	1.155017	commutative order	common factors	32	0	24	0	8	0.865145	0.865788	0.865466
+copies	32	9	cold	5	1.100247	simplification	affine columns	32	0	16	8	8	0.908886	0.904117	0.906499
+copies	32	9	cold	6	1.071958	commutative order	affine columns	32	0	16	8	8	0.932872	0.932675	0.932773
+copies	32	9	cold	7	1.068696	common factors	coefficient demand	32	10	0	0	22	1.069153	1.068696	1.068924
+copies	32	9	cold	8	1.045552	cost filter	affine columns	32	0	14	6	12	0.946293	0.956432	0.951349
+copies	32	9	cold	9	1.041024	common factors	cost filter	32	12	0	8	12	1.042982	1.041024	1.042002
+copies	32	9	cold	10	1.034718	structural sharing	affine columns	32	11	0	5	16	1.034718	1.036264	1.035491
+copies	32	9	cold	11	1.027275	simplification	coefficient demand	32	0	8	10	14	0.968180	0.973449	0.970811
+copies	32	9	cold	12	1.018828	coefficient demand	affine columns	32	0	8	13	11	0.981520	0.969121	0.975301
+copies	32	9	cold	13	1.015390	commutative order	simplification	32	8	15	0	9	0.984844	0.980495	0.982667
+copies	32	9	cold	14	1.011156	structural sharing	cost filter	32	0	5	12	15	0.988967	0.987669	0.988318
+copies	32	9	cold	15	1.008335	structural sharing	simplification	32	0	0	2	30	1.009264	1.008335	1.008799
+copies	32	9	cold	16	1.007951	structural sharing	commutative order	32	0	0	5	27	0.992066	0.992112	0.992089
+copies	32	9	cold	17	1.001649	structural sharing	coefficient demand	32	0	0	12	20	1.001649	1.002042	1.001846
+copies	32	9	cold	18	1.001247	commutative order	cost filter	32	0	0	13	19	0.998755	0.997806	0.998280
+copies	32	9	cold	19	1.001240	simplification	cost filter	32	0	0	17	15	1.009993	1.001240	1.005607
+copies	32	9	cold	20	1.001182	cost filter	coefficient demand	32	0	0	12	20	1.012309	1.001182	1.006730
+copies	32	9	cold	21	1.000150	commutative order	coefficient demand	32	0	0	6	26	0.999850	0.999083	0.999466
+copies	128	7	cold	1	1.911079	common factors	simplification	32	30	0	2	0	2.000702	1.911079	1.955377
+copies	128	7	cold	2	1.627457	structural sharing	common factors	32	0	32	0	0	0.613306	0.614456	0.613881
+copies	128	7	cold	3	1.132963	common factors	coefficient demand	32	26	0	0	6	1.132963	1.159015	1.145915
+copies	128	7	cold	4	1.108058	common factors	affine columns	32	16	0	4	12	1.108058	1.144506	1.126135
+copies	128	7	cold	5	1.096421	cost filter	affine columns	32	0	13	11	8	0.878357	0.912059	0.895049
+copies	128	7	cold	6	1.069459	common factors	cost filter	32	1	8	11	12	0.935052	0.912308	0.923610
+copies	128	7	cold	7	1.068520	simplification	cost filter	32	8	0	12	12	1.096266	1.068520	1.082304
+copies	128	7	cold	8	1.047102	commutative order	common factors	32	16	16	0	0	0.955017	0.937909	0.946424
+copies	128	7	cold	9	1.032417	coefficient demand	affine columns	32	0	5	11	16	0.968601	0.931127	0.949679
+copies	128	7	cold	10	1.022934	commutative order	simplification	32	16	16	0	0	0.977580	0.956096	0.966779
+copies	128	7	cold	11	1.018411	simplification	affine columns	32	7	9	6	10	0.961918	0.981921	0.971868
+copies	128	7	cold	12	1.016378	structural sharing	affine columns	32	2	0	12	18	1.020831	1.016378	1.018602
+copies	128	7	cold	13	1.014439	structural sharing	coefficient demand	32	0	0	14	18	1.018463	1.014439	1.016449
+copies	128	7	cold	14	1.013800	structural sharing	simplification	32	13	7	3	9	1.023446	1.013800	1.018611
+copies	128	7	cold	15	1.011771	cost filter	coefficient demand	32	3	0	20	9	1.011771	1.037758	1.024682
+copies	128	7	cold	16	1.010230	structural sharing	cost filter	32	0	2	13	17	0.985047	0.989874	0.987457
+copies	128	7	cold	17	1.009421	simplification	coefficient demand	32	0	11	7	14	0.954825	0.990667	0.972581
+copies	128	7	cold	18	1.009248	commutative order	affine columns	32	0	4	11	17	0.973255	0.990837	0.982007
+copies	128	7	cold	19	1.006847	commutative order	cost filter	32	4	0	14	14	1.012901	1.006847	1.009870
+copies	128	7	cold	20	1.000000	structural sharing	commutative order	32	0	6	7	19	0.981318	1.005965	0.993565
+copies	128	7	cold	21	1.000000	commutative order	coefficient demand	32	0	0	11	21	0.994467	1.014073	1.004222
+copies	32	9	hot	1	3.168260	common factors	affine columns	32	32	0	0	0	3.210589	3.168260	3.189354
+copies	32	9	hot	2	1.927371	structural sharing	common factors	32	0	32	0	0	0.518841	0.517813	0.518327
+copies	32	9	hot	3	1.280781	common factors	simplification	32	32	0	0	0	1.282974	1.280781	1.281877
+copies	32	9	hot	4	1.129258	simplification	affine columns	32	0	16	7	9	0.881055	0.885537	0.883293
+copies	32	9	hot	5	1.061321	common factors	coefficient demand	32	8	0	5	19	1.061321	1.065187	1.063252
+copies	32	9	hot	6	1.050962	common factors	cost filter	32	16	0	5	11	1.052012	1.050962	1.051487
+copies	32	9	hot	7	1.049673	coefficient demand	affine columns	32	0	10	8	14	0.952678	0.907419	0.929773
+copies	32	9	hot	8	1.035139	cost filter	affine columns	32	0	14	9	9	0.966053	0.937579	0.951710
+copies	32	9	hot	9	1.021257	simplification	coefficient demand	32	0	7	10	15	0.958284	0.979185	0.968678
+copies	32	9	hot	10	1.013190	structural sharing	cost filter	32	0	6	8	18	0.986982	0.981896	0.984436
+copies	32	9	hot	11	1.013005	structural sharing	affine columns	32	4	0	13	15	1.014704	1.013005	1.013854
+copies	32	9	hot	12	1.008464	cost filter	coefficient demand	32	0	0	9	23	1.008464	1.012221	1.010341
+copies	32	9	hot	13	1.003284	commutative order	coefficient demand	32	0	0	13	19	0.992795	0.996727	0.994759
+copies	32	9	hot	14	1.002089	commutative order	common factors	32	0	0	12	20	0.997915	0.996237	0.997076
+copies	32	9	hot	15	1.002072	structural sharing	commutative order	32	0	0	13	19	1.002111	1.002072	1.002092
+copies	32	9	hot	16	1.001456	commutative order	affine columns	32	0	0	13	19	0.996181	0.998546	0.997363
+copies	32	9	hot	17	1.001298	commutative order	simplification	32	0	0	19	13	0.998516	0.998704	0.998610
+copies	32	9	hot	18	1.001186	structural sharing	coefficient demand	32	0	0	18	14	1.001186	1.002220	1.001703
+copies	32	9	hot	19	1.000055	simplification	cost filter	32	0	0	10	22	1.001994	1.000055	1.001024
+copies	32	9	hot	20	1.000000	structural sharing	simplification	32	0	0	12	20	0.999985	1.000533	1.000259
+copies	32	9	hot	21	1.000000	commutative order	cost filter	32	0	0	15	17	0.999468	1.004305	1.001884
+copies	128	7	hot	1	3.302747	common factors	simplification	32	31	0	1	0	3.302747	3.339135	3.320891
+copies	128	7	hot	2	2.182035	common factors	affine columns	32	24	0	5	3	2.182035	2.215048	2.198480
+copies	128	7	hot	3	1.907515	structural sharing	common factors	32	0	31	1	0	0.499398	0.524242	0.511669
+copies	128	7	hot	4	1.570693	cost filter	affine columns	32	0	18	5	9	0.636662	0.635498	0.636080
+copies	128	7	hot	5	1.483657	simplification	cost filter	32	8	0	11	13	1.490714	1.483657	1.487181
+copies	128	7	hot	6	1.357400	common factors	cost filter	32	3	8	7	14	0.695811	0.736703	0.715965
+copies	128	7	hot	7	1.205572	common factors	coefficient demand	32	21	0	2	9	1.205572	1.257358	1.231193
+copies	128	7	hot	8	1.132060	simplification	coefficient demand	32	0	12	13	7	0.883345	0.871815	0.877561
+copies	128	7	hot	9	1.072360	coefficient demand	affine columns	32	0	4	8	20	0.924966	0.932523	0.928737
+copies	128	7	hot	10	1.012640	structural sharing	cost filter	32	0	3	14	15	0.987518	0.951744	0.969466
+copies	128	7	hot	11	1.002511	commutative order	cost filter	32	0	0	16	16	1.002511	1.009707	1.006102
+copies	128	7	hot	12	1.002465	commutative order	coefficient demand	32	0	0	17	15	1.002465	1.002651	1.002558
+copies	128	7	hot	13	1.001902	structural sharing	commutative order	32	0	0	21	11	1.001902	1.030068	1.015887
+copies	128	7	hot	14	1.000663	commutative order	common factors	32	0	0	18	14	0.999338	0.988479	0.993894
+copies	128	7	hot	15	1.000000	structural sharing	simplification	32	0	0	22	10	1.001699	0.973867	0.987685
+copies	128	7	hot	16	1.000000	structural sharing	coefficient demand	32	0	0	12	20	1.013289	0.971872	0.992364
+copies	128	7	hot	17	1.000000	structural sharing	affine columns	32	2	0	13	17	1.012487	0.982626	0.997445
+copies	128	7	hot	18	1.000000	commutative order	simplification	32	0	0	19	13	0.997049	1.062713	1.029357
+copies	128	7	hot	19	1.000000	commutative order	affine columns	32	0	0	21	11	0.999181	1.061960	1.030092
+copies	128	7	hot	20	1.000000	simplification	affine columns	32	8	8	9	7	1.027594	0.958025	0.992200
+copies	128	7	hot	21	1.000000	cost filter	coefficient demand	32	4	1	13	14	1.038794	0.957725	0.997436
+reversed	32	9	cold	1	1.808024	common factors	affine columns	32	32	0	0	0	1.808158	1.808024	1.808091
+reversed	32	9	cold	2	1.666897	commutative order	common factors	32	32	0	0	0	1.726580	1.666897	1.696476
+reversed	32	9	cold	3	1.655849	structural sharing	common factors	32	0	32	0	0	0.603920	0.595849	0.599871
+reversed	32	9	cold	4	1.220730	common factors	simplification	32	21	0	4	7	1.241893	1.220730	1.231266
+reversed	32	9	cold	5	1.091383	structural sharing	commutative order	32	0	16	7	9	0.916269	0.914695	0.915481
+reversed	32	9	cold	6	1.068079	simplification	affine columns	32	0	12	12	8	0.925330	0.936260	0.930779
+reversed	32	9	cold	7	1.062592	common factors	coefficient demand	32	12	0	2	18	1.082597	1.062592	1.072548
+reversed	32	9	cold	8	1.054119	commutative order	affine columns	32	12	1	11	8	1.065736	1.054119	1.059912
+reversed	32	9	cold	9	1.052690	commutative order	simplification	32	16	9	0	7	1.061209	1.052690	1.056941
+reversed	32	9	cold	10	1.050541	structural sharing	affine columns	32	13	0	8	11	1.050541	1.056886	1.053709
+reversed	32	9	cold	11	1.036981	cost filter	affine columns	32	2	10	12	8	0.904998	0.964338	0.934197
+reversed	32	9	cold	12	1.026371	common factors	cost filter	32	9	0	10	13	1.026371	1.028927	1.027648
+reversed	32	9	cold	13	1.023405	coefficient demand	affine columns	32	2	8	8	14	0.970417	0.977130	0.973768
+reversed	32	9	cold	14	1.010186	structural sharing	cost filter	32	0	2	9	21	0.984371	0.989917	0.987140
+reversed	32	9	cold	15	1.009426	structural sharing	coefficient demand	32	0	0	12	20	1.013945	1.009426	1.011683
+reversed	32	9	cold	16	1.009372	simplification	cost filter	32	0	1	18	13	0.954184	0.990715	0.972278
+reversed	32	9	cold	17	1.008444	commutative order	cost filter	32	0	0	15	17	0.989095	0.991626	0.990360
+reversed	32	9	cold	18	1.006733	commutative order	coefficient demand	32	2	0	13	17	1.014093	1.006733	1.010406
+reversed	32	9	cold	19	1.000856	structural sharing	simplification	32	1	0	8	23	1.008972	1.000856	1.004906
+reversed	32	9	cold	20	1.000000	simplification	coefficient demand	32	0	2	16	14	1.024990	0.976892	1.000652
+reversed	32	9	cold	21	1.000000	cost filter	coefficient demand	32	1	4	11	16	1.068925	0.976818	1.021834
+reversed	128	7	cold	1	1.936421	common factors	simplification	32	32	0	0	0	1.950058	1.936421	1.943228
+reversed	128	7	cold	2	1.612653	structural sharing	common factors	32	0	32	0	0	0.619239	0.620096	0.619668
+reversed	128	7	cold	3	1.145273	commutative order	common factors	32	16	16	0	0	1.145273	1.155172	1.150212
+reversed	128	7	cold	4	1.127631	common factors	coefficient demand	32	30	0	0	2	1.130056	1.127631	1.128843
+reversed	128	7	cold	5	1.114875	common factors	affine columns	32	20	0	5	7	1.114875	1.120398	1.117633
+reversed	128	7	cold	6	1.099527	cost filter	affine columns	32	0	15	8	9	0.888310	0.909482	0.898834
+reversed	128	7	cold	7	1.083259	simplification	cost filter	32	8	0	11	13	1.083259	1.099370	1.091285
+reversed	128	7	cold	8	1.059901	structural sharing	commutative order	32	0	18	2	12	0.940762	0.943484	0.942122
+reversed	128	7	cold	9	1.057106	common factors	cost filter	32	3	8	6	15	0.941808	0.945979	0.943891
+reversed	128	7	cold	10	1.029054	simplification	coefficient demand	32	1	11	8	12	0.971766	0.969168	0.970466
+reversed	128	7	cold	11	1.026661	commutative order	affine columns	32	0	6	7	19	0.973546	0.974031	0.973789
+reversed	128	7	cold	12	1.022291	cost filter	coefficient demand	32	5	0	12	15	1.022547	1.022291	1.022419
+reversed	128	7	cold	13	1.020006	structural sharing	affine columns	32	2	0	7	23	1.023566	1.020006	1.021784
+reversed	128	7	cold	14	1.019080	structural sharing	simplification	32	13	8	0	11	1.023668	1.019080	1.021371
+reversed	128	7	cold	15	1.018870	simplification	affine columns	32	8	8	7	9	0.981480	0.980897	0.981188
+reversed	128	7	cold	16	1.016093	structural sharing	coefficient demand	32	1	0	11	20	1.017668	1.016093	1.016880
+reversed	128	7	cold	17	1.014867	structural sharing	cost filter	32	0	5	10	17	0.983909	0.985350	0.984629
+reversed	128	7	cold	18	1.013402	commutative order	coefficient demand	32	1	0	6	25	1.013402	1.013779	1.013590
+reversed	128	7	cold	19	1.008703	commutative order	cost filter	32	3	0	10	19	1.008703	1.013860	1.011278
+reversed	128	7	cold	20	1.007582	commutative order	simplification	32	16	16	0	0	1.010906	1.007582	1.009242
+reversed	128	7	cold	21	1.000000	coefficient demand	affine columns	32	0	0	14	18	0.983637	1.004172	0.993851
+reversed	32	9	hot	1	2.390000	commutative order	common factors	32	32	0	0	0	2.390000	2.497837	2.443324
+reversed	32	9	hot	2	2.354079	common factors	affine columns	32	31	0	1	0	2.477727	2.354079	2.415112
+reversed	32	9	hot	3	1.743195	structural sharing	common factors	32	0	32	0	0	0.573659	0.555693	0.564605
+reversed	32	9	hot	4	1.290516	commutative order	affine columns	32	16	0	10	6	1.290516	1.343732	1.316855
+reversed	32	9	hot	5	1.164049	common factors	simplification	32	24	0	2	6	1.164049	1.221750	1.192551
+reversed	32	9	hot	6	1.080386	structural sharing	commutative order	32	0	14	8	10	0.890651	0.925595	0.907955
+reversed	32	9	hot	7	1.067648	coefficient demand	affine columns	32	0	9	15	8	0.936638	0.931881	0.934257
+reversed	32	9	hot	8	1.052455	common factors	cost filter	32	16	0	6	10	1.052455	1.106779	1.079275
+reversed	32	9	hot	9	1.047443	commutative order	simplification	32	14	0	8	10	1.104311	1.047443	1.075501
+reversed	32	9	hot	10	1.027307	simplification	affine columns	32	0	13	13	6	0.914640	0.973419	0.943572
+reversed	32	9	hot	11	1.012166	commutative order	coefficient demand	32	4	0	11	17	1.012166	1.053997	1.032870
+reversed	32	9	hot	12	1.011059	structural sharing	affine columns	32	10	0	12	10	1.048712	1.011059	1.029713
+reversed	32	9	hot	13	1.005285	structural sharing	simplification	32	0	0	16	16	1.005285	1.045335	1.025115
+reversed	32	9	hot	14	1.005019	common factors	coefficient demand	32	10	0	4	18	1.060977	1.005019	1.032619
+reversed	32	9	hot	15	1.001641	cost filter	coefficient demand	32	0	0	16	16	1.001641	1.046884	1.024013
+reversed	32	9	hot	16	1.000000	structural sharing	cost filter	32	0	3	11	18	0.990836	1.033266	1.011829
+reversed	32	9	hot	17	1.000000	structural sharing	coefficient demand	32	0	0	16	16	1.006782	0.969134	0.987779
+reversed	32	9	hot	18	1.000000	commutative order	cost filter	32	0	0	12	20	1.004320	0.959787	0.981801
+reversed	32	9	hot	19	1.000000	simplification	cost filter	32	0	0	13	19	1.013712	0.950414	0.981553
+reversed	32	9	hot	20	1.000000	simplification	coefficient demand	32	0	4	10	18	0.973279	1.026776	0.999670
+reversed	32	9	hot	21	1.000000	cost filter	affine columns	32	0	10	10	12	0.950684	1.021212	0.985317
+reversed	128	7	hot	1	2.568140	common factors	simplification	32	32	0	0	0	2.593528	2.568140	2.580803
+reversed	128	7	hot	2	1.937281	common factors	affine columns	32	24	0	3	5	1.957532	1.937281	1.947380
+reversed	128	7	hot	3	1.872972	structural sharing	common factors	32	0	32	0	0	0.528804	0.533911	0.531351
+reversed	128	7	hot	4	1.836923	commutative order	common factors	32	32	0	0	0	1.836923	1.838397	1.837660
+reversed	128	7	hot	5	1.431382	cost filter	affine columns	32	0	17	5	10	0.681250	0.698625	0.689883
+reversed	128	7	hot	6	1.414257	simplification	cost filter	32	8	0	10	14	1.414257	1.423887	1.419064
+reversed	128	7	hot	7	1.333097	common factors	cost filter	32	7	8	6	11	0.743319	0.750133	0.746718
+reversed	128	7	hot	8	1.273910	commutative order	simplification	32	16	0	8	8	1.273910	1.278280	1.276093
+reversed	128	7	hot	9	1.156155	common factors	coefficient demand	32	17	0	1	14	1.176882	1.156155	1.166473
+reversed	128	7	hot	10	1.124748	simplification	coefficient demand	32	0	12	9	11	0.881782	0.889088	0.885427
+reversed	128	7	hot	11	1.122272	commutative order	affine columns	32	12	0	12	8	1.122272	1.131473	1.126863
+reversed	128	7	hot	12	1.089928	structural sharing	commutative order	32	0	16	4	12	0.906485	0.917492	0.911972
+reversed	128	7	hot	13	1.057074	commutative order	cost filter	32	0	4	9	19	0.946008	0.941400	0.943701
+reversed	128	7	hot	14	1.048900	cost filter	coefficient demand	32	5	0	8	19	1.048900	1.059239	1.054057
+reversed	128	7	hot	15	1.043596	coefficient demand	affine columns	32	0	5	12	15	0.948020	0.958226	0.953109
+reversed	128	7	hot	16	1.033603	structural sharing	affine columns	32	11	0	8	13	1.040104	1.033603	1.036848
+reversed	128	7	hot	17	1.027409	commutative order	coefficient demand	32	5	0	10	17	1.028804	1.027409	1.028106
+reversed	128	7	hot	18	1.019191	structural sharing	simplification	32	6	0	9	17	1.020955	1.019191	1.020073
+reversed	128	7	hot	19	1.018915	structural sharing	cost filter	32	0	5	6	21	0.981437	0.981267	0.981352
+reversed	128	7	hot	20	1.016144	structural sharing	coefficient demand	32	2	0	4	26	1.016144	1.017692	1.016918
+reversed	128	7	hot	21	1.008475	simplification	affine columns	32	8	8	8	8	1.023683	1.008475	1.016051
+shared	32	9	cold	1	2.104613	common factors	affine columns	32	32	0	0	0	2.104613	2.106633	2.105623
+shared	32	9	cold	2	1.344524	common factors	simplification	32	32	0	0	0	1.344524	1.371281	1.357837
+shared	32	9	cold	3	1.160935	commutative order	common factors	32	0	23	1	8	0.861375	0.852068	0.856709
+shared	32	9	cold	4	1.104488	simplification	affine columns	32	0	16	4	12	0.905397	0.895283	0.900325
+shared	32	9	cold	5	1.078431	commutative order	affine columns	32	0	16	6	10	0.927273	0.919981	0.923620
+shared	32	9	cold	6	1.068299	common factors	coefficient demand	32	10	0	2	20	1.068299	1.085274	1.076753
+shared	32	9	cold	7	1.052941	common factors	cost filter	32	16	0	4	12	1.052941	1.065570	1.059237
+shared	32	9	cold	8	1.048834	cost filter	affine columns	32	0	14	12	6	0.937819	0.953440	0.945597
+shared	32	9	cold	9	1.043557	coefficient demand	affine columns	32	0	8	9	15	0.958261	0.934661	0.946387
+shared	32	9	cold	10	1.029498	simplification	coefficient demand	32	0	8	8	16	0.971347	0.939395	0.955237
+shared	32	9	cold	11	1.019266	commutative order	simplification	32	7	11	1	13	0.979679	0.981098	0.980388
+shared	32	9	cold	12	1.004389	commutative order	coefficient demand	32	0	0	13	19	0.995003	0.995630	0.995317
+shared	32	9	cold	13	1.002234	structural sharing	commutative order	32	0	1	10	21	0.997771	0.985237	0.991484
+shared	32	9	cold	14	1.001902	simplification	cost filter	32	0	0	17	15	1.007903	1.001902	1.004898
+shared	32	9	cold	15	1.001072	cost filter	coefficient demand	32	0	0	21	11	0.998929	0.983000	0.990932
+shared	32	9	cold	16	1.000776	structural sharing	cost filter	32	1	0	15	16	1.000776	1.013373	1.007055
+shared	32	9	cold	17	1.000000	structural sharing	common factors	32	0	0	14	18	1.001290	0.997498	0.999392
+shared	32	9	cold	18	1.000000	structural sharing	simplification	32	0	0	15	17	1.003892	0.997733	1.000808
+shared	32	9	cold	19	1.000000	structural sharing	coefficient demand	32	0	0	19	13	1.000181	0.992115	0.996139
+shared	32	9	cold	20	1.000000	structural sharing	affine columns	32	0	0	15	17	1.000938	0.995298	0.998114
+shared	32	9	cold	21	1.000000	commutative order	cost filter	32	0	0	11	21	0.997344	1.015009	1.006138
+shared	128	7	cold	1	2.171004	common factors	simplification	32	32	0	0	0	2.171004	2.183151	2.177069
+shared	128	7	cold	2	1.140409	cost filter	affine columns	32	0	20	3	9	0.876879	0.876220	0.876549
+shared	128	7	cold	3	1.117858	common factors	affine columns	32	20	0	1	11	1.117858	1.123501	1.120676
+shared	128	7	cold	4	1.112114	common factors	coefficient demand	32	22	0	0	10	1.115214	1.112114	1.113663
+shared	128	7	cold	5	1.097726	simplification	cost filter	32	8	0	6	18	1.097726	1.110615	1.104152
+shared	128	7	cold	6	1.061414	common factors	cost filter	32	7	8	4	13	0.942140	0.938258	0.940197
+shared	128	7	cold	7	1.044148	simplification	affine columns	32	8	8	3	13	0.955575	0.957719	0.956647
+shared	128	7	cold	8	1.041358	commutative order	simplification	32	16	16	0	0	0.960285	0.959047	0.959666
+shared	128	7	cold	9	1.035958	commutative order	common factors	32	16	16	0	0	0.964154	0.965290	0.964722
+shared	128	7	cold	10	1.034637	simplification	coefficient demand	32	1	12	6	13	0.964496	0.966523	0.965509
+shared	128	7	cold	11	1.025014	commutative order	affine columns	32	0	4	10	18	0.972367	0.975597	0.973980
+shared	128	7	cold	12	1.017463	cost filter	coefficient demand	32	4	0	15	13	1.026609	1.017463	1.022026
+shared	128	7	cold	13	1.017460	commutative order	cost filter	32	4	0	7	21	1.019618	1.017460	1.018539
+shared	128	7	cold	14	1.012487	structural sharing	commutative order	32	3	0	6	23	1.019072	1.012487	1.015774
+shared	128	7	cold	15	1.011252	structural sharing	common factors	32	3	0	11	18	1.017762	1.011252	1.014502
+shared	128	7	cold	16	1.010117	structural sharing	simplification	32	4	0	11	17	1.017455	1.010117	1.013779
+shared	128	7	cold	17	1.005611	commutative order	coefficient demand	32	0	0	6	26	0.994413	0.994421	0.994417
+shared	128	7	cold	18	1.003162	coefficient demand	affine columns	32	0	4	13	15	0.968428	0.996848	0.982535
+shared	128	7	cold	19	1.000664	structural sharing	cost filter	32	0	0	13	19	1.004014	1.000664	1.002338
+shared	128	7	cold	20	1.000000	structural sharing	coefficient demand	32	0	0	14	18	1.003381	0.999485	1.001431
+shared	128	7	cold	21	1.000000	structural sharing	affine columns	32	0	0	14	18	1.003453	0.999995	1.001722
+shared	32	9	hot	1	3.124648	common factors	affine columns	32	32	0	0	0	3.158145	3.124648	3.141352
+shared	32	9	hot	2	1.280092	common factors	simplification	32	32	0	0	0	1.288694	1.280092	1.284386
+shared	32	9	hot	3	1.134722	simplification	affine columns	32	0	16	11	5	0.881273	0.866507	0.873859
+shared	32	9	hot	4	1.060816	coefficient demand	affine columns	32	0	8	6	18	0.942671	0.925410	0.934000
+shared	32	9	hot	5	1.053895	common factors	coefficient demand	32	8	0	5	19	1.060843	1.053895	1.057363
+shared	32	9	hot	6	1.050027	common factors	cost filter	32	16	0	10	6	1.062011	1.050027	1.056002
+shared	32	9	hot	7	1.042217	cost filter	affine columns	32	0	16	11	5	0.935930	0.959493	0.947638
+shared	32	9	hot	8	1.039137	simplification	coefficient demand	32	0	8	13	11	0.962337	0.957529	0.959930
+shared	32	9	hot	9	1.005427	commutative order	coefficient demand	32	0	0	14	18	0.994602	0.994146	0.994374
+shared	32	9	hot	10	1.002442	structural sharing	affine columns	32	0	0	13	19	0.997564	0.992378	0.994968
+shared	32	9	hot	11	1.002427	commutative order	common factors	32	0	0	12	20	0.997579	0.994511	0.996044
+shared	32	9	hot	12	1.001599	commutative order	cost filter	32	0	0	25	7	0.998404	0.998066	0.998235
+shared	32	9	hot	13	1.000513	structural sharing	coefficient demand	32	0	0	16	16	0.999487	0.994771	0.997126
+shared	32	9	hot	14	1.000265	structural sharing	cost filter	32	0	0	17	15	1.000265	1.006635	1.003445
+shared	32	9	hot	15	1.000000	structural sharing	commutative order	32	0	0	18	14	1.001290	0.996652	0.998968
+shared	32	9	hot	16	1.000000	structural sharing	common factors	32	0	0	16	16	1.000558	0.997164	0.998859
+shared	32	9	hot	17	1.000000	structural sharing	simplification	32	0	0	21	11	1.000133	0.981861	0.990955
+shared	32	9	hot	18	1.000000	commutative order	simplification	32	0	0	17	15	0.999997	1.003017	1.001506
+shared	32	9	hot	19	1.000000	commutative order	affine columns	32	0	0	16	16	0.999013	1.001118	1.000065
+shared	32	9	hot	20	1.000000	simplification	cost filter	32	0	0	22	10	0.997879	1.008284	1.003068
+shared	32	9	hot	21	1.000000	cost filter	coefficient demand	32	0	0	21	11	1.009760	0.990776	1.000223
+shared	128	7	hot	1	3.417408	common factors	simplification	32	32	0	0	0	3.455818	3.417408	3.436559
+shared	128	7	hot	2	2.265628	common factors	affine columns	32	24	0	8	0	2.265628	2.268522	2.267074
+shared	128	7	hot	3	1.583148	cost filter	affine columns	32	0	22	8	2	0.628150	0.631653	0.629899
+shared	128	7	hot	4	1.521642	simplification	cost filter	32	8	0	14	10	1.521642	1.534830	1.528222
+shared	128	7	hot	5	1.423872	common factors	cost filter	32	8	8	7	9	0.697973	0.702310	0.700138
+shared	128	7	hot	6	1.177654	common factors	coefficient demand	32	14	0	0	18	1.177654	1.182189	1.179920
+shared	128	7	hot	7	1.145591	simplification	coefficient demand	32	0	12	13	7	0.871394	0.872912	0.872153
+shared	128	7	hot	8	1.052350	coefficient demand	affine columns	32	0	4	10	18	0.950254	0.930255	0.940202
+shared	128	7	hot	9	1.049388	cost filter	coefficient demand	32	4	0	15	13	1.049388	1.055037	1.052209
+shared	128	7	hot	10	1.041919	simplification	affine columns	32	8	8	9	7	1.043918	1.041919	1.042918
+shared	128	7	hot	11	1.007482	commutative order	coefficient demand	32	0	0	8	24	0.992574	0.991386	0.991980
+shared	128	7	hot	12	1.000930	structural sharing	coefficient demand	32	0	0	17	15	0.998779	0.999071	0.998925
+shared	128	7	hot	13	1.000877	structural sharing	cost filter	32	0	0	15	17	1.000877	1.004907	1.002890
+shared	128	7	hot	14	1.000736	structural sharing	commutative order	32	0	0	17	15	0.999264	0.998964	0.999114
+shared	128	7	hot	15	1.000274	commutative order	affine columns	32	0	0	13	19	0.998568	0.999726	0.999147
+shared	128	7	hot	16	1.000000	structural sharing	common factors	32	0	0	18	14	0.995121	1.002723	0.998915
+shared	128	7	hot	17	1.000000	structural sharing	simplification	32	0	0	15	17	1.000577	0.994119	0.997343
+shared	128	7	hot	18	1.000000	structural sharing	affine columns	32	0	0	13	19	0.997928	1.001675	0.999800
+shared	128	7	hot	19	1.000000	commutative order	common factors	32	0	0	12	20	0.993164	1.001005	0.997077
+shared	128	7	hot	20	1.000000	commutative order	simplification	32	0	0	18	14	1.000079	0.999860	0.999969
+shared	128	7	hot	21	1.000000	commutative order	cost filter	32	0	0	15	17	0.998456	1.001375	0.999914
+grid	32	9	cold	1	1.339886	common factors	affine columns	32	31	0	1	0	1.401060	1.339886	1.370131
+grid	32	9	cold	2	1.182300	structural sharing	common factors	32	0	30	1	1	0.844198	0.845809	0.845003
+grid	32	9	cold	3	1.046766	common factors	coefficient demand	32	19	0	2	11	1.071596	1.046766	1.059108
+grid	32	9	cold	4	1.041122	commutative order	simplification	32	0	14	5	13	0.960502	0.936693	0.948523
+grid	32	9	cold	5	1.023909	commutative order	common factors	32	0	14	6	12	0.950541	0.976649	0.963506
+grid	32	9	cold	6	1.017237	structural sharing	affine columns	32	0	0	8	24	1.017237	1.044356	1.030707
+grid	32	9	cold	7	1.005403	simplification	affine columns	32	0	0	17	15	0.994626	0.992633	0.993629
+grid	32	9	cold	8	1.004854	structural sharing	cost filter	32	0	0	17	15	1.004854	1.020047	1.012422
+grid	32	9	cold	9	1.004724	common factors	cost filter	32	0	1	11	20	0.995299	0.942015	0.968290
+grid	32	9	cold	10	1.004564	structural sharing	coefficient demand	32	0	0	7	25	1.004564	1.033981	1.019167
+grid	32	9	cold	11	1.002342	cost filter	coefficient demand	32	0	0	18	14	0.997663	0.990436	0.994043
+grid	32	9	cold	12	1.001084	coefficient demand	affine columns	32	0	0	19	13	0.998917	0.968201	0.983439
+grid	32	9	cold	13	1.000871	commutative order	coefficient demand	32	0	0	23	9	1.000871	1.026326	1.013519
+grid	32	9	cold	14	1.000395	structural sharing	simplification	32	0	0	9	23	0.999605	0.985995	0.992777
+grid	32	9	cold	15	1.000000	structural sharing	commutative order	32	0	0	7	25	1.005675	0.990917	0.998269
+grid	32	9	cold	16	1.000000	commutative order	cost filter	32	0	0	17	15	0.999166	1.020554	1.009803
+grid	32	9	cold	17	1.000000	commutative order	affine columns	32	0	0	19	13	0.996579	1.020170	1.008305
+grid	32	9	cold	18	1.000000	common factors	simplification	32	0	5	11	16	0.988819	1.005058	0.996905
+grid	32	9	cold	19	1.000000	simplification	cost filter	32	0	1	15	16	1.003803	0.985749	0.994735
+grid	32	9	cold	20	1.000000	simplification	coefficient demand	32	0	0	13	19	0.997854	1.047175	1.022217
+grid	32	9	cold	21	1.000000	cost filter	affine columns	32	0	0	22	10	1.013175	0.924244	0.967688
+grid	128	7	cold	1	1.179781	commutative order	simplification	32	0	16	5	11	0.847615	0.846909	0.847262
+grid	128	7	cold	2	1.123376	commutative order	common factors	32	16	6	0	10	1.128637	1.123376	1.126004
+grid	128	7	cold	3	1.098715	common factors	coefficient demand	32	28	0	1	3	1.102646	1.098715	1.100679
+grid	128	7	cold	4	1.082494	common factors	simplification	32	16	15	0	1	1.082494	1.086629	1.084560
+grid	128	7	cold	5	1.073324	structural sharing	common factors	32	0	20	1	11	0.931685	0.927034	0.929357
+grid	128	7	cold	6	1.064191	common factors	affine columns	32	26	0	1	5	1.064191	1.073938	1.069054
+grid	128	7	cold	7	1.018860	simplification	coefficient demand	32	0	0	8	24	1.018860	1.024906	1.021879
+grid	128	7	cold	8	1.010019	simplification	cost filter	32	0	0	15	17	1.011065	1.010019	1.010542
+grid	128	7	cold	9	1.007441	structural sharing	affine columns	32	0	0	12	20	1.007441	1.010434	1.008937
+grid	128	7	cold	10	1.007260	structural sharing	coefficient demand	32	0	0	8	24	1.007260	1.012809	1.010031
+grid	128	7	cold	11	1.005994	cost filter	coefficient demand	32	0	0	10	22	0.994042	0.973671	0.983804
+grid	128	7	cold	12	1.004824	commutative order	coefficient demand	32	0	0	13	19	1.004824	1.007949	1.006385
+grid	128	7	cold	13	1.004176	structural sharing	cost filter	32	0	0	11	21	1.007030	1.004176	1.005602
+grid	128	7	cold	14	1.004094	common factors	cost filter	32	0	0	13	19	0.995922	0.990444	0.993180
+grid	128	7	cold	15	1.003734	structural sharing	simplification	32	0	5	4	23	0.996279	0.992191	0.994233
+grid	128	7	cold	16	1.002005	structural sharing	commutative order	32	0	0	7	25	1.009233	1.002005	1.005612
+grid	128	7	cold	17	1.001253	commutative order	affine columns	32	0	0	17	15	1.001253	1.002280	1.001766
+grid	128	7	cold	18	1.000525	commutative order	cost filter	32	0	0	16	16	1.001572	1.000525	1.001048
+grid	128	7	cold	19	1.000000	simplification	affine columns	32	0	0	23	9	1.006534	0.987980	0.997213
+grid	128	7	cold	20	1.000000	cost filter	affine columns	32	0	0	25	7	0.988606	1.037822	1.012915
+grid	128	7	cold	21	1.000000	coefficient demand	affine columns	32	0	0	18	14	0.991948	1.027103	1.009372
+grid	32	9	hot	1	1.778355	common factors	affine columns	32	31	0	1	0	1.828054	1.778355	1.803033
+grid	32	9	hot	2	1.336270	structural sharing	common factors	32	0	31	1	0	0.730705	0.748352	0.739476
+grid	32	9	hot	3	1.039388	commutative order	common factors	32	0	6	7	19	0.962104	0.910820	0.936111
+grid	32	9	hot	4	1.035990	coefficient demand	affine columns	32	0	6	12	14	0.965261	0.956743	0.960992
+grid	32	9	hot	5	1.013850	simplification	coefficient demand	32	0	2	19	11	0.986340	0.950933	0.968475
+grid	32	9	hot	6	1.010282	common factors	simplification	32	0	2	14	16	0.989823	0.941772	0.965499
+grid	32	9	hot	7	1.008003	commutative order	coefficient demand	32	0	0	15	17	0.992060	0.944003	0.967733
+grid	32	9	hot	8	1.007989	structural sharing	coefficient demand	32	0	0	20	12	1.007989	1.037297	1.022538
+grid	32	9	hot	9	1.003238	structural sharing	commutative order	32	0	0	13	19	1.003238	1.034584	1.018790
+grid	32	9	hot	10	1.002700	simplification	affine columns	32	0	1	16	15	0.997307	0.963217	0.980114
+grid	32	9	hot	11	1.002029	structural sharing	cost filter	32	0	0	17	15	1.002029	1.042223	1.021928
+grid	32	9	hot	12	1.000988	structural sharing	affine columns	32	0	0	11	21	1.000988	1.034585	1.017647
+grid	32	9	hot	13	1.000750	commutative order	simplification	32	0	0	9	23	0.999250	0.948943	0.973772
+grid	32	9	hot	14	1.000000	structural sharing	simplification	32	0	0	14	18	0.997851	1.023332	1.010511
+grid	32	9	hot	15	1.000000	commutative order	cost filter	32	0	0	16	16	1.001543	0.951392	0.976146
+grid	32	9	hot	16	1.000000	commutative order	affine columns	32	0	0	13	19	1.003542	0.975377	0.989359
+grid	32	9	hot	17	1.000000	common factors	cost filter	32	0	0	16	16	1.011847	0.979494	0.995539
+grid	32	9	hot	18	1.000000	common factors	coefficient demand	32	4	0	9	19	1.067047	0.995150	1.030472
+grid	32	9	hot	19	1.000000	simplification	cost filter	32	2	0	16	14	1.039583	0.977200	1.007909
+grid	32	9	hot	20	1.000000	cost filter	coefficient demand	32	4	0	15	13	1.010241	0.958222	0.983888
+grid	32	9	hot	21	1.000000	cost filter	affine columns	32	2	0	20	10	1.014065	0.950029	0.981525
+grid	128	7	hot	1	1.569862	common factors	affine columns	32	32	0	0	0	1.569862	1.573939	1.571900
+grid	128	7	hot	2	1.464512	structural sharing	common factors	32	0	32	0	0	0.682821	0.680651	0.681735
+grid	128	7	hot	3	1.071654	common factors	coefficient demand	32	26	0	0	6	1.086869	1.071654	1.079235
+grid	128	7	hot	4	1.040448	commutative order	common factors	32	0	6	0	26	0.961125	0.958300	0.959711
+grid	128	7	hot	5	1.008655	cost filter	coefficient demand	32	0	0	14	18	0.988602	0.991419	0.990010
+grid	128	7	hot	6	1.006973	structural sharing	coefficient demand	32	0	0	12	20	1.011666	1.006973	1.009316
+grid	128	7	hot	7	1.006776	coefficient demand	affine columns	32	0	0	10	22	0.978698	0.993270	0.985957
+grid	128	7	hot	8	1.006412	structural sharing	commutative order	32	0	0	8	24	1.006412	1.009774	1.008092
+grid	128	7	hot	9	1.005624	cost filter	affine columns	32	0	0	14	18	0.990446	0.994407	0.992425
+grid	128	7	hot	10	1.004546	common factors	simplification	32	0	0	10	22	1.005184	1.004546	1.004865
+grid	128	7	hot	11	1.002060	simplification	coefficient demand	32	0	0	13	19	0.997944	0.996339	0.997141
+grid	128	7	hot	12	1.001213	structural sharing	simplification	32	0	0	13	19	1.003175	1.001213	1.002194
+grid	128	7	hot	13	1.000402	commutative order	cost filter	32	0	0	14	18	1.000402	1.000637	1.000519
+grid	128	7	hot	14	1.000223	commutative order	coefficient demand	32	0	0	16	16	0.999777	0.996868	0.998322
+grid	128	7	hot	15	1.000183	common factors	cost filter	32	0	0	13	19	0.999817	0.997746	0.998781
+grid	128	7	hot	16	1.000000	structural sharing	cost filter	32	0	0	15	17	1.000278	0.997029	0.998652
+grid	128	7	hot	17	1.000000	structural sharing	affine columns	32	0	0	14	18	0.999452	1.001289	1.000370
+grid	128	7	hot	18	1.000000	commutative order	simplification	32	0	0	20	12	1.002744	0.997506	1.000121
+grid	128	7	hot	19	1.000000	commutative order	affine columns	32	0	0	11	21	0.997987	1.001144	0.999564
+grid	128	7	hot	20	1.000000	simplification	cost filter	32	0	0	13	19	0.996492	1.004022	1.000250
+grid	128	7	hot	21	1.000000	simplification	affine columns	32	0	0	15	17	0.996091	1.000916	0.998501
+cancel	32	9	cold	1	1.576792	commutative order	common factors	32	0	29	0	3	0.629142	0.634199	0.631666
+cancel	32	9	cold	2	1.386518	commutative order	simplification	32	20	0	5	7	1.387318	1.386518	1.386918
+cancel	32	9	cold	3	1.318523	simplification	coefficient demand	32	0	28	1	3	0.758424	0.738640	0.748467
+cancel	32	9	cold	4	1.201318	common factors	coefficient demand	32	16	0	7	9	1.201318	1.213175	1.207232
+cancel	32	9	cold	5	1.151940	structural sharing	common factors	32	0	26	4	2	0.868100	0.866433	0.867266
+cancel	32	9	cold	6	1.138460	common factors	simplification	32	18	8	3	3	1.138460	1.161349	1.149848
+cancel	32	9	cold	7	1.060374	structural sharing	simplification	32	0	14	5	13	0.943063	0.935856	0.939453
+cancel	32	9	cold	8	1.020650	structural sharing	commutative order	32	6	0	8	18	1.030063	1.020650	1.025346
+cancel	32	9	cold	9	1.010234	commutative order	coefficient demand	32	3	0	13	16	1.010234	1.024163	1.017175
+cancel	32	9	cold	10	1.006923	coefficient demand	affine columns	32	0	0	12	20	0.993124	0.928487	0.960262
+cancel	32	9	cold	11	1.005163	structural sharing	coefficient demand	32	0	1	12	19	0.992193	0.994864	0.993528
+cancel	32	9	cold	12	1.002673	structural sharing	cost filter	32	0	0	16	16	0.997334	0.989346	0.993332
+cancel	32	9	cold	13	1.002533	cost filter	affine columns	32	0	0	16	16	1.002533	1.015009	1.008752
+cancel	32	9	cold	14	1.002013	structural sharing	affine columns	32	0	0	16	16	0.997600	0.997991	0.997795
+cancel	32	9	cold	15	1.001099	simplification	cost filter	32	0	0	12	20	1.005257	1.001099	1.003175
+cancel	32	9	cold	16	1.000000	commutative order	cost filter	32	0	0	18	14	0.999198	1.002439	1.000817
+cancel	32	9	cold	17	1.000000	commutative order	affine columns	32	0	0	16	16	1.001104	0.998649	0.999876
+cancel	32	9	cold	18	1.000000	common factors	cost filter	32	0	0	18	14	0.997665	1.000879	0.999271
+cancel	32	9	cold	19	1.000000	common factors	affine columns	32	0	0	20	12	0.997549	1.006797	1.002163
+cancel	32	9	cold	20	1.000000	simplification	affine columns	32	0	0	13	19	1.009032	0.994771	1.001876
+cancel	32	9	cold	21	1.000000	cost filter	coefficient demand	32	0	0	19	13	1.004638	0.994822	0.999718
+cancel	128	7	cold	1	1.717090	common factors	simplification	32	32	0	0	0	1.717090	1.718055	1.717573
+cancel	128	7	cold	2	1.640003	commutative order	common factors	32	0	32	0	0	0.609755	0.603125	0.606431
+cancel	128	7	cold	3	1.480892	commutative order	simplification	32	32	0	0	0	1.490148	1.480892	1.485513
+cancel	128	7	cold	4	1.382019	structural sharing	common factors	32	0	32	0	0	0.723579	0.722361	0.722970
+cancel	128	7	cold	5	1.103828	simplification	coefficient demand	32	0	25	0	7	0.905939	0.904696	0.905317
+cancel	128	7	cold	6	1.050786	structural sharing	commutative order	32	10	0	10	12	1.055473	1.050786	1.053127
+cancel	128	7	cold	7	1.022626	structural sharing	simplification	32	16	16	0	0	0.977153	0.977875	0.977514
+cancel	128	7	cold	8	1.016366	common factors	coefficient demand	32	4	9	3	16	0.983898	0.979595	0.981744
+cancel	128	7	cold	9	1.005879	simplification	cost filter	32	0	0	10	22	0.981362	0.994156	0.987738
+cancel	128	7	cold	10	1.005727	commutative order	cost filter	32	0	0	7	25	0.992065	0.994305	0.993184
+cancel	128	7	cold	11	1.005077	common factors	cost filter	32	0	0	8	24	0.992138	0.994948	0.993542
+cancel	128	7	cold	12	1.004325	commutative order	coefficient demand	32	2	1	2	27	0.994468	0.995693	0.995080
+cancel	128	7	cold	13	1.004203	cost filter	coefficient demand	32	0	0	8	24	0.991988	0.995815	0.993900
+cancel	128	7	cold	14	1.002356	cost filter	affine columns	32	0	0	16	16	0.989600	0.997650	0.993617
+cancel	128	7	cold	15	1.002341	coefficient demand	affine columns	32	0	0	14	18	0.983907	0.997664	0.990762
+cancel	128	7	cold	16	1.001629	simplification	affine columns	32	0	0	17	15	0.998081	0.998374	0.998228
+cancel	128	7	cold	17	1.001260	structural sharing	coefficient demand	32	0	0	6	26	0.998742	0.996557	0.997649
+cancel	128	7	cold	18	1.001217	structural sharing	cost filter	32	0	0	10	22	0.996835	0.998785	0.997809
+cancel	128	7	cold	19	1.000736	common factors	affine columns	32	0	0	21	11	0.997468	0.999265	0.998366
+cancel	128	7	cold	20	1.000598	structural sharing	affine columns	32	0	0	14	18	0.999403	0.999131	0.999267
+cancel	128	7	cold	21	1.000361	commutative order	affine columns	32	0	0	15	17	0.995554	0.999639	0.997595
+cancel	32	9	hot	1	1.478360	commutative order	common factors	32	0	23	2	7	0.675377	0.676425	0.675901
+cancel	32	9	hot	2	1.417063	commutative order	simplification	32	16	0	7	9	1.418280	1.417063	1.417672
+cancel	32	9	hot	3	1.369971	simplification	coefficient demand	32	0	27	1	4	0.729942	0.706304	0.718026
+cancel	32	9	hot	4	1.251612	common factors	coefficient demand	32	16	0	6	10	1.262037	1.251612	1.256814
+cancel	32	9	hot	5	1.153906	structural sharing	common factors	32	0	28	0	4	0.857874	0.866622	0.862237
+cancel	32	9	hot	6	1.051744	structural sharing	simplification	32	0	14	10	8	0.940018	0.950802	0.945395
+cancel	32	9	hot	7	1.037442	common factors	simplification	32	16	12	3	1	1.037442	1.050513	1.043957
+cancel	32	9	hot	8	1.026208	commutative order	coefficient demand	32	4	0	7	21	1.041742	1.026208	1.033946
+cancel	32	9	hot	9	1.023663	structural sharing	commutative order	32	8	0	9	15	1.023663	1.030570	1.027111
+cancel	32	9	hot	10	1.008846	structural sharing	coefficient demand	32	0	0	10	22	0.991231	0.984871	0.988046
+cancel	32	9	hot	11	1.001196	coefficient demand	affine columns	32	0	0	10	22	1.001196	1.105061	1.051847
+cancel	32	9	hot	12	1.000162	structural sharing	cost filter	32	0	0	17	15	0.999838	0.996632	0.998234
+cancel	32	9	hot	13	1.000000	structural sharing	affine columns	32	0	0	14	18	1.000663	0.992477	0.996562
+cancel	32	9	hot	14	1.000000	commutative order	cost filter	32	0	0	16	16	0.997251	1.014875	1.006025
+cancel	32	9	hot	15	1.000000	commutative order	affine columns	32	0	0	18	14	0.998655	1.006092	1.002366
+cancel	32	9	hot	16	1.000000	common factors	cost filter	32	0	0	13	19	0.999738	1.002233	1.000985
+cancel	32	9	hot	17	1.000000	common factors	affine columns	32	0	0	15	17	0.999667	1.013092	1.006357
+cancel	32	9	hot	18	1.000000	simplification	cost filter	32	0	0	15	17	0.997844	1.001912	0.999876
+cancel	32	9	hot	19	1.000000	simplification	affine columns	32	0	0	19	13	0.999173	1.011307	1.005222
+cancel	32	9	hot	20	1.000000	cost filter	coefficient demand	32	0	0	16	16	1.000928	0.970732	0.985714
+cancel	32	9	hot	21	1.000000	cost filter	affine columns	32	0	0	15	17	0.999623	1.013351	1.006464
+cancel	128	7	hot	1	1.769900	common factors	simplification	32	28	4	0	0	1.774948	1.769900	1.772422
+cancel	128	7	hot	2	1.620861	structural sharing	common factors	32	0	32	0	0	0.616956	0.616269	0.616612
+cancel	128	7	hot	3	1.570092	commutative order	common factors	32	1	24	0	7	0.632377	0.636905	0.634637
+cancel	128	7	hot	4	1.488224	commutative order	simplification	32	16	0	2	14	1.488224	1.490927	1.489575
+cancel	128	7	hot	5	1.145944	simplification	coefficient demand	32	0	18	2	12	0.870641	0.872643	0.871642
+cancel	128	7	hot	6	1.073578	structural sharing	simplification	32	0	16	8	8	0.927238	0.931465	0.929349
+cancel	128	7	hot	7	1.055935	structural sharing	commutative order	32	16	0	6	10	1.057170	1.055935	1.056552
+cancel	128	7	hot	8	1.040272	common factors	coefficient demand	32	16	14	0	2	1.040272	1.041328	1.040800
+cancel	128	7	hot	9	1.031735	commutative order	coefficient demand	32	4	0	0	28	1.036356	1.031735	1.034043
+cancel	128	7	hot	10	1.003593	simplification	cost filter	32	0	0	16	16	0.996420	0.991431	0.993922
+cancel	128	7	hot	11	1.002501	commutative order	affine columns	32	0	0	23	9	1.002501	1.005556	1.004027
+cancel	128	7	hot	12	1.002198	common factors	cost filter	32	0	0	22	10	0.997807	0.992098	0.994948
+cancel	128	7	hot	13	1.002048	cost filter	coefficient demand	32	0	0	13	19	1.002048	1.018138	1.010061
+cancel	128	7	hot	14	1.001306	structural sharing	cost filter	32	0	0	23	9	0.998696	0.996056	0.997375
+cancel	128	7	hot	15	1.000733	cost filter	affine columns	32	0	0	19	13	0.996930	0.999268	0.998098
+cancel	128	7	hot	16	1.000706	simplification	affine columns	32	0	0	19	13	0.999294	0.990978	0.995127
+cancel	128	7	hot	17	1.000448	structural sharing	affine columns	32	0	0	20	12	0.996743	0.999552	0.998146
+cancel	128	7	hot	18	1.000000	structural sharing	coefficient demand	32	1	0	12	19	0.994949	1.000021	0.997482
+cancel	128	7	hot	19	1.000000	commutative order	cost filter	32	0	0	19	13	0.998478	1.000847	0.999661
+cancel	128	7	hot	20	1.000000	common factors	affine columns	32	0	0	15	17	1.001362	0.993368	0.997357
+cancel	128	7	hot	21	1.000000	coefficient demand	affine columns	32	0	0	10	22	0.971866	1.001257	0.986452
+powers	32	9	cold	1	2.194158	simplification	coefficient demand	32	0	32	0	0	0.455756	0.447005	0.451359
+powers	32	9	cold	2	1.848759	simplification	affine columns	32	32	0	0	0	1.855488	1.848759	1.852120
+powers	32	9	cold	3	1.234063	commutative order	simplification	32	2	19	3	8	0.810331	0.801872	0.806091
+powers	32	9	cold	4	1.229256	commutative order	affine columns	32	0	16	8	8	0.808364	0.813500	0.810928
+powers	32	9	cold	5	1.098379	common factors	simplification	32	20	0	3	9	1.128176	1.098379	1.113178
+powers	32	9	cold	6	1.077588	simplification	cost filter	32	22	0	5	5	1.077588	1.084173	1.080876
+powers	32	9	cold	7	1.057942	cost filter	affine columns	32	0	18	7	7	0.927858	0.945231	0.936504
+powers	32	9	cold	8	1.051427	common factors	affine columns	32	0	12	7	13	0.951089	0.933580	0.942294
+powers	32	9	cold	9	1.030007	cost filter	coefficient demand	32	0	8	6	18	0.970868	0.959679	0.965257
+powers	32	9	cold	10	1.025496	common factors	coefficient demand	32	0	6	9	17	0.974565	0.975138	0.974851
+powers	32	9	cold	11	1.023895	commutative order	cost filter	32	6	0	9	17	1.023895	1.035150	1.029507
+powers	32	9	cold	12	1.023582	commutative order	common factors	32	6	10	8	8	0.976962	0.976915	0.976938
+powers	32	9	cold	13	1.008023	common factors	cost filter	32	0	0	12	20	1.008023	1.025363	1.016656
+powers	32	9	cold	14	1.002383	structural sharing	commutative order	32	0	0	13	19	1.002530	1.002383	1.002457
+powers	32	9	cold	15	1.000214	structural sharing	cost filter	32	0	0	18	14	0.999786	0.992457	0.996115
+powers	32	9	cold	16	1.000051	structural sharing	affine columns	32	0	0	13	19	0.999949	0.999725	0.999837
+powers	32	9	cold	17	1.000000	structural sharing	common factors	32	0	0	13	19	0.999110	1.014722	1.006886
+powers	32	9	cold	18	1.000000	structural sharing	simplification	32	0	0	15	17	1.002494	0.986468	0.994449
+powers	32	9	cold	19	1.000000	structural sharing	coefficient demand	32	0	0	20	12	0.997815	1.003181	1.000495
+powers	32	9	cold	20	1.000000	commutative order	coefficient demand	32	2	5	8	17	1.002637	0.993318	0.997967
+powers	32	9	cold	21	1.000000	coefficient demand	affine columns	32	3	0	12	17	1.007714	0.999224	1.003460
+powers	128	7	cold	1	2.115071	simplification	coefficient demand	32	0	32	0	0	0.472797	0.472412	0.472604
+powers	128	7	cold	2	1.717708	common factors	simplification	32	32	0	0	0	1.730356	1.717708	1.724021
+powers	128	7	cold	3	1.209903	simplification	affine columns	32	26	0	2	4	1.209903	1.216016	1.212956
+powers	128	7	cold	4	1.122254	common factors	affine columns	32	0	16	5	11	0.891064	0.881027	0.886031
+powers	128	7	cold	5	1.109039	commutative order	common factors	32	11	16	0	5	0.889535	0.901682	0.895588
+powers	128	7	cold	6	1.095145	simplification	cost filter	32	20	0	5	7	1.095145	1.104894	1.100009
+powers	128	7	cold	7	1.094001	common factors	coefficient demand	32	0	13	4	15	0.910572	0.914076	0.912322
+powers	128	7	cold	8	1.064813	commutative order	cost filter	32	15	0	7	10	1.077312	1.064813	1.071044
+powers	128	7	cold	9	1.062776	commutative order	simplification	32	16	12	0	4	1.072885	1.062776	1.067819
+powers	128	7	cold	10	1.058510	commutative order	affine columns	32	0	12	8	12	0.944724	0.933863	0.939278
+powers	128	7	cold	11	1.045167	commutative order	coefficient demand	32	0	8	3	21	0.949932	0.956785	0.953352
+powers	128	7	cold	12	1.039997	cost filter	affine columns	32	0	12	7	13	0.942769	0.961541	0.952109
+powers	128	7	cold	13	1.011898	common factors	cost filter	32	0	8	6	18	0.988242	0.975231	0.981715
+powers	128	7	cold	14	1.006884	structural sharing	simplification	32	3	0	15	14	1.019353	1.006884	1.013099
+powers	128	7	cold	15	1.005553	coefficient demand	affine columns	32	0	0	20	12	1.005818	1.005553	1.005685
+powers	128	7	cold	16	1.003839	structural sharing	coefficient demand	32	0	0	16	16	0.985891	0.996175	0.991020
+powers	128	7	cold	17	1.002015	structural sharing	common factors	32	2	0	8	22	1.002015	1.009672	1.005836
+powers	128	7	cold	18	1.001817	cost filter	coefficient demand	32	0	0	16	16	1.001817	1.018403	1.010076
+powers	128	7	cold	19	1.001502	structural sharing	commutative order	32	2	0	14	16	1.001502	1.008648	1.005069
+powers	128	7	cold	20	1.000000	structural sharing	cost filter	32	0	0	12	20	1.003524	0.998235	1.000876
+powers	128	7	cold	21	1.000000	structural sharing	affine columns	32	0	0	11	21	1.003904	0.998607	1.001252
+powers	32	9	hot	1	2.519936	simplification	affine columns	32	32	0	0	0	2.519936	2.540553	2.530224
+powers	32	9	hot	2	2.211281	simplification	coefficient demand	32	0	32	0	0	0.448949	0.452227	0.450585
+powers	32	9	hot	3	1.437624	commutative order	simplification	32	0	20	3	9	0.695592	0.690311	0.692947
+powers	32	9	hot	4	1.385470	commutative order	affine columns	32	0	16	4	12	0.713365	0.721776	0.717559
+powers	32	9	hot	5	1.161830	common factors	simplification	32	31	0	0	1	1.171364	1.161830	1.166587
+powers	32	9	hot	6	1.114993	cost filter	affine columns	32	0	21	5	6	0.893967	0.896866	0.895416
+powers	32	9	hot	7	1.033791	simplification	cost filter	32	8	0	5	19	1.033791	1.050609	1.042166
+powers	32	9	hot	8	1.030456	cost filter	coefficient demand	32	0	12	7	13	0.965130	0.970444	0.967783
+powers	32	9	hot	9	1.026041	common factors	affine columns	32	0	8	12	12	0.974620	0.961254	0.967914
+powers	32	9	hot	10	1.024902	commutative order	coefficient demand	32	4	0	7	21	1.027820	1.024902	1.026360
+powers	32	9	hot	11	1.024065	commutative order	common factors	32	8	0	15	9	1.024065	1.025727	1.024896
+powers	32	9	hot	12	1.010159	commutative order	cost filter	32	0	8	8	16	0.974938	0.989943	0.982412
+powers	32	9	hot	13	1.002364	structural sharing	commutative order	32	0	0	13	19	1.002364	1.007719	1.005038
+powers	32	9	hot	14	1.001724	coefficient demand	affine columns	32	5	1	2	24	0.991567	0.998279	0.994918
+powers	32	9	hot	15	1.001595	common factors	cost filter	32	0	0	15	17	0.998407	0.981262	0.989798
+powers	32	9	hot	16	1.001593	common factors	coefficient demand	32	0	0	13	19	0.998409	0.973692	0.985973
+powers	32	9	hot	17	1.001292	structural sharing	cost filter	32	0	0	15	17	0.998710	0.989985	0.994338
+powers	32	9	hot	18	1.001028	structural sharing	coefficient demand	32	0	0	13	19	1.001028	1.004437	1.002731
+powers	32	9	hot	19	1.000165	structural sharing	common factors	32	0	0	12	20	0.999835	0.997150	0.998491
+powers	32	9	hot	20	1.000000	structural sharing	simplification	32	0	0	12	20	1.001535	0.992068	0.996790
+powers	32	9	hot	21	1.000000	structural sharing	affine columns	32	0	0	14	18	1.001348	0.991466	0.996394
+powers	128	7	hot	1	2.753295	common factors	simplification	32	32	0	0	0	2.753295	2.778923	2.766079
+powers	128	7	hot	2	2.581086	simplification	affine columns	32	32	0	0	0	2.611459	2.581086	2.596228
+powers	128	7	hot	3	2.312115	simplification	coefficient demand	32	0	32	0	0	0.432208	0.432504	0.432356
+powers	128	7	hot	4	1.429849	commutative order	simplification	32	0	18	2	12	0.699374	0.697979	0.698676
+powers	128	7	hot	5	1.387285	commutative order	affine columns	32	0	16	12	4	0.720833	0.715120	0.717971
+powers	128	7	hot	6	1.176696	common factors	affine columns	32	0	16	8	8	0.849837	0.845005	0.847418
+powers	128	7	hot	7	1.089307	commutative order	common factors	32	8	0	7	17	1.089307	1.095315	1.092307
+powers	128	7	hot	8	1.073213	cost filter	affine columns	32	0	24	3	5	0.922632	0.931781	0.927195
+powers	128	7	hot	9	1.037311	commutative order	coefficient demand	32	6	0	3	23	1.037311	1.040247	1.038778
+powers	128	7	hot	10	1.027201	simplification	cost filter	32	7	0	8	17	1.027201	1.036517	1.031849
+powers	128	7	hot	11	1.017030	commutative order	cost filter	32	0	6	5	21	0.979179	0.983255	0.981215
+powers	128	7	hot	12	1.006603	common factors	coefficient demand	32	0	0	7	25	0.993441	0.990679	0.992059
+powers	128	7	hot	13	1.005353	cost filter	coefficient demand	32	0	0	12	20	0.994676	0.974829	0.984702
+powers	128	7	hot	14	1.005257	coefficient demand	affine columns	32	0	1	11	20	1.005995	1.005257	1.005626
+powers	128	7	hot	15	1.003042	common factors	cost filter	32	0	0	14	18	0.989475	0.996967	0.993214
+powers	128	7	hot	16	1.001159	structural sharing	commutative order	32	0	0	17	15	1.001159	1.002457	1.001808
+powers	128	7	hot	17	1.000929	structural sharing	simplification	32	0	0	16	16	0.996276	0.999072	0.997673
+powers	128	7	hot	18	1.000861	structural sharing	common factors	32	0	0	13	19	0.999139	0.997860	0.998500
+powers	128	7	hot	19	1.000728	structural sharing	cost filter	32	0	0	13	19	0.997035	0.999272	0.998153
+powers	128	7	hot	20	1.000391	structural sharing	affine columns	32	0	0	20	12	1.000705	1.000391	1.000548
+powers	128	7	hot	21	1.000000	structural sharing	coefficient demand	32	0	0	16	16	1.001710	0.999901	1.000805
+affine	32	9	cold	1	1.490207	common factors	simplification	32	32	0	0	0	1.511089	1.490207	1.500612
+affine	32	9	cold	2	1.197564	commutative order	common factors	32	0	24	3	5	0.835029	0.827533	0.831272
+affine	32	9	cold	3	1.173937	cost filter	affine columns	32	0	24	1	7	0.851128	0.851835	0.851481
+affine	32	9	cold	4	1.161394	commutative order	affine columns	32	2	24	2	4	0.861034	0.858831	0.859932
+affine	32	9	cold	5	1.140878	common factors	affine columns	32	20	4	1	7	1.153518	1.140878	1.147180
+affine	32	9	cold	6	1.113650	commutative order	simplification	32	0	16	4	12	0.895449	0.897948	0.896697
+affine	32	9	cold	7	1.090079	common factors	cost filter	32	0	12	7	13	0.910167	0.917364	0.913759
+affine	32	9	cold	8	1.057802	simplification	affine columns	32	6	17	0	9	0.944954	0.945356	0.945155
+affine	32	9	cold	9	1.052923	simplification	cost filter	32	8	0	12	12	1.052923	1.092771	1.072662
+affine	32	9	cold	10	1.034908	cost filter	coefficient demand	32	8	0	7	17	1.044246	1.034908	1.039567
+affine	32	9	cold	11	1.025936	simplification	coefficient demand	32	1	9	12	10	0.973683	0.974720	0.974201
+affine	32	9	cold	12	1.019950	commutative order	cost filter	32	5	0	11	16	1.019950	1.025620	1.022782
+affine	32	9	cold	13	1.011952	common factors	coefficient demand	32	0	2	7	23	0.988189	0.987801	0.987995
+affine	32	9	cold	14	1.007767	structural sharing	commutative order	32	0	0	8	24	1.007767	1.022468	1.015091
+affine	32	9	cold	15	1.007358	structural sharing	simplification	32	0	1	9	22	1.010146	1.007358	1.008751
+affine	32	9	cold	16	1.004695	coefficient demand	affine columns	32	0	6	8	18	0.961039	0.995327	0.978033
+affine	32	9	cold	17	1.001517	commutative order	coefficient demand	32	0	0	13	19	0.998485	0.989477	0.993971
+affine	32	9	cold	18	1.000000	structural sharing	common factors	32	0	0	17	15	1.011097	0.999926	1.005496
+affine	32	9	cold	19	1.000000	structural sharing	cost filter	32	0	0	15	17	0.997469	1.001865	0.999664
+affine	32	9	cold	20	1.000000	structural sharing	coefficient demand	32	1	0	13	18	1.001401	0.996906	0.999151
+affine	32	9	cold	21	1.000000	structural sharing	affine columns	32	0	0	13	19	1.001199	0.992601	0.996891
+affine	128	7	cold	1	3.507310	common factors	simplification	32	32	0	0	0	3.507310	3.580993	3.543960
+affine	128	7	cold	2	1.340829	simplification	affine columns	32	0	32	0	0	0.737695	0.745807	0.741740
+affine	128	7	cold	3	1.287960	common factors	affine columns	32	0	29	0	3	0.767601	0.776421	0.771999
+affine	128	7	cold	4	1.171353	commutative order	affine columns	32	0	25	1	6	0.845959	0.853713	0.849828
+affine	128	7	cold	5	1.138569	commutative order	simplification	32	16	16	0	0	0.871809	0.878296	0.875046
+affine	128	7	cold	6	1.116103	commutative order	common factors	32	16	16	0	0	0.895138	0.895974	0.895556
+affine	128	7	cold	7	1.042202	structural sharing	simplification	32	8	0	10	14	1.046325	1.042202	1.044261
+affine	128	7	cold	8	1.041741	simplification	coefficient demand	32	0	11	9	12	0.959932	0.959314	0.959623
+affine	128	7	cold	9	1.037131	structural sharing	commutative order	32	8	0	13	11	1.043954	1.037131	1.040537
+affine	128	7	cold	10	1.030484	structural sharing	common factors	32	7	0	10	15	1.043431	1.030484	1.036937
+affine	128	7	cold	11	1.029888	coefficient demand	affine columns	32	1	8	5	18	0.970980	0.966694	0.968835
+affine	128	7	cold	12	1.019147	cost filter	affine columns	32	0	2	7	23	0.981212	0.972377	0.976785
+affine	128	7	cold	13	1.009742	simplification	cost filter	32	0	2	14	16	0.983615	0.990352	0.986978
+affine	128	7	cold	14	1.006954	commutative order	coefficient demand	32	0	2	12	18	0.993094	0.985036	0.989056
+affine	128	7	cold	15	1.006035	structural sharing	cost filter	32	0	0	19	13	1.006825	1.006035	1.006430
+affine	128	7	cold	16	1.005017	cost filter	coefficient demand	32	4	0	19	9	1.021863	1.005017	1.013405
+affine	128	7	cold	17	1.004964	structural sharing	affine columns	32	0	3	16	13	0.995061	0.990119	0.992586
+affine	128	7	cold	18	1.003236	common factors	cost filter	32	2	3	13	14	0.976646	0.996774	0.986659
+affine	128	7	cold	19	1.002836	structural sharing	coefficient demand	32	0	0	13	19	0.992803	0.997172	0.994985
+affine	128	7	cold	20	1.000000	commutative order	cost filter	32	0	0	11	21	0.990272	1.000080	0.995164
+affine	128	7	cold	21	1.000000	common factors	coefficient demand	32	5	5	5	17	1.006554	0.997126	1.001828
+affine	32	9	hot	1	1.636413	common factors	affine columns	32	32	0	0	0	1.677363	1.636413	1.656762
+affine	32	9	hot	2	1.315711	cost filter	affine columns	32	0	24	0	8	0.743732	0.760046	0.751845
+affine	32	9	hot	3	1.296688	common factors	simplification	32	32	0	0	0	1.325255	1.296688	1.310894
+affine	32	9	hot	4	1.186876	common factors	cost filter	32	0	16	7	9	0.842548	0.822727	0.832578
+affine	32	9	hot	5	1.092618	simplification	cost filter	32	8	0	6	18	1.092618	1.101207	1.096904
+affine	32	9	hot	6	1.073064	coefficient demand	affine columns	32	0	19	1	12	0.913332	0.931911	0.922574
+affine	32	9	hot	7	1.046752	simplification	coefficient demand	32	0	12	8	12	0.944394	0.955336	0.949849
+affine	32	9	hot	8	1.038061	simplification	affine columns	32	8	8	2	14	1.038061	1.059503	1.048727
+affine	32	9	hot	9	1.020090	commutative order	affine columns	32	1	0	4	27	1.020090	1.027146	1.023612
+affine	32	9	hot	10	1.004124	cost filter	coefficient demand	32	8	1	8	15	1.004124	1.044443	1.024085
+affine	32	9	hot	11	1.003938	structural sharing	affine columns	32	0	0	11	21	0.987919	0.996077	0.991990
+affine	32	9	hot	12	1.003541	structural sharing	common factors	32	0	0	18	14	1.010368	1.003541	1.006949
+affine	32	9	hot	13	1.001209	structural sharing	commutative order	32	0	0	15	17	0.987183	0.998792	0.992970
+affine	32	9	hot	14	1.000000	structural sharing	simplification	32	0	0	14	18	0.987194	1.001858	0.994499
+affine	32	9	hot	15	1.000000	structural sharing	cost filter	32	0	0	15	17	0.989084	1.000068	0.994561
+affine	32	9	hot	16	1.000000	structural sharing	coefficient demand	32	0	0	17	15	0.986287	1.002996	0.994607
+affine	32	9	hot	17	1.000000	commutative order	common factors	32	0	5	5	22	1.000897	0.995839	0.998365
+affine	32	9	hot	18	1.000000	commutative order	simplification	32	1	0	5	26	0.995870	1.005810	1.000828
+affine	32	9	hot	19	1.000000	commutative order	cost filter	32	0	1	9	22	0.994255	1.002339	0.998289
+affine	32	9	hot	20	1.000000	commutative order	coefficient demand	32	1	0	10	21	0.995174	1.004018	0.999586
+affine	32	9	hot	21	1.000000	common factors	coefficient demand	32	6	3	4	19	1.015899	0.991109	1.003427
+affine	128	7	hot	1	2.310302	common factors	simplification	32	32	0	0	0	2.310302	2.325440	2.317859
+affine	128	7	hot	2	1.916558	common factors	affine columns	32	32	0	0	0	1.916690	1.916558	1.916624
+affine	128	7	hot	3	1.273503	simplification	affine columns	32	0	16	4	12	0.784410	0.785236	0.784823
+affine	128	7	hot	4	1.075552	coefficient demand	affine columns	32	3	15	2	12	0.896533	0.929755	0.912993
+affine	128	7	hot	5	1.056072	common factors	cost filter	32	2	12	8	10	0.946905	0.943633	0.945268
+affine	128	7	hot	6	1.055913	simplification	coefficient demand	32	0	10	7	15	0.940098	0.947048	0.943566
+affine	128	7	hot	7	1.050127	cost filter	affine columns	32	2	10	6	14	0.929392	0.952266	0.940759
+affine	128	7	hot	8	1.045995	simplification	cost filter	32	0	8	11	13	0.953617	0.956027	0.954822
+affine	128	7	hot	9	1.024344	commutative order	affine columns	32	4	0	9	19	1.024934	1.024344	1.024639
+affine	128	7	hot	10	1.017702	common factors	coefficient demand	32	8	8	1	15	1.017702	1.024106	1.020899
+affine	128	7	hot	11	1.008539	cost filter	coefficient demand	32	7	0	13	12	1.008539	1.025191	1.016831
+affine	128	7	hot	12	1.007049	commutative order	common factors	32	4	0	7	21	1.007049	1.010198	1.008622
+affine	128	7	hot	13	1.003898	commutative order	cost filter	32	0	0	14	18	1.003898	1.008218	1.006056
+affine	128	7	hot	14	1.002952	commutative order	simplification	32	3	0	8	21	0.997057	0.992719	0.994886
+affine	128	7	hot	15	1.002206	structural sharing	cost filter	32	0	0	13	19	1.002206	1.003621	1.002913
+affine	128	7	hot	16	1.000777	structural sharing	affine columns	32	0	0	11	21	0.999224	0.997312	0.998268
+affine	128	7	hot	17	1.000000	structural sharing	commutative order	32	0	0	18	14	1.000565	0.997856	0.999209
+affine	128	7	hot	18	1.000000	structural sharing	common factors	32	0	0	16	16	0.999997	1.000444	1.000220
+affine	128	7	hot	19	1.000000	structural sharing	simplification	32	0	0	16	16	1.000397	0.999263	0.999830
+affine	128	7	hot	20	1.000000	structural sharing	coefficient demand	32	0	0	15	17	0.999470	1.000314	0.999892
+affine	128	7	hot	21	1.000000	commutative order	coefficient demand	32	3	0	11	18	1.000336	0.998714	0.999525
+chain	32	9	cold	1	1.224713	common factors	affine columns	32	0	28	2	2	0.793689	0.816518	0.805023
+chain	32	9	cold	2	1.198355	commutative order	affine columns	32	0	22	5	5	0.834478	0.800938	0.817536
+chain	32	9	cold	3	1.193181	commutative order	simplification	32	0	18	5	9	0.807622	0.838096	0.822718
+chain	32	9	cold	4	1.167091	common factors	simplification	32	16	0	7	9	1.237953	1.167091	1.202000
+chain	32	9	cold	5	1.129318	coefficient demand	affine columns	32	0	16	1	15	0.856275	0.885490	0.870760
+chain	32	9	cold	6	1.110541	cost filter	coefficient demand	32	0	3	14	15	0.900462	0.890315	0.895374
+chain	32	9	cold	7	1.048948	cost filter	affine columns	32	0	1	16	15	0.887057	0.953336	0.919599
+chain	32	9	cold	8	1.020787	commutative order	common factors	32	0	14	7	11	0.979636	0.858768	0.917213
+chain	32	9	cold	9	1.020730	simplification	affine columns	32	0	13	5	14	0.979691	0.853487	0.914414
+chain	32	9	cold	10	1.013605	commutative order	cost filter	32	1	0	16	15	1.040315	1.013605	1.026873
+chain	32	9	cold	11	1.012647	common factors	coefficient demand	32	0	0	16	16	0.960096	0.987511	0.973707
+chain	32	9	cold	12	1.011321	structural sharing	affine columns	32	0	0	16	16	0.975316	0.988805	0.982038
+chain	32	9	cold	13	1.004915	commutative order	coefficient demand	32	0	0	13	19	1.051638	1.004915	1.028011
+chain	32	9	cold	14	1.004174	structural sharing	coefficient demand	32	0	0	19	13	0.980165	0.995844	0.987973
+chain	32	9	cold	15	1.002017	common factors	cost filter	32	1	0	18	13	0.954867	0.997987	0.976189
+chain	32	9	cold	16	1.000000	structural sharing	commutative order	32	2	0	13	17	0.959750	1.007995	0.983576
+chain	32	9	cold	17	1.000000	structural sharing	common factors	32	1	0	14	17	1.059027	0.991135	1.024519
+chain	32	9	cold	18	1.000000	structural sharing	simplification	32	1	0	14	17	1.027129	0.985953	1.006331
+chain	32	9	cold	19	1.000000	structural sharing	cost filter	32	1	0	20	11	0.981900	1.004651	0.993210
+chain	32	9	cold	20	1.000000	simplification	cost filter	32	1	0	20	11	1.117953	0.984697	1.049212
+chain	32	9	cold	21	1.000000	simplification	coefficient demand	32	0	0	18	14	1.127081	0.947527	1.033412
+chain	128	7	cold	1	1.687359	common factors	simplification	32	29	0	0	3	1.687359	1.691598	1.689477
+chain	128	7	cold	2	1.465710	commutative order	simplification	32	0	18	0	14	0.682263	0.681917	0.682090
+chain	128	7	cold	3	1.459051	common factors	affine columns	32	0	32	0	0	0.685377	0.685172	0.685275
+chain	128	7	cold	4	1.392903	commutative order	affine columns	32	0	28	4	0	0.711154	0.717925	0.714532
+chain	128	7	cold	5	1.301152	simplification	affine columns	32	0	22	0	10	0.756154	0.768549	0.762327
+chain	128	7	cold	6	1.240200	commutative order	common factors	32	8	16	0	8	0.806322	0.797177	0.801736
+chain	128	7	cold	7	1.039853	structural sharing	simplification	32	8	0	8	16	1.040052	1.039853	1.039952
+chain	128	7	cold	8	1.038242	structural sharing	common factors	32	8	0	13	11	1.038242	1.038952	1.038597
+chain	128	7	cold	9	1.037660	structural sharing	commutative order	32	8	0	12	12	1.037660	1.041048	1.039353
+chain	128	7	cold	10	1.019600	structural sharing	affine columns	32	0	4	11	17	0.980777	0.977583	0.979179
+chain	128	7	cold	11	1.006472	commutative order	cost filter	32	0	0	13	19	0.989334	0.993569	0.991449
+chain	128	7	cold	12	1.005284	common factors	cost filter	32	0	0	12	20	0.993231	0.994744	0.993987
+chain	128	7	cold	13	1.002432	commutative order	coefficient demand	32	0	0	13	19	0.997574	0.995611	0.996592
+chain	128	7	cold	14	1.000326	structural sharing	coefficient demand	32	0	0	14	18	1.003431	1.000326	1.001878
+chain	128	7	cold	15	1.000000	structural sharing	cost filter	32	0	0	12	20	0.997947	1.001931	0.999937
+chain	128	7	cold	16	1.000000	common factors	coefficient demand	32	0	0	15	17	1.009019	0.999488	1.004242
+chain	128	7	cold	17	1.000000	simplification	cost filter	32	0	0	19	13	0.983728	1.008185	0.995881
+chain	128	7	cold	18	1.000000	simplification	coefficient demand	32	0	0	15	17	1.004523	0.991324	0.997901
+chain	128	7	cold	19	1.000000	cost filter	coefficient demand	32	0	0	14	18	1.010593	0.988445	0.999457
+chain	128	7	cold	20	1.000000	cost filter	affine columns	32	0	0	14	18	0.987618	1.010656	0.999070
+chain	128	7	cold	21	1.000000	coefficient demand	affine columns	32	0	0	21	11	0.988754	1.021898	1.005190
+chain	32	9	hot	1	1.044841	common factors	affine columns	32	18	0	9	5	1.050009	1.044841	1.047422
+chain	32	9	hot	2	1.019547	simplification	coefficient demand	32	0	1	14	17	0.980046	0.980828	0.980437
+chain	32	9	hot	3	1.019117	cost filter	affine columns	32	0	0	14	18	0.981242	0.962789	0.971971
+chain	32	9	hot	4	1.008570	coefficient demand	affine columns	32	0	0	3	29	0.991503	0.888090	0.938373
+chain	32	9	hot	5	1.005914	commutative order	affine columns	32	0	0	18	14	0.982527	0.994120	0.988307
+chain	32	9	hot	6	1.004470	common factors	coefficient demand	32	0	0	9	23	1.022466	1.004470	1.013428
+chain	32	9	hot	7	1.002698	structural sharing	affine columns	32	0	0	14	18	0.988065	0.997309	0.992676
+chain	32	9	hot	8	1.000889	commutative order	common factors	32	0	0	18	14	0.980536	0.999111	0.989780
+chain	32	9	hot	9	1.000000	structural sharing	commutative order	32	0	0	13	19	0.991923	1.002121	0.997009
+chain	32	9	hot	10	1.000000	structural sharing	common factors	32	0	0	20	12	0.990978	1.003466	0.997202
+chain	32	9	hot	11	1.000000	structural sharing	simplification	32	0	0	13	19	1.009580	0.995115	1.002322
+chain	32	9	hot	12	1.000000	structural sharing	cost filter	32	0	0	18	14	0.990471	1.000408	0.995427
+chain	32	9	hot	13	1.000000	structural sharing	coefficient demand	32	0	0	14	18	1.011767	0.995013	1.003355
+chain	32	9	hot	14	1.000000	commutative order	simplification	32	0	0	15	17	1.021186	0.997770	1.009410
+chain	32	9	hot	15	1.000000	commutative order	cost filter	32	0	0	18	14	0.979387	1.003475	0.991358
+chain	32	9	hot	16	1.000000	commutative order	coefficient demand	32	0	0	18	14	1.017784	0.999113	1.008405
+chain	32	9	hot	17	1.000000	common factors	simplification	32	0	0	18	14	1.022683	0.987080	1.004724
+chain	32	9	hot	18	1.000000	common factors	cost filter	32	0	0	16	16	0.979147	1.002161	0.990587
+chain	32	9	hot	19	1.000000	simplification	cost filter	32	0	0	19	13	1.022051	0.988037	1.004900
+chain	32	9	hot	20	1.000000	simplification	affine columns	32	0	0	10	22	1.019963	0.986416	1.003050
+chain	32	9	hot	21	1.000000	cost filter	coefficient demand	32	0	0	16	16	1.017961	0.952795	0.984839
+chain	128	7	hot	1	1.306036	common factors	affine columns	32	30	0	2	0	1.317673	1.306036	1.311841
+chain	128	7	hot	2	1.042652	coefficient demand	affine columns	32	0	14	0	18	0.959092	0.864339	0.910484
+chain	128	7	hot	3	1.001140	commutative order	affine columns	32	0	0	18	14	1.001140	1.009636	1.005379
+chain	128	7	hot	4	1.001126	cost filter	affine columns	32	0	0	14	18	1.001126	1.099389	1.049108
+chain	128	7	hot	5	1.001114	structural sharing	common factors	32	0	0	13	19	1.001114	1.073941	1.036888
+chain	128	7	hot	6	1.001080	common factors	cost filter	32	0	0	18	14	1.001080	1.010167	1.005613
+chain	128	7	hot	7	1.000839	structural sharing	affine columns	32	0	0	17	15	0.999162	0.990350	0.994746
+chain	128	7	hot	8	1.000642	commutative order	simplification	32	0	0	19	13	0.999359	0.988803	0.994067
+chain	128	7	hot	9	1.000507	structural sharing	cost filter	32	0	0	20	12	1.000507	1.007839	1.004166
+chain	128	7	hot	10	1.000461	commutative order	cost filter	32	0	0	16	16	0.999540	0.987208	0.993355
+chain	128	7	hot	11	1.000459	simplification	coefficient demand	32	0	0	21	11	1.000459	1.098016	1.048103
+chain	128	7	hot	12	1.000327	simplification	cost filter	32	0	0	16	16	0.999673	0.908629	0.953065
+chain	128	7	hot	13	1.000000	structural sharing	commutative order	32	0	0	14	18	1.000038	0.929126	0.963930
+chain	128	7	hot	14	1.000000	structural sharing	simplification	32	0	0	17	15	0.998585	1.006300	1.002435
+chain	128	7	hot	15	1.000000	structural sharing	coefficient demand	32	0	0	20	12	1.000523	0.990554	0.995526
+chain	128	7	hot	16	1.000000	commutative order	common factors	32	0	0	12	20	0.999435	1.098711	1.047898
+chain	128	7	hot	17	1.000000	commutative order	coefficient demand	32	0	0	17	15	0.999972	1.006684	1.003323
+chain	128	7	hot	18	1.000000	common factors	simplification	32	0	0	20	12	0.998835	1.007898	1.003356
+chain	128	7	hot	19	1.000000	common factors	coefficient demand	32	0	0	3	29	1.002430	0.991388	0.996894
+chain	128	7	hot	20	1.000000	simplification	affine columns	32	0	0	14	18	0.999503	1.096324	1.046795
+chain	128	7	hot	21	1.000000	cost filter	coefficient demand	32	0	0	18	14	0.998031	1.093598	1.044722
+diamonds	32	9	cold	1	1.248904	common factors	simplification	32	32	0	0	0	1.248904	1.267215	1.258026
+diamonds	32	9	cold	2	1.054816	commutative order	simplification	32	0	16	10	6	0.938678	0.948033	0.943344
+diamonds	32	9	cold	3	1.052680	commutative order	cost filter	32	14	0	6	12	1.052680	1.057168	1.054922
+diamonds	32	9	cold	4	1.050469	common factors	cost filter	32	14	0	7	11	1.050469	1.066749	1.058577
+diamonds	32	9	cold	5	1.031306	commutative order	common factors	32	12	4	3	13	1.031306	1.047114	1.039180
+diamonds	32	9	cold	6	1.025255	commutative order	coefficient demand	32	7	1	3	21	1.025255	1.033655	1.029447
+diamonds	32	9	cold	7	1.024299	simplification	coefficient demand	32	0	6	11	15	0.970982	0.976278	0.973626
+diamonds	32	9	cold	8	1.017658	coefficient demand	affine columns	32	0	3	8	21	0.982648	0.975616	0.979126
+diamonds	32	9	cold	9	1.012287	common factors	coefficient demand	32	2	8	7	15	0.975282	0.987862	0.981552
+diamonds	32	9	cold	10	1.012179	structural sharing	common factors	32	0	0	10	22	1.014723	1.012179	1.013450
+diamonds	32	9	cold	11	1.011731	structural sharing	commutative order	32	0	0	7	25	1.011731	1.013679	1.012705
+diamonds	32	9	cold	12	1.008595	cost filter	coefficient demand	32	2	0	12	18	1.008595	1.023652	1.016095
+diamonds	32	9	cold	13	1.004469	commutative order	affine columns	32	1	0	18	13	1.010924	1.004469	1.007692
+diamonds	32	9	cold	14	1.003347	structural sharing	cost filter	32	0	0	11	21	0.996665	0.995329	0.995997
+diamonds	32	9	cold	15	1.001937	cost filter	affine columns	32	0	2	11	19	0.998067	0.978950	0.988462
+diamonds	32	9	cold	16	1.000000	structural sharing	simplification	32	0	0	13	19	0.999262	1.008596	1.003918
+diamonds	32	9	cold	17	1.000000	structural sharing	coefficient demand	32	0	0	15	17	0.999682	1.002173	1.000927
+diamonds	32	9	cold	18	1.000000	structural sharing	affine columns	32	0	0	16	16	1.006773	0.997833	1.002293
+diamonds	32	9	cold	19	1.000000	common factors	affine columns	32	1	1	15	15	1.012078	0.996849	1.004435
+diamonds	32	9	cold	20	1.000000	simplification	cost filter	32	0	0	21	11	0.995715	1.002581	0.999142
+diamonds	32	9	cold	21	1.000000	simplification	affine columns	32	0	0	14	18	1.007619	0.993031	1.000298
+diamonds	128	7	cold	1	1.638128	common factors	simplification	32	32	0	0	0	1.638128	1.657210	1.647642
+diamonds	128	7	cold	2	1.196578	commutative order	simplification	32	0	16	9	7	0.830022	0.835717	0.832865
+diamonds	128	7	cold	3	1.180328	structural sharing	common factors	32	22	0	4	6	1.180328	1.188346	1.184330
+diamonds	128	7	cold	4	1.171825	structural sharing	commutative order	32	21	0	5	6	1.173553	1.171825	1.172689
+diamonds	128	7	cold	5	1.155813	commutative order	common factors	32	17	4	4	7	1.155813	1.161693	1.158749
+diamonds	128	7	cold	6	1.109817	structural sharing	cost filter	32	0	8	12	12	0.901050	0.898307	0.899677
+diamonds	128	7	cold	7	1.104555	common factors	cost filter	32	9	0	11	12	1.104555	1.117416	1.110967
+diamonds	128	7	cold	8	1.098630	commutative order	cost filter	32	8	0	11	13	1.098630	1.108772	1.103689
+diamonds	128	7	cold	9	1.024740	simplification	cost filter	32	0	1	8	23	0.975857	0.973740	0.974798
+diamonds	128	7	cold	10	1.022008	commutative order	coefficient demand	32	7	0	8	17	1.025054	1.022008	1.023530
+diamonds	128	7	cold	11	1.018026	structural sharing	simplification	32	7	0	6	19	1.018026	1.022281	1.020152
+diamonds	128	7	cold	12	1.014863	simplification	coefficient demand	32	0	2	8	22	0.985355	0.957320	0.971237
+diamonds	128	7	cold	13	1.011558	simplification	affine columns	32	0	0	12	20	0.988574	0.978176	0.983361
+diamonds	128	7	cold	14	1.004785	commutative order	affine columns	32	0	0	13	19	0.995238	0.989228	0.992228
+diamonds	128	7	cold	15	1.000917	structural sharing	coefficient demand	32	1	0	14	17	1.007372	1.000917	1.004139
+diamonds	128	7	cold	16	1.000000	structural sharing	affine columns	32	0	0	15	17	1.002696	0.999188	1.000940
+diamonds	128	7	cold	17	1.000000	common factors	coefficient demand	32	0	1	2	29	0.994208	1.010794	1.002467
+diamonds	128	7	cold	18	1.000000	common factors	affine columns	32	0	0	15	17	1.000329	0.986524	0.993403
+diamonds	128	7	cold	19	1.000000	cost filter	coefficient demand	32	1	0	12	19	1.021253	0.972382	0.996518
+diamonds	128	7	cold	20	1.000000	cost filter	affine columns	32	0	0	11	21	0.994660	1.015713	1.005132
+diamonds	128	7	cold	21	1.000000	coefficient demand	affine columns	32	1	2	8	21	1.000903	0.999071	0.999986
+diamonds	32	9	hot	1	1.164948	common factors	simplification	32	32	0	0	0	1.169260	1.164948	1.167102
+diamonds	32	9	hot	2	1.075951	commutative order	common factors	32	18	0	1	13	1.081046	1.075951	1.078496
+diamonds	32	9	hot	3	1.030621	commutative order	coefficient demand	32	14	2	0	16	1.038963	1.030621	1.034784
+diamonds	32	9	hot	4	1.030285	simplification	coefficient demand	32	0	14	8	10	0.970606	0.951924	0.961220
+diamonds	32	9	hot	5	1.024439	common factors	coefficient demand	32	3	10	2	17	0.976144	0.968540	0.972334
+diamonds	32	9	hot	6	1.013438	structural sharing	commutative order	32	1	0	10	21	1.013438	1.014776	1.014107
+diamonds	32	9	hot	7	1.012934	structural sharing	common factors	32	1	0	9	22	1.012934	1.013626	1.013280
+diamonds	32	9	hot	8	1.009542	commutative order	affine columns	32	4	0	13	15	1.009542	1.009897	1.009720
+diamonds	32	9	hot	9	1.007326	common factors	cost filter	32	0	3	14	15	0.992728	0.984321	0.988516
+diamonds	32	9	hot	10	1.007187	commutative order	cost filter	32	0	4	15	13	0.992864	0.986611	0.989733
+diamonds	32	9	hot	11	1.006670	common factors	affine columns	32	2	0	14	16	1.006670	1.011994	1.009328
+diamonds	32	9	hot	12	1.001521	structural sharing	simplification	32	0	0	14	18	1.001521	1.004089	1.002804
+diamonds	32	9	hot	13	1.001162	structural sharing	cost filter	32	0	0	17	15	0.998840	0.998405	0.998623
+diamonds	32	9	hot	14	1.001093	commutative order	simplification	32	0	0	9	23	1.002380	1.001093	1.001736
+diamonds	32	9	hot	15	1.001045	structural sharing	coefficient demand	32	0	0	16	16	1.001673	1.001045	1.001359
+diamonds	32	9	hot	16	1.000827	simplification	affine columns	32	0	0	16	16	1.000827	1.013888	1.007336
+diamonds	32	9	hot	17	1.000011	structural sharing	affine columns	32	0	0	20	12	1.002479	1.000011	1.001244
+diamonds	32	9	hot	18	1.000000	simplification	cost filter	32	0	0	12	20	1.002982	0.980819	0.991839
+diamonds	32	9	hot	19	1.000000	cost filter	coefficient demand	32	2	0	10	20	1.010722	0.985706	0.998136
+diamonds	32	9	hot	20	1.000000	cost filter	affine columns	32	0	2	15	15	0.994559	1.009511	1.002007
+diamonds	32	9	hot	21	1.000000	coefficient demand	affine columns	32	0	2	14	16	0.982958	1.005697	0.994262
+diamonds	128	7	hot	1	1.199495	common factors	simplification	32	32	0	0	0	1.199495	1.203928	1.201710
+diamonds	128	7	hot	2	1.124259	commutative order	common factors	32	24	2	0	6	1.124259	1.130136	1.127193
+diamonds	128	7	hot	3	1.067579	structural sharing	common factors	32	16	0	6	10	1.067579	1.067840	1.067710
+diamonds	128	7	hot	4	1.066753	structural sharing	commutative order	32	16	0	3	13	1.066753	1.068214	1.067483
+diamonds	128	7	hot	5	1.039284	commutative order	coefficient demand	32	16	2	2	12	1.043890	1.039284	1.041585
+diamonds	128	7	hot	6	1.024944	simplification	coefficient demand	32	0	13	9	10	0.972493	0.975663	0.974077
+diamonds	128	7	hot	7	1.009138	cost filter	coefficient demand	32	2	0	14	16	1.025203	1.009138	1.017139
+diamonds	128	7	hot	8	1.007154	structural sharing	simplification	32	0	0	11	21	1.007154	1.010056	1.008604
+diamonds	128	7	hot	9	1.006952	structural sharing	coefficient demand	32	2	0	11	19	1.010879	1.006952	1.008914
+diamonds	128	7	hot	10	1.005693	structural sharing	cost filter	32	0	2	16	14	0.994087	0.994340	0.994213
+diamonds	128	7	hot	11	1.005437	common factors	coefficient demand	32	7	3	1	21	1.005437	1.010467	1.007949
+diamonds	128	7	hot	12	1.004810	structural sharing	affine columns	32	2	0	19	11	1.004810	1.005447	1.005129
+diamonds	128	7	hot	13	1.003625	commutative order	affine columns	32	0	2	12	18	0.996332	0.996388	0.996360
+diamonds	128	7	hot	14	1.002923	common factors	cost filter	32	2	0	17	13	1.005194	1.002923	1.004058
+diamonds	128	7	hot	15	1.002060	commutative order	cost filter	32	2	0	18	12	1.002060	1.005053	1.003556
+diamonds	128	7	hot	16	1.001236	commutative order	simplification	32	0	0	8	24	1.001236	1.007014	1.004121
+diamonds	128	7	hot	17	1.000977	common factors	affine columns	32	0	2	15	15	0.999024	0.996494	0.997758
+diamonds	128	7	hot	18	1.000000	simplification	cost filter	32	0	0	17	15	1.000165	0.998832	0.999498
+diamonds	128	7	hot	19	1.000000	simplification	affine columns	32	0	0	18	14	1.001837	0.999587	1.000712
+diamonds	128	7	hot	20	1.000000	cost filter	affine columns	32	2	0	9	21	0.989915	1.003598	0.996733
+diamonds	128	7	hot	21	1.000000	coefficient demand	affine columns	32	0	2	9	21	1.006977	0.991609	0.999264
+distinct	32	9	cold	1	1.127751	commutative order	simplification	32	0	22	2	8	0.883263	0.886720	0.884990
+distinct	32	9	cold	2	1.105550	commutative order	common factors	32	0	16	2	14	0.904527	0.903619	0.904073
+distinct	32	9	cold	3	1.080405	cost filter	coefficient demand	32	16	0	3	13	1.081202	1.080405	1.080803
+distinct	32	9	cold	4	1.068765	common factors	simplification	32	16	0	4	12	1.077772	1.068765	1.073259
+distinct	32	9	cold	5	1.041744	coefficient demand	affine columns	32	0	14	5	13	0.920557	0.959929	0.940037
+distinct	32	9	cold	6	1.039018	simplification	coefficient demand	32	0	12	4	16	0.958101	0.962447	0.960272
+distinct	32	9	cold	7	1.034279	commutative order	coefficient demand	32	0	12	7	13	0.966857	0.966570	0.966714
+distinct	32	9	cold	8	1.007351	commutative order	affine columns	32	0	4	10	18	0.992702	0.985288	0.988988
+distinct	32	9	cold	9	1.006177	commutative order	cost filter	32	4	0	4	24	1.007590	1.006177	1.006883
+distinct	32	9	cold	10	1.005544	simplification	cost filter	32	4	0	9	19	1.005544	1.019062	1.012280
+distinct	32	9	cold	11	1.004937	structural sharing	simplification	32	0	0	8	24	1.004937	1.011875	1.008400
+distinct	32	9	cold	12	1.003525	structural sharing	commutative order	32	0	0	9	23	1.005490	1.003525	1.004507
+distinct	32	9	cold	13	1.002956	structural sharing	common factors	32	0	0	15	17	1.003972	1.002956	1.003464
+distinct	32	9	cold	14	1.002279	common factors	affine columns	32	0	0	11	21	0.997691	0.997727	0.997709
+distinct	32	9	cold	15	1.002265	common factors	coefficient demand	32	0	0	10	22	0.996822	0.997740	0.997281
+distinct	32	9	cold	16	1.001384	structural sharing	cost filter	32	0	0	16	16	0.998618	0.995233	0.996924
+distinct	32	9	cold	17	1.001186	common factors	cost filter	32	0	0	12	20	1.001186	1.001727	1.001456
+distinct	32	9	cold	18	1.000269	structural sharing	coefficient demand	32	0	0	15	17	1.001481	1.000269	1.000875
+distinct	32	9	cold	19	1.000045	structural sharing	affine columns	32	0	0	14	18	1.000529	1.000045	1.000287
+distinct	32	9	cold	20	1.000005	cost filter	affine columns	32	14	10	1	7	1.000005	1.001755	1.000880
+distinct	32	9	cold	21	1.000000	simplification	affine columns	32	0	4	6	22	0.988216	1.004041	0.996097
+distinct	128	7	cold	1	1.377907	commutative order	common factors	32	0	32	0	0	0.723792	0.725738	0.724765
+distinct	128	7	cold	2	1.373072	common factors	simplification	32	25	0	0	7	1.374425	1.373072	1.373748
+distinct	128	7	cold	3	1.329146	commutative order	simplification	32	0	22	1	9	0.752363	0.750580	0.751471
+distinct	128	7	cold	4	1.069699	coefficient demand	affine columns	32	0	16	6	10	0.934843	0.927864	0.931347
+distinct	128	7	cold	5	1.037826	cost filter	coefficient demand	32	8	0	5	19	1.038437	1.037826	1.038132
+distinct	128	7	cold	6	1.036446	simplification	coefficient demand	32	2	11	5	14	0.964836	0.963428	0.964132
+distinct	128	7	cold	7	1.025181	commutative order	coefficient demand	32	0	11	7	14	0.975437	0.966616	0.971017
+distinct	128	7	cold	8	1.020664	structural sharing	simplification	32	8	0	10	14	1.020664	1.022730	1.021696
+distinct	128	7	cold	9	1.017530	structural sharing	common factors	32	8	0	12	12	1.017530	1.019389	1.018459
+distinct	128	7	cold	10	1.017053	structural sharing	commutative order	32	7	0	8	17	1.017053	1.019340	1.018196
+distinct	128	7	cold	11	1.013001	common factors	cost filter	32	0	3	15	14	0.987166	0.985894	0.986529
+distinct	128	7	cold	12	1.006381	cost filter	affine columns	32	7	4	2	19	1.008391	1.006381	1.007385
+distinct	128	7	cold	13	1.005035	simplification	affine columns	32	1	4	7	20	0.994991	0.992815	0.993902
+distinct	128	7	cold	14	1.003987	commutative order	affine columns	32	0	4	14	14	0.996029	0.991950	0.993987
+distinct	128	7	cold	15	1.001548	structural sharing	affine columns	32	0	0	13	19	0.998363	0.998454	0.998409
+distinct	128	7	cold	16	1.000991	common factors	coefficient demand	32	2	1	15	14	0.996252	0.999010	0.997630
+distinct	128	7	cold	17	1.000541	commutative order	cost filter	32	4	0	11	17	1.001125	1.000541	1.000833
+distinct	128	7	cold	18	1.000000	structural sharing	cost filter	32	0	0	16	16	1.000342	0.996641	0.998490
+distinct	128	7	cold	19	1.000000	structural sharing	coefficient demand	32	0	0	14	18	1.003585	0.999300	1.001440
+distinct	128	7	cold	20	1.000000	common factors	affine columns	32	0	1	13	18	0.997646	1.004973	1.001303
+distinct	128	7	cold	21	1.000000	simplification	cost filter	32	4	1	13	14	0.995876	1.005273	1.000564
+distinct	32	9	hot	1	1.076992	cost filter	coefficient demand	32	15	0	15	2	1.076992	1.081205	1.079097
+distinct	32	9	hot	2	1.069269	coefficient demand	affine columns	32	0	15	14	3	0.932081	0.935218	0.933648
+distinct	32	9	hot	3	1.035469	commutative order	simplification	32	0	12	8	12	0.965746	0.945693	0.955667
+distinct	32	9	hot	4	1.019433	commutative order	coefficient demand	32	0	12	7	13	0.960036	0.980938	0.970430
+distinct	32	9	hot	5	1.017583	simplification	coefficient demand	32	0	12	14	6	0.951345	0.982721	0.966905
+distinct	32	9	hot	6	1.013783	cost filter	affine columns	32	16	9	2	5	1.013783	1.023272	1.018517
+distinct	32	9	hot	7	1.012959	commutative order	affine columns	32	0	4	9	19	0.987206	0.966556	0.976827
+distinct	32	9	hot	8	1.010016	commutative order	cost filter	32	4	0	11	17	1.010016	1.036536	1.023190
+distinct	32	9	hot	9	1.008087	simplification	cost filter	32	4	0	13	15	1.008087	1.032522	1.020231
+distinct	32	9	hot	10	1.005211	common factors	simplification	32	0	0	19	13	1.005211	1.019528	1.012344
+distinct	32	9	hot	11	1.005016	simplification	affine columns	32	0	4	8	20	0.995009	0.966328	0.980564
+distinct	32	9	hot	12	1.004561	common factors	coefficient demand	32	0	0	20	12	0.995459	0.980029	0.987714
+distinct	32	9	hot	13	1.004025	common factors	cost filter	32	0	0	19	13	0.995992	0.979466	0.987694
+distinct	32	9	hot	14	1.003820	structural sharing	commutative order	32	0	0	13	19	0.996194	0.985432	0.990799
+distinct	32	9	hot	15	1.003456	structural sharing	simplification	32	0	0	14	18	0.996556	0.981690	0.989095
+distinct	32	9	hot	16	1.002767	structural sharing	coefficient demand	32	0	0	7	25	1.002767	1.020604	1.011646
+distinct	32	9	hot	17	1.000264	common factors	affine columns	32	0	0	15	17	1.000264	1.018555	1.009368
+distinct	32	9	hot	18	1.000000	structural sharing	common factors	32	0	0	14	18	0.997309	1.019026	1.008109
+distinct	32	9	hot	19	1.000000	structural sharing	cost filter	32	0	0	15	17	0.993409	1.011609	1.002467
+distinct	32	9	hot	20	1.000000	structural sharing	affine columns	32	0	0	17	15	1.002498	0.984415	0.993415
+distinct	32	9	hot	21	1.000000	commutative order	common factors	32	0	0	14	18	0.994393	1.020017	1.007123
+distinct	128	7	hot	1	1.083224	coefficient demand	affine columns	32	0	16	4	12	0.923170	0.908263	0.915686
+distinct	128	7	hot	2	1.067663	cost filter	coefficient demand	32	16	0	6	10	1.080383	1.067663	1.074004
+distinct	128	7	hot	3	1.052953	simplification	coefficient demand	32	0	12	4	16	0.949710	0.949404	0.949557
+distinct	128	7	hot	4	1.043990	commutative order	coefficient demand	32	0	12	9	11	0.957773	0.957863	0.957818
+distinct	128	7	hot	5	1.040917	commutative order	simplification	32	0	12	8	12	0.959148	0.960691	0.959919
+distinct	128	7	hot	6	1.017244	commutative order	affine columns	32	0	4	15	13	0.983048	0.982463	0.982756
+distinct	128	7	hot	7	1.012196	commutative order	cost filter	32	4	0	12	16	1.012196	1.012477	1.012337
+distinct	128	7	hot	8	1.010717	simplification	affine columns	32	0	4	10	18	0.978780	0.989397	0.984074
+distinct	128	7	hot	9	1.006670	simplification	cost filter	32	4	0	14	14	1.006670	1.020275	1.013450
+distinct	128	7	hot	10	1.003233	structural sharing	coefficient demand	32	0	0	9	23	1.004679	1.003233	1.003956
+distinct	128	7	hot	11	1.002317	structural sharing	simplification	32	0	0	16	16	0.997688	0.997570	0.997629
+distinct	128	7	hot	12	1.001747	commutative order	common factors	32	0	0	10	22	1.003643	1.001747	1.002695
+distinct	128	7	hot	13	1.001608	cost filter	affine columns	32	16	8	0	8	1.008695	1.001608	1.005145
+distinct	128	7	hot	14	1.000109	structural sharing	affine columns	32	0	0	8	24	0.999891	0.996099	0.997993
+distinct	128	7	hot	15	1.000000	structural sharing	commutative order	32	0	0	12	20	1.000384	0.995653	0.998016
+distinct	128	7	hot	16	1.000000	structural sharing	common factors	32	0	0	17	15	0.999660	1.000145	0.999902
+distinct	128	7	hot	17	1.000000	structural sharing	cost filter	32	0	0	12	20	1.000538	0.998250	0.999393
+distinct	128	7	hot	18	1.000000	common factors	simplification	32	0	0	14	18	1.005388	0.997769	1.001571
+distinct	128	7	hot	19	1.000000	common factors	cost filter	32	0	0	15	17	1.000239	0.998901	0.999570
+distinct	128	7	hot	20	1.000000	common factors	coefficient demand	32	0	0	11	21	0.998512	1.002894	1.000701
+distinct	128	7	hot	21	1.000000	common factors	affine columns	32	0	0	13	19	1.000488	0.998375	0.999431
