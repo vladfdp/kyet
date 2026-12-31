@@ -204,3 +204,32 @@ columns, four threads and a 2,048-pair minimum, `s = 4` and `L = 2048`.
 The first fold retains 6 MiB and the join temporarily adds 384 KiB.
 Original inputs, circuit, scratch, channels and verifier state are
 additional. If a thread cannot start, the caller also runs its range.
+
+## Compiled public circuits
+
+`CircuitPlan` borrows the statement and retains a validated residual graph.
+Structural rewriting uses linear temporary gate metadata. At most ten
+regroupings follow local simplification. A candidate may have temporary
+dead gates before compaction. During compilation a dictionary, exact
+class indices, traversal queues, factor nominations and both old and
+candidate graphs can be live together. Only the final graph is retained.
+
+For `N = 2ⁿ` entries per input the original tables remain borrowed. Each of
+the `m` new affine columns retains `16N` bytes in addition to the originals.
+Their total payload is bounded by 64 MiB per proof. Temporary preparation
+uses up to `16 × W × P` bytes, where W is eight for N ≥ 8 and one
+otherwise, and P is the number of preparation gates. Preparation scratch
+is gone before the first binding allocates `8N` bytes for each surviving
+original. New columns fold in place. If originals are omitted, keep n
+challenges for recovery and first release the working columns. Recompute
+omitted originals one at a time with a single half-table buffer. Every
+proof returns one field value per original input, including unused IDs.
+
+`round_work` reports per-suffix products and coefficient slots. Dense
+evaluation also holds two field values per working input. Add the message
+accumulator and, when tracking a claim, one copy of the pending polynomial.
+Sparse planning stores at most two schedules. Each has gate order, offsets,
+one 32-bit inverse index per dense coefficient through the output and
+one 16-bit power per packed slot. A root without a possible linear term
+can reuse the first schedule for all rounds. Allocator overhead, capacities,
+vector headers, verifier state and caller-owned copies are additional.

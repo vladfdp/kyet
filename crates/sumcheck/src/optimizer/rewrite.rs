@@ -1,5 +1,7 @@
 //! Algebraic rewrites on the public circuit, before seeing any tables.
 
+mod assoc;
+
 use alloc::{
     collections::{BTreeMap, BTreeSet},
     vec,
@@ -8,36 +10,36 @@ use alloc::{
 use core::cmp::Reverse;
 use kyet_field::{Field, Quadratic128 as Q};
 
-use super::CircuitOptions;
+use super::{CircuitOptions, remap};
 use crate::{Circuit, Error, Gate, Gate::*, expression::MAX_DEGREE};
 
 /// Returns an equivalent DAG in the original input order.
 ///
 /// First do local rewrites, so shared sums are visible before reassociation.
-/// Each subsequent pass can expose another Frobenius layer or common factor.
+/// A linear scan of the structural classes marks only sums with cancellation,
+/// constant folding, Frobenius or common-factor opportunities for another pass.
 /// At most log₂(MAX_DEGREE) such passes keep planning O(g log g) in the
 /// original gate count g. Temporary storage is O(g), including rejected DAGs.
 pub(super) fn rewrite(c: &Circuit<Q>, options: CircuitOptions) -> Result<Circuit<Q>, Error> {
     if !(options.cse || options.commute || options.factor || options.simplify) {
         return Ok(c.clone());
     }
-    let mut current = pass(c, options, false)?;
-    if options.factor || options.simplify {
-        for _ in 0..MAX_DEGREE.ilog2() {
-            let next = match pass(&current, options, true) {
-                Ok(next) => next,
-                Err(Error::ResourceLimit) => break,
-                Err(error) => return Err(error),
-            };
-            if next == current
-                || next.gates().len() > 2 * c.gates().len()
-                || (options.cost
-                    && work(&next, options.simplify) > work(&current, options.simplify))
-            {
-                break;
-            }
-            current = next;
+    let (mut current, mut schedule) = pass(c, options, &uses(c.gates(), c.output()))?;
+    for _ in 0..MAX_DEGREE.ilog2() {
+        let Some(users) = schedule else { break };
+        let (next, again) = match pass(&current, options, &users) {
+            Ok(next) => next,
+            Err(Error::ResourceLimit) => break,
+            Err(error) => return Err(error),
+        };
+        if next == current
+            || next.gates().len() > 2 * c.gates().len()
+            || (options.cost && work(&next, options.simplify) > work(&current, options.simplify))
+        {
+            break;
         }
+        current = next;
+        schedule = again;
     }
     Ok(current)
 }
@@ -65,6 +67,9 @@ enum Use {
     Dead,
     OneAdd,
     Boundary,
+    Regroup,
+    Associate,
+    Inline,
 }
 
 // Flatten only at a sole addition consumer. In particular S + S has two
@@ -88,11 +93,13 @@ fn uses(gates: &[Gate<Q>], output: usize) -> Vec<Use> {
     uses
 }
 
-use super::remap;
-
-fn pass(c: &Circuit<Q>, options: CircuitOptions, sums: bool) -> Result<Circuit<Q>, Error> {
+fn pass(
+    c: &Circuit<Q>,
+    options: CircuitOptions,
+    users: &[Use],
+) -> Result<(Circuit<Q>, Option<Vec<Use>>), Error> {
     let gates = c.gates();
-    let users = uses(gates, c.output());
+    let mut local = true;
     let mut ids = vec![0; gates.len()];
     let mut dag = Builder {
         options,
@@ -103,23 +110,26 @@ fn pass(c: &Circuit<Q>, options: CircuitOptions, sums: bool) -> Result<Circuit<Q
     let mut stack = Vec::new();
     let mut terms = Vec::new();
     for (id, &gate) in gates.iter().enumerate() {
-        if users[id] == Use::Dead {
+        if matches!(users[id], Use::Dead | Use::Inline) {
             continue;
         }
-        if sums && let Add(a, b) = gate {
-            if users[id] == Use::OneAdd {
-                continue;
-            }
+        if matches!(users[id], Use::Regroup | Use::Associate)
+            && let Add(a, b) = gate
+        {
+            local = false;
             terms.clear();
             stack.extend([b, a]);
             while let Some(i) = stack.pop() {
-                if users[i] == Use::OneAdd
+                if users[i] == Use::Inline
                     && let Add(x, y) = gates[i]
                 {
                     stack.extend([y, x]);
                 } else {
                     terms.push(ids[i]);
                 }
+            }
+            if users[id] == Use::Associate && options.commute {
+                terms.sort_unstable();
             }
             if options.simplify {
                 dag.simplify(&mut terms);
@@ -132,7 +142,7 @@ fn pass(c: &Circuit<Q>, options: CircuitOptions, sums: bool) -> Result<Circuit<Q
             ids[id] = dag.emit(remap(gate, &ids));
         }
     }
-    dag.finish(c.input_count(), ids[c.output()])
+    dag.finish(c.input_count(), ids[c.output()], local)
 }
 
 // Exact keys implement structural hash-consing with a deterministic ordered
@@ -246,9 +256,106 @@ impl Builder {
         }
     }
 
-    // Nominate both factors and each immediate product child's factors.
-    // The six-candidate cap avoids expanding shared subgraphs. Each entry
-    // represents factor × rest, optionally multiplied by an outer sibling.
+    // Keep the opportunity check and the grouping pass on the same six
+    // possible factors, including both immediate product children.
+    fn nominate(&self, a: usize, b: usize, mut visit: impl FnMut(usize, usize, Option<usize>)) {
+        visit(a, b, None);
+        visit(b, a, None);
+        for (child, outer) in [(a, b), (b, a)] {
+            if let Mul(x, y) = self.gates[child] {
+                visit(x, y, Some(outer));
+                visit(y, x, Some(outer));
+            }
+        }
+    }
+
+    // Only regroup when flattening can expose an actual algebraic rewrite.
+    // Otherwise a left fold followed by ordering can rotate a sum on every
+    // pass, discarding the original association and rebuilding the dictionary.
+    fn mark_sums(&self, users: &mut [Use]) -> bool {
+        if !(self.options.simplify || self.options.factor) {
+            return false;
+        }
+        // Stamp classes with the current root instead of clearing a whole
+        // array per sum. Gate zero can never be an addition.
+        #[derive(Clone, Copy, Default)]
+        struct Seen {
+            term_root: usize,
+            factor_root: usize,
+            position: usize,
+        }
+        let mut seen = Vec::new();
+        let mut region = Vec::new();
+        let mut changed = false;
+        for (root, &gate) in self.gates.iter().enumerate() {
+            let Add(a, b) = gate else { continue };
+            if users[root] != Use::Boundary {
+                continue;
+            }
+            // A standalone pair has already received all local reductions.
+            // Two products may still share a factor or be two squares.
+            let nested = |i: usize| users[i] == Use::OneAdd && matches!(self.gates[i], Add(..));
+            if !nested(a)
+                && !nested(b)
+                && !matches!((self.gates[a], self.gates[b]), (Mul(..), Mul(..)))
+            {
+                continue;
+            }
+            if seen.is_empty() {
+                seen.resize(self.gates.len(), Seen::default());
+            }
+            region.clear();
+            region.extend([a, b]);
+            let (mut constant, mut square, mut useful) = (false, false, false);
+            let mut pos = 0;
+            while pos < region.len() {
+                let i = region[pos];
+                pos += 1;
+                if users[i] == Use::OneAdd
+                    && let Add(x, y) = self.gates[i]
+                {
+                    region.extend([x, y]);
+                    continue;
+                }
+                if useful {
+                    continue;
+                }
+                if self.options.simplify {
+                    let term = &mut seen[self.classes[i]];
+                    useful |= term.term_root == root;
+                    term.term_root = root;
+                    match self.gates[i] {
+                        Constant(_) => useful |= core::mem::replace(&mut constant, true),
+                        Mul(x, y) if x == y => useful |= core::mem::replace(&mut square, true),
+                        _ => {}
+                    }
+                }
+                if self.options.factor
+                    && let Mul(x, y) = self.gates[i]
+                {
+                    self.nominate(x, y, |factor, _, _| {
+                        let found = &mut seen[self.classes[factor]];
+                        // Multiple occurrences in one term do not form a group.
+                        useful |= found.factor_root == root && found.position != pos;
+                        found.factor_root = root;
+                        found.position = pos;
+                    });
+                }
+            }
+            if useful {
+                changed = true;
+                users[root] = Use::Regroup;
+                for &i in &region {
+                    if users[i] == Use::OneAdd && matches!(self.gates[i], Add(..)) {
+                        users[i] = Use::Inline;
+                    }
+                }
+            }
+        }
+        changed
+    }
+
+    // Each entry represents factor × rest, optionally multiplied by an outer sibling.
     fn factor(&mut self, terms: &mut Vec<usize>) {
         struct Part {
             index: usize,
@@ -259,7 +366,7 @@ impl Builder {
         let mut groups = BTreeMap::<usize, Vec<Part>>::new();
         for (index, &id) in terms.iter().enumerate() {
             let Mul(a, b) = self.gates[id] else { continue };
-            let mut nominate = |factor: usize, rest, outer| {
+            self.nominate(a, b, |factor, rest, outer| {
                 let group = groups.entry(self.classes[factor]).or_default();
                 if group.last().is_none_or(|p| p.index != index) {
                     group.push(Part {
@@ -269,15 +376,7 @@ impl Builder {
                         outer,
                     });
                 }
-            };
-            nominate(a, b, None);
-            nominate(b, a, None);
-            for (child, outer) in [(a, b), (b, a)] {
-                if let Mul(x, y) = self.gates[child] {
-                    nominate(x, y, Some(outer));
-                    nominate(y, x, Some(outer));
-                }
-            }
+            });
         }
         let mut groups: Vec<_> = groups.into_values().filter(|g| g.len() > 1).collect();
         if groups.is_empty() {
@@ -315,10 +414,26 @@ impl Builder {
     }
 
     // Remove superseded products and subtrees made dead by cancellation.
-    fn finish(mut self, inputs: usize, output: usize) -> Result<Circuit<Q>, Error> {
+    fn finish(
+        mut self,
+        inputs: usize,
+        output: usize,
+        local: bool,
+    ) -> Result<(Circuit<Q>, Option<Vec<Use>>), Error> {
+        // Release the ordered dictionary before staging the next pass.
+        self.first.clear();
+        let mut users = uses(&self.gates, output);
+        // The first pass matches differently associated copies once.
+        // Later passes only regroup for a concrete algebraic change.
+        let matched = local
+            && self.options.cse
+            && (self.options.factor || self.options.simplify)
+            && assoc::schedule(&self.gates, &mut users, self.options.commute);
+        let again = self.mark_sums(&mut users) || matched;
         let mut len = 0;
-        for (old, usage) in uses(&self.gates, output).into_iter().enumerate() {
-            if usage != Use::Dead {
+        for old in 0..users.len() {
+            if users[old] != Use::Dead {
+                users[len] = users[old];
                 self.gates[len] = remap(self.gates[old], &self.classes);
                 self.classes[old] = len;
                 len += 1;
@@ -326,10 +441,92 @@ impl Builder {
         }
         self.gates.truncate(len);
         self.gates.shrink_to_fit();
-        Circuit::new(inputs, self.gates, self.classes[output])
+        users.truncate(len);
+        let circuit = Circuit::new(inputs, self.gates, self.classes[output])?;
+        Ok((circuit, again.then_some(users)))
     }
 }
 
 #[cfg(test)]
 #[path = "rewrite_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod scheduling {
+    use super::*;
+
+    fn options() -> CircuitOptions {
+        CircuitOptions {
+            cse: true,
+            commute: true,
+            simplify: true,
+            factor: true,
+            ..CircuitOptions::default()
+        }
+    }
+
+    #[test]
+    fn one_square_does_not_trigger_a_regrouping_pass() {
+        // Both copies of X belong to the same term of (X²+YZ)+(Z+T).
+        let c = Circuit::new(
+            4,
+            vec![
+                Input(0),
+                Input(1),
+                Input(2),
+                Input(3),
+                Mul(0, 0),
+                Mul(1, 2),
+                Add(4, 5),
+                Add(2, 3),
+                Add(6, 7),
+            ],
+            8,
+        )
+        .unwrap();
+        let (local, next) = pass(&c, options(), &uses(c.gates(), c.output())).unwrap();
+        assert_eq!(local, c);
+        assert!(next.is_none());
+    }
+
+    #[test]
+    fn untouched_sum_keeps_its_association_when_another_is_factored() {
+        // Removing 0 shifts the marked gate IDs. The left sum should retain
+        // (A+B)+(C+D), so the new factorization A(C+D) can share its child.
+        let c = Circuit::new(
+            4,
+            vec![
+                Input(0),
+                Constant(Q::ZERO),
+                Add(0, 1),
+                Input(1),
+                Input(2),
+                Input(3),
+                Add(2, 3),
+                Add(4, 5),
+                Add(6, 7),
+                Mul(2, 4),
+                Mul(2, 5),
+                Add(9, 10),
+                Mul(8, 11),
+            ],
+            12,
+        )
+        .unwrap();
+        let result = rewrite(&c, options()).unwrap();
+        assert_eq!(
+            result.gates(),
+            &[
+                Input(0),
+                Input(1),
+                Input(2),
+                Input(3),
+                Add(0, 1),
+                Add(2, 3),
+                Add(4, 5),
+                Mul(0, 5),
+                Mul(6, 7),
+            ]
+        );
+    }
+}

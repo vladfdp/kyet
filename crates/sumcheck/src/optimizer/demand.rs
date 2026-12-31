@@ -145,7 +145,11 @@ impl Demand {
     pub(super) fn plans(c: &Circuit<Q>, simplify: bool, later: bool) -> (Self, Option<Self>) {
         let present = support(c);
         let first = Self::compile(c, &present, simplify, false);
-        let later = later.then(|| Self::compile(c, &present, simplify, true));
+        // A structurally absent linear term needs no reconstruction
+        // or tracked running claim. Reuse the full plan in later rounds.
+        let root = &present[row(c, c.output())];
+        let later = (later && root.get(1) == Some(&true))
+            .then(|| Self::compile(c, &present, simplify, true));
         (first, later)
     }
 

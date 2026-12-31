@@ -1,7 +1,18 @@
 //! Public-graph compilation for interactive proofs.
 mod demand;
 mod material;
+mod rewrite;
+
+use demand::Demand;
 use material::Material;
+
+use crate::{
+    Circuit, Error, Gate, RoundPolynomial, Table, initial_claim, inputs, round::Round,
+    verifier::endpoint_sum,
+};
+use alloc::{vec, vec::Vec};
+use kyet_field::{Field, Quadratic128 as Q};
+use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, UnivariatePoly};
 
 fn remap(gate: Gate<Q>, ids: &[usize]) -> Gate<Q> {
     match gate {
@@ -31,16 +42,6 @@ impl Graph {
         }
     }
 }
-mod rewrite;
-use demand::Demand;
-
-use crate::{
-    Circuit, Error, Gate, RoundPolynomial, Table, initial_claim, inputs, round::Round,
-    verifier::endpoint_sum,
-};
-use alloc::{vec, vec::Vec};
-use kyet_field::{Field, Quadratic128 as Q};
-use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, UnivariatePoly};
 
 /// Selects optional compilation passes. All are off by default.
 ///
@@ -61,7 +62,8 @@ pub struct CircuitOptions {
     /// products increase. This heuristic does not model elapsed time.
     pub cost: bool,
     /// Compute sparse coefficient support and propagate demand from the root.
-    /// Later rounds recover the root linear term from the preceding message.
+    /// Later rounds can recover the root linear term from the preceding
+    /// message when the output supports that power.
     pub demand: bool,
     /// Build extension tables for selected affine gates before the first round.
     /// With the cost filter, require both local and overall predicted savings.
@@ -150,6 +152,14 @@ impl<'a> CircuitPlan<'a> {
         self.graph.material().map_or(0, Material::count)
     }
 
+    fn demand(&self, later: bool) -> Option<&Demand> {
+        if later {
+            self.later.as_ref().or(self.first.as_ref())
+        } else {
+            self.first.as_ref()
+        }
+    }
+
     /// Returns products per evaluated suffix and coefficient scratch slots.
     ///
     /// Selects the later plan when requested and available, otherwise the
@@ -160,12 +170,7 @@ impl<'a> CircuitPlan<'a> {
     /// Counts each specialized square once. Excludes input pairs, the
     /// output accumulator, folds, plan metadata and verification.
     pub fn round_work(&self, later: bool) -> (usize, usize) {
-        let demand = if later {
-            self.later.as_ref().or(self.first.as_ref())
-        } else {
-            self.first.as_ref()
-        };
-        if let Some(plan) = demand {
+        if let Some(plan) = self.demand(later) {
             return (plan.products(), plan.slots());
         }
         let c = self.graph.circuit();
@@ -187,7 +192,7 @@ impl<'a> CircuitPlan<'a> {
     /// Derives the sum from a cached first message, or evaluates one row
     /// for zero variables. Each round uses coefficient scratch, one pair
     /// per input in dense mode and a full polynomial. Demand mode retains
-    /// one copy of each nonfinal message until the next challenge.
+    /// one copy of each nonfinal message only for linear reconstruction.
     /// Affine preparation adds the selected columns and up to eight
     /// temporary extension values per preparation gate (8 MiB maximum).
     pub fn prepare<'p>(&'p self, tables: &'p [Table<'p>]) -> Result<(Q, CircuitProver<'p>), Error> {
@@ -199,7 +204,15 @@ impl<'a> CircuitPlan<'a> {
                 .graph
                 .material()
                 .map_or_else(Vec::new, |m| m.columns(self.n, tables)),
-            point: Vec::new(),
+            point: if self
+                .graph
+                .material()
+                .is_some_and(|m| m.sources().len() < tables.len())
+            {
+                Vec::with_capacity(self.n)
+            } else {
+                Vec::new()
+            },
             remaining: self.n,
             cached: None,
             pending: false,
@@ -258,12 +271,7 @@ impl CircuitProver<'_> {
             return RoundPolynomial::from_coefficients(Vec::new());
         }
         let count = 1usize << (self.remaining - 1);
-        let demand = if self.remaining == self.plan.n {
-            &self.plan.first
-        } else {
-            &self.plan.later
-        };
-        if let Some(d) = demand {
+        if let Some(d) = self.plan.demand(self.remaining != self.plan.n) {
             return d.round(c, count, |i, j| self.pair(i, j), self.claim);
         }
         let mut round = if self.plan.squares {
@@ -316,7 +324,7 @@ impl CircuitProver<'_> {
             t.fold_in_place(r).expect("remaining variable");
         }
         let material = self.plan.graph.material();
-        if material.is_some() {
+        if material.is_some_and(|m| m.sources().len() < self.tables.len()) {
             self.point.push(r);
         }
         if self.remaining == self.plan.n {
@@ -405,6 +413,65 @@ mod tests {
             assert_eq!(p.bind(r), Err(Error::Finished));
             assert_eq!(p.finish().unwrap(), [Q::ONE + r]);
         }
+    }
+
+    #[test]
+    fn square_reuses_the_full_plan_without_tracking_a_claim() {
+        let c = Circuit::new(1, vec![Input(0), Mul(0, 0)], 1).unwrap();
+        let x = Mle::from_evaluations(vec![Q::ZERO, Q::ONE, Q::ONE, Q::ONE]).unwrap();
+        let t = [Table::Extension(&x)];
+        for simplify in [false, true] {
+            let options = CircuitOptions {
+                demand: true,
+                simplify,
+                ..Default::default()
+            };
+            let plan = CircuitPlan::new(&c, 2, options).unwrap();
+            assert!(plan.first.is_some() && plan.later.is_none());
+            assert!(plan.demand(true).is_some());
+            assert_eq!(plan.round_work(false), plan.round_work(true));
+            let (s, mut p) = plan.prepare(&t).unwrap();
+            assert_eq!(s, Q::ONE);
+            assert!(p.cached.is_some());
+            assert_eq!(p.bind(Q::ZERO), Err(Error::MissingRound));
+            assert_eq!(
+                p.round_polynomial().unwrap().coefficients(),
+                &[Q::ONE, Q::ZERO, Q::ONE]
+            );
+            assert!(p.cached.is_none());
+            assert_eq!(p.round_polynomial(), Err(Error::PendingRound));
+            p.bind(Q::ZERO).unwrap();
+            assert!(p.claim.is_none());
+            assert_eq!(
+                p.round_polynomial().unwrap().coefficients(),
+                &[Q::ZERO, Q::ZERO, Q::ONE]
+            );
+            p.bind(Q::ONE).unwrap();
+            assert_eq!(p.finish().unwrap(), [Q::ONE]);
+        }
+    }
+
+    #[test]
+    fn first_message_can_be_constant_even_when_later_ones_are_linear() {
+        let c = Circuit::new(1, vec![Input(0)], 0).unwrap();
+        let x = Mle::from_evaluations(vec![Q::ZERO, Q::ZERO, Q::ONE, Q::ONE]).unwrap();
+        let t = [Table::Extension(&x)];
+        let opts = CircuitOptions {
+            demand: true,
+            ..Default::default()
+        };
+        let plan = CircuitPlan::new(&c, 2, opts).unwrap();
+        assert!(plan.later.is_some());
+        let (_, mut p) = plan.prepare(&t).unwrap();
+        assert_eq!(p.round_polynomial().unwrap().coefficients(), &[Q::ONE]);
+        p.bind(Q::ZERO).unwrap();
+        assert_eq!(p.claim, Some(Q::ONE));
+        assert_eq!(
+            p.round_polynomial().unwrap().coefficients(),
+            &[Q::ZERO, Q::ONE]
+        );
+        p.bind(Q::ONE).unwrap();
+        assert_eq!(p.finish().unwrap(), [Q::ONE]);
     }
 
     #[test]

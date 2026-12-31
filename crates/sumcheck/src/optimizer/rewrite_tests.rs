@@ -320,3 +320,10 @@ fn both_edges_of_a_doubled_sum_stop_flattening() {
     let zero = run(&c, SIMPLIFY | FACTOR);
     assert_eq!(zero.gates(), &[Constant(Q::ZERO)]);
 }
+
+#[test]
+fn same_factor_in_two_term_positions_is_a_group() {
+    let c = Circuit::new(1, vec![Input(0), Mul(0, 0), Add(1, 1)], 2).unwrap();
+    let result = run(&c, FACTOR);
+    assert_eq!(result.gates(), &[Input(0), Add(0, 0), Mul(0, 1)]);
+}

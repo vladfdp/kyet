@@ -9,6 +9,7 @@ use core::alloc::Layout;
 use kyet_field::{Field, Quadratic128 as Q};
 use kyet_polynomial::MultilinearEvaluationPolynomial as Mle;
 
+use super::remap;
 use crate::{Circuit, Error, Gate, Table, cube_size};
 use Gate::{Add, Constant, Input, Mul};
 
@@ -104,8 +105,6 @@ fn partition(c: &Circuit<Q>, cuts: &[bool]) -> (Vec<bool>, Vec<bool>) {
     }
     (prepare, keep)
 }
-
-use super::remap;
 
 impl Material {
     /// Plans at most 64 MiB of new columns, with linear gate and input metadata.

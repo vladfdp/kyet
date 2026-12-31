@@ -340,3 +340,65 @@ For a general accumulator control with the same worker limit, use
 `Prover::generic(&circuit, n, &tables, claim, count)?` or
 `Prover::prepare_generic_parallel(&circuit, n, &tables, count)?`. Both
 disable automatic typed slices and keep the ordinary graph decisions.
+
+## Reusing a circuit plan
+
+Compile a fixed circuit and variable count once with `CircuitPlan::new`.
+Each `prepare` accepts fresh tables in the original order, computes the sum
+and caches the first message. Keep the **original circuit and degree bound**
+for verification and compression.
+
+Here `S = AB + CD` appears twice in `SE + F(DC + BA)`. The plan can recognize
+the reversed operands and factor the expression as `S(E + F)`. With
+`A = E = x`, `B = C = F = 1` and `D = t`, the result is `(x + t)(x + 1)`.
+Its Boolean sum is `t` for both proofs.
+
+```rust
+use kyet_field::{Binary64 as B, Field, Quadratic128 as Q};
+use kyet_polynomial::MultilinearEvaluationPolynomial as Mle;
+use kyet_sumcheck::{Circuit, CircuitOptions, CircuitPlan, Error, Gate::*, Table, Verifier};
+
+fn main() -> Result<(), Error> {
+    let c = Circuit::new(6, vec![
+        Input(0), Input(1), Input(2), Input(3), Input(4), Input(5),
+        Mul(0, 1), Mul(2, 3), Add(6, 7), Mul(8, 4),
+        Mul(3, 2), Mul(1, 0), Add(10, 11), Mul(5, 12), Add(9, 13),
+    ], 14)?;
+    let options = CircuitOptions {
+        cse: true, commute: true, factor: true, ..Default::default()
+    };
+    let plan = CircuitPlan::new(&c, 1, options)?;
+    let column = |a, b| Mle::from_evaluations(vec![a, b]).unwrap();
+    let x = column(Q::ZERO, Q::ONE);
+    let one = column(Q::ONE, Q::ONE);
+    for t in [Q::ZERO, Q::ONE] {
+        let d = column(t, t);
+        let tables = [&x, &one, &one, &d, &x, &one].map(Table::Extension);
+        let (sum, mut p) = plan.prepare(&tables)?;
+        assert_eq!(sum, t);
+        let mut v = Verifier::new(&c, 1, t)?;
+        v.receive_round(p.round_polynomial()?)?;
+        let r = Q::new(B::ZERO, B::ONE) + t; // Deterministic example only.
+        v.bind(r)?;
+        p.bind(r)?;
+        let openings = [r, Q::ONE, Q::ONE, t, r, Q::ONE];
+        v.finish()?.check(&c, &openings)?;
+        assert_eq!(p.finish()?, openings);
+    }
+    Ok(())
+}
+```
+
+All `CircuitOptions` switches default to off. `cse` shares identical gates,
+`commute` orders operands, `factor` seeks common factors and `simplify`
+applies constant and characteristic-two identities. `demand` tracks which
+coefficients contribute to each message. Later rounds can recover the
+root linear coefficient from the running claim.
+
+`materialize` builds selected affine columns for each proof. Each retains
+`16 × 2ⁿ` bytes during folding, capped at 64 MiB total for these columns.
+Budget separately for the plan, original inputs, other folds, messages
+and scratch. `finish` releases the working columns before evaluating any
+omitted originals one at a time. `cost` filters regrouping and affine
+choices using estimated work. Compare complete proofs with
+`Prover::prepare`, including compilation if you use the plan only once.
