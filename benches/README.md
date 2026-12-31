@@ -656,3 +656,5 @@ IDs give family, width, variables, total gates, reachable gates, degree bound, d
 Set `KYET_CIRCUIT_SUITE=rewrite` for the structural compiler. A `cold` proof includes compilation and destruction of a new plan. Decimal mode suffixes encode sharing, operand ordering, common factors, characteristic-two simplification and the cost filter from least to most significant bit. The all-off case uses dense convolution on a cloned graph. Compare masks against this case to isolate compilation effects, and against ordinary preparation to measure end-to-end benefit.
 
 The `demand` suite toggles bit 5, sparse coefficient demand, against dense convolution, specialized squares and the complete rewrite set. The first message computes all supported root coefficients. Later messages may use the running claim.
+
+The `forms` suite toggles bit 6, materialization of affine boundaries. Preparation, folding new columns and returning every original opening are all charged to the proof. Only gates of structural degree one may become new columns.

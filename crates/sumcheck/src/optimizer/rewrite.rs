@@ -88,13 +88,7 @@ fn uses(gates: &[Gate<Q>], output: usize) -> Vec<Use> {
     uses
 }
 
-fn remap(gate: Gate<Q>, ids: &[usize]) -> Gate<Q> {
-    match gate {
-        Add(a, b) => Add(ids[a], ids[b]),
-        Mul(a, b) => Mul(ids[a], ids[b]),
-        leaf => leaf,
-    }
-}
+use super::remap;
 
 fn pass(c: &Circuit<Q>, options: CircuitOptions, sums: bool) -> Result<Circuit<Q>, Error> {
     let gates = c.gates();

@@ -486,7 +486,7 @@ fn check_circuit_masks(c: &Circuit<Q>, point: &[Q], r: &mut Random) {
         .take(c.input_count())
         .collect();
     let trace = Trace::certify(c, &tables, point);
-    for mask in 0..64 {
+    for mask in 0..128 {
         let options = CircuitOptions {
             cse: mask & 1 != 0,
             commute: mask & 2 != 0,
@@ -494,6 +494,7 @@ fn check_circuit_masks(c: &Circuit<Q>, point: &[Q], r: &mut Random) {
             simplify: mask & 8 != 0,
             cost: mask & 16 != 0,
             demand: mask & 32 != 0,
+            materialize: mask & 64 != 0,
         };
         let plan = CircuitPlan::new(c, point.len(), options).unwrap();
         let (sum, p) = plan.prepare(&tables).unwrap();
@@ -532,5 +533,123 @@ fn circuit_plans_on_benchmark_families() {
         let c = graph::circuit(name, 8);
         let point = [r.scalar(), r.scalar()];
         check_circuit_masks(&c, &point, &mut r);
+    }
+}
+
+#[test]
+fn circuit_plans_on_full_benchmark_graphs() {
+    // Use the benchmark's actual gates and fanout, but only two variables.
+    // The independent tensor oracle then needs just four vertices per graph.
+    let mut random = Random(0x3714_dc06_b441_72d5);
+    for w in [32, 128] {
+        for name in graph::NAMES {
+            let c = graph::circuit(name, w);
+            let point = [random.scalar(), random.scalar()];
+            check_circuit_masks(&c, &point, &mut random);
+        }
+    }
+}
+
+#[test]
+fn circuit_plans_on_shared_and_reversed_nonlinear_factors() {
+    // S = AB+CD. The first two terms reuse S. The third rebuilds DC+BA.
+    // Extracting S from SE + FS + (DC+BA)G must preserve every round.
+    let c = Circuit::new(
+        7,
+        vec![
+            Input(0),
+            Input(1),
+            Input(2),
+            Input(3),
+            Input(4),
+            Input(5),
+            Input(6),
+            Mul(0, 1),
+            Mul(2, 3),
+            Add(7, 8),
+            Mul(9, 4),
+            Mul(5, 9),
+            Mul(3, 2),
+            Mul(1, 0),
+            Add(12, 13),
+            Mul(14, 6),
+            Add(10, 11),
+            Add(16, 15),
+        ],
+        17,
+    )
+    .unwrap();
+    let mut random = Random(0xa6c8_d853_6be5_f4b3);
+    check_circuit_masks(&c, &[q(0, 1), q(5, 7), q(13, 2)], &mut random);
+}
+
+#[test]
+fn materializing_affine_columns_preserves_off_cube_products_and_input_order() {
+    use kyet_sumcheck::{CircuitOptions, CircuitPlan};
+
+    // X is the low bit, Y is the next bit. A = (k+X)+k and B = 1+X.
+    // Every vertex product AB vanishes, but H = ABY has g₀ = X + X².
+    // A cut at A leaves original sources 1 and 4 and a new affine column.
+    // Return all six original openings, including unused positions 0 and 3.
+    let k = q(7, 0);
+    let unused = q(37, 13);
+    let u = Mle::from_evaluations(vec![unused; 4]).unwrap();
+    let y = Mle::from_evaluations(vec![b(0), b(0), b(1), b(1)]).unwrap();
+    let offset = Mle::from_evaluations(vec![b(7); 4]).unwrap();
+    let xy_sum = Mle::from_evaluations(vec![Z, O, O, Z]).unwrap();
+    let complement =
+        Mle::from_evaluations([true, false, true, false].map(F2::from).to_vec()).unwrap();
+    let shifted = Mle::from_evaluations(vec![k, k + O, k, k + O]).unwrap();
+    let tables = [
+        Table::Extension(&u),
+        Table::Base(&y),
+        Table::Base(&offset),
+        Table::Extension(&xy_sum),
+        Table::Bit(&complement),
+        Table::Extension(&shifted),
+    ];
+    let c = Circuit::new(
+        6,
+        vec![
+            Input(5),
+            Input(2),
+            Add(0, 1),
+            Input(4),
+            Mul(2, 3),
+            Input(1),
+            Mul(4, 5),
+            Input(0),
+            Input(3),
+            Mul(7, 8),
+        ],
+        6,
+    )
+    .unwrap();
+    let point = [q(0, 1), q(9, 17)];
+    let [r, s] = point;
+    let ab = mul(r, O + r);
+    assert_ne!(ab, Z);
+    let trace = Trace::certify(&c, &tables, &point);
+    assert_eq!(trace.messages[0].coefficients(), &[Z, O, O]);
+    assert_eq!(trace.messages[1].coefficients(), &[Z, ab]);
+    assert_eq!(trace.claims, [Z, ab, mul(ab, s)]);
+    assert_eq!(trace.openings, [unused, s, k, r + s, O + r, k + r]);
+    for mask in 0..128 {
+        let options = CircuitOptions {
+            cse: mask & 1 != 0,
+            commute: mask & 2 != 0,
+            factor: mask & 4 != 0,
+            simplify: mask & 8 != 0,
+            cost: mask & 16 != 0,
+            demand: mask & 32 != 0,
+            materialize: mask & 64 != 0,
+        };
+        let plan = CircuitPlan::new(&c, point.len(), options).unwrap();
+        if options.materialize && !options.cost {
+            assert_eq!(plan.materialized_columns(), 1, "mask {mask:07b}");
+        }
+        let (sum, p) = plan.prepare(&tables).unwrap();
+        assert_eq!(sum, Z, "mask {mask:07b}");
+        check!(trace, p);
     }
 }

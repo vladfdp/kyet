@@ -1,5 +1,36 @@
 //! Public-graph compilation for interactive proofs.
 mod demand;
+mod material;
+use material::Material;
+
+fn remap(gate: Gate<Q>, ids: &[usize]) -> Gate<Q> {
+    match gate {
+        Gate::Add(a, b) => Gate::Add(ids[a], ids[b]),
+        Gate::Mul(a, b) => Gate::Mul(ids[a], ids[b]),
+        leaf => leaf,
+    }
+}
+
+enum Graph {
+    Plain(Circuit<Q>),
+    Cut(Material),
+}
+
+impl Graph {
+    fn circuit(&self) -> &Circuit<Q> {
+        match self {
+            Self::Plain(c) => c,
+            Self::Cut(m) => &m.circuit,
+        }
+    }
+
+    fn material(&self) -> Option<&Material> {
+        match self {
+            Self::Plain(_) => None,
+            Self::Cut(m) => Some(m),
+        }
+    }
+}
 mod rewrite;
 use demand::Demand;
 
@@ -32,6 +63,10 @@ pub struct CircuitOptions {
     /// Compute sparse coefficient support and propagate demand from the root.
     /// Later rounds recover the root linear term from the preceding message.
     pub demand: bool,
+    /// Build extension tables for selected affine gates before the first round.
+    /// With the cost filter, require both local and overall predicted savings.
+    /// Caps the extra column payload at 64 MiB per proof.
+    pub materialize: bool,
 }
 
 /// Reuses a compiled circuit across independent proofs of the same shape.
@@ -41,7 +76,7 @@ pub struct CircuitOptions {
 ///
 /// ```
 /// use kyet_field::{Field, Quadratic128 as Q};
-/// use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle,UnivariatePoly};
+/// use kyet_polynomial::MultilinearEvaluationPolynomial as Mle;
 /// use kyet_sumcheck::{Circuit, CircuitPlan, CircuitOptions, Gate::*, Table, Verifier};
 /// let c = Circuit::new(1, vec![Input(0), Mul(0,0), Mul(0,0), Add(1,2)], 3)?;
 /// let opts = CircuitOptions { cse:true, simplify:true, ..Default::default() };
@@ -61,7 +96,7 @@ pub struct CircuitOptions {
 pub struct CircuitPlan<'a> {
     original: &'a Circuit<Q>,
     n: usize,
-    graph: Circuit<Q>,
+    graph: Graph,
     squares: bool,
     first: Option<Demand>,
     later: Option<Demand>,
@@ -78,8 +113,17 @@ impl<'a> CircuitPlan<'a> {
     pub fn new(c: &'a Circuit<Q>, n: usize, options: CircuitOptions) -> Result<Self, Error> {
         c.first_fold_bytes(n)?;
         let graph = rewrite::rewrite(c, options)?;
+        let material = if options.materialize {
+            Material::new(&graph, n, options.cost)?
+        } else {
+            None
+        };
+        let graph = match material {
+            Some(m) => Graph::Cut(m),
+            None => Graph::Plain(graph),
+        };
         let (first, later) = if options.demand && n > 0 {
-            let (first, later) = Demand::plans(&graph, options.simplify, n > 1);
+            let (first, later) = Demand::plans(graph.circuit(), options.simplify, n > 1);
             (Some(first), later)
         } else {
             (None, None)
@@ -96,7 +140,14 @@ impl<'a> CircuitPlan<'a> {
 
     /// Returns the number of gates in the round evaluator.
     pub fn gate_count(&self) -> usize {
-        self.graph.gates().len()
+        self.graph.circuit().gates().len()
+    }
+
+    /// Returns the number of additional full-length extension columns.
+    ///
+    /// Each retains 16 × 2ⁿ bytes through binding, excluding metadata.
+    pub fn materialized_columns(&self) -> usize {
+        self.graph.material().map_or(0, Material::count)
     }
 
     /// Returns products per evaluated suffix and coefficient scratch slots.
@@ -117,7 +168,7 @@ impl<'a> CircuitPlan<'a> {
         if let Some(plan) = demand {
             return (plan.products(), plan.slots());
         }
-        let c = &self.graph;
+        let c = self.graph.circuit();
         let width = |i: usize| c.degrees()[i] + 1;
         let products = c
             .gates()
@@ -137,12 +188,18 @@ impl<'a> CircuitPlan<'a> {
     /// for zero variables. Each round uses coefficient scratch, one pair
     /// per input in dense mode and a full polynomial. Demand mode retains
     /// one copy of each nonfinal message until the next challenge.
+    /// Affine preparation adds the selected columns and up to eight
+    /// temporary extension values per preparation gate (8 MiB maximum).
     pub fn prepare<'p>(&'p self, tables: &'p [Table<'p>]) -> Result<(Q, CircuitProver<'p>), Error> {
         inputs::validate(self.original, self.n, tables)?;
         let mut p = CircuitProver {
             plan: self,
             tables,
-            folded: Vec::new(),
+            folded: self
+                .graph
+                .material()
+                .map_or_else(Vec::new, |m| m.columns(self.n, tables)),
+            point: Vec::new(),
             remaining: self.n,
             cached: None,
             pending: false,
@@ -164,7 +221,10 @@ impl<'a> CircuitPlan<'a> {
 pub struct CircuitProver<'a> {
     plan: &'a CircuitPlan<'a>,
     tables: &'a [Table<'a>],
+    // Initially just the affine columns. After binding, surviving
+    // original columns precede the in-place folded affine columns.
     folded: Vec<Mle<Q>>,
+    point: Vec<Q>,
     remaining: usize,
     cached: Option<RoundPolynomial<Q>>,
     pending: bool,
@@ -174,16 +234,24 @@ pub struct CircuitProver<'a> {
 impl CircuitProver<'_> {
     fn pair(&self, i: usize, j: usize) -> (Q, Q) {
         let k = 2 * j;
-        if self.remaining == self.plan.n {
-            (self.tables[i].value(k), self.tables[i].value(k + 1))
+        let column = if self.remaining == self.plan.n {
+            let original = |id: usize| (self.tables[id].value(k), self.tables[id].value(k + 1));
+            let Some(m) = self.plan.graph.material() else {
+                return original(i);
+            };
+            if let Some(&id) = m.sources().get(i) {
+                return original(id);
+            }
+            i - m.sources().len()
         } else {
-            let values = self.folded[i].evaluations();
-            (values[k], values[k + 1])
-        }
+            i
+        };
+        let values = self.folded[column].evaluations();
+        (values[k], values[k + 1])
     }
 
     fn compute(&self) -> RoundPolynomial<Q> {
-        let c = &self.plan.graph;
+        let c = self.plan.graph.circuit();
         // A constant contributes once for the last variable and an even
         // number of times earlier. The input-free cube can be enormous.
         if c.degree_bound() == 0 && self.remaining > 1 {
@@ -233,7 +301,8 @@ impl CircuitProver<'_> {
 
     /// Fixes the next variable after message delivery. Rejects early or extra binds.
     ///
-    /// The first binding allocates one half-length extension table per input.
+    /// The first binding allocates one half-length table per surviving
+    /// original input and folds any additional columns in place.
     /// Later folds reuse these buffers in place.
     pub fn bind(&mut self, r: Q) -> Result<(), Error> {
         if self.remaining == 0 {
@@ -243,12 +312,22 @@ impl CircuitProver<'_> {
             return Err(Error::MissingRound);
         }
         self.claim = self.cached.take().map(|g| g.evaluate(r));
+        for t in &mut self.folded {
+            t.fold_in_place(r).expect("remaining variable");
+        }
+        let material = self.plan.graph.material();
+        if material.is_some() {
+            self.point.push(r);
+        }
         if self.remaining == self.plan.n {
-            self.folded = self.tables.iter().map(|t| t.first_fold(r)).collect();
-        } else {
-            for t in &mut self.folded {
-                t.fold_in_place(r).expect("remaining variable");
-            }
+            self.folded = if let Some(m) = material {
+                let mut all = Vec::with_capacity(m.circuit.input_count());
+                all.extend(m.sources().iter().map(|&i| self.tables[i].first_fold(r)));
+                all.append(&mut self.folded);
+                all
+            } else {
+                self.tables.iter().map(|t| t.first_fold(r)).collect()
+            };
         }
         self.pending = false;
         self.remaining -= 1;
@@ -258,15 +337,35 @@ impl CircuitProver<'_> {
     /// Returns one evaluation per original input, including unused inputs.
     ///
     /// Fails with [`Error::Incomplete`] while variables remain unbound.
+    /// With affine materialization, releases the working columns before
+    /// evaluating omitted originals one at a time (one half-table scratch).
     pub fn finish(self) -> Result<Vec<Q>, Error> {
         if self.remaining != 0 {
             return Err(Error::Incomplete);
         }
-        Ok(if self.plan.n == 0 {
-            self.tables.iter().map(|t| t.value(0)).collect()
-        } else {
-            self.folded.iter().map(|t| t.evaluations()[0]).collect()
-        })
+        if self.plan.n == 0 {
+            return Ok(self.tables.iter().map(|t| t.value(0)).collect());
+        }
+        let Some(m) = self.plan.graph.material() else {
+            return Ok(self.folded.iter().map(|t| t.evaluations()[0]).collect());
+        };
+        let mut values = vec![Q::ZERO; self.tables.len()];
+        for (&i, t) in m.sources().iter().zip(&self.folded) {
+            values[i] = t.evaluations()[0];
+        }
+        drop(self.folded);
+        let mut sources = m.sources().iter().copied().peekable();
+        for (i, t) in self.tables.iter().enumerate() {
+            if sources.next_if_eq(&i).is_some() {
+                continue;
+            }
+            let mut work = t.first_fold(self.point[0]);
+            for &r in &self.point[1..] {
+                work.fold_in_place(r).expect("one variable per challenge");
+            }
+            values[i] = work.evaluations()[0];
+        }
+        Ok(values)
     }
 }
 

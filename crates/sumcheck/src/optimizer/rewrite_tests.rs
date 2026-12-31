@@ -16,6 +16,7 @@ fn run(c: &Circuit<Q>, flags: u8) -> Circuit<Q> {
         simplify: flags & SIMPLIFY != 0,
         cost: flags & COST != 0,
         demand: false,
+        materialize: false,
     };
     let result = rewrite(c, options).unwrap();
     assert_eq!(result.input_count(), c.input_count());

@@ -133,6 +133,7 @@ fn options(mask: u8) -> CircuitOptions {
         simplify: mask & 8 != 0,
         cost: mask & 16 != 0,
         demand: mask & 32 != 0,
+        materialize: mask & 64 != 0,
     }
 }
 
@@ -169,6 +170,7 @@ fn main() {
         "baseline" => modes.push("reference".into()),
         "rewrite" => modes.extend((0..32).map(|i| format!("cold{i:03}"))),
         "demand" => modes.extend([0, 32, 8, 40, 31, 63].map(|i| format!("cold{i:03}"))),
+        "forms" => modes.extend([0, 64, 80, 31, 95, 63, 127].map(|i| format!("cold{i:03}"))),
         _ => panic!("unknown suite"),
     }
     if reverse {
