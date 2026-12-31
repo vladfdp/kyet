@@ -489,3 +489,8 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC47.03 | Generic and automatic one-pass preparation | Coordinator + implementation team | SC46 | Independent cross-review | verified | 39c474b | [Evidence](053-sc47.md) |
 | SC47.04 | Generic four-worker and typed preparation through 20 variables | Coordinator + implementation team | SC46 | Independent cross-review | verified | 39c474b | [Evidence](053-sc47.md) |
 | SC47.05 | Reconstruct raw samples and verify filtered statistics | Coordinator + implementation team | SC46 | Independent cross-review | verified | 39c474b | [Evidence](053-sc47.md) |
+| SC48.01 | Four workers with minimum 256 against 17 other choices | Coordinator + implementation team | SC47 | Independent cross-review | verified | 0ed2bf8 | [Evidence](054-sc48.md) |
+| SC48.02 | Both orders and all 360 worker pairs | Coordinator + implementation team | SC47 | Independent cross-review | verified | 0ed2bf8 | [Evidence](054-sc48.md) |
+| SC48.03 | One-scan and multi-scan comparisons | Coordinator + implementation team | SC47 | Independent cross-review | verified | 0ed2bf8 | [Evidence](054-sc48.md) |
+| SC48.04 | Four versus eight at fixed minimum including capped controls | Coordinator + implementation team | SC47 | Independent cross-review | verified | 0ed2bf8 | [Evidence](054-sc48.md) |
+| SC48.05 | Full proof checks and raw traversal audit | Coordinator + implementation team | SC47 | Independent cross-review | verified | 0ed2bf8 | [Evidence](054-sc48.md) |

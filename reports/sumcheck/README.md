@@ -59,6 +59,7 @@
 | SC45 | `fe89c8c2c075739b611dc16e1073a13e7ed52a35` | [Verify joint dispatch and memory costs](051-sc45.md) | checked |
 | SC46 | `f4d99a5ea05413a1750d1a1b108a25578dd349fd` | [Compare persistent ranges with scoped CPU workers](052-sc46.md) | checked |
 | SC47 | `39c474b302f16fe4b9f2d5042e14a392708df714` | [Recheck generic controls against typed dispatch](053-sc47.md) | checked |
+| SC48 | `0ed2bf8ca624b8008537f76c568f79a37b4ee122` | [Confirm worker settings with a second seed and reversed traversal](054-sc48.md) | checked |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The final [audit script](audit.py) checks the published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.
 

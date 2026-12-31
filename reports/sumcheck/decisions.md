@@ -246,3 +246,7 @@ Use persistent ranges explicitly for larger products. Coefficient sums commute w
 ## 2026-12-31 · SC47
 
 Use explicit generic control constructors. All 19 scale pairs improved twice at the margin, including ten-column cases where selector grouping contributes. Keep the five automatic control losses visible. [SC47 evidence](053-sc47.md)
+
+## 2026-12-31 · SC48
+
+The fresh seed favors four workers with a 256-pair minimum as a starting point for these large M1 products. Keep the pool opt-in. Avoid parallel startup on tiny cubes. The single-scan and multi-scan controls explain when to compare another minimum. [SC48 evidence](054-sc48.md)
