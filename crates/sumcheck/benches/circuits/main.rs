@@ -132,6 +132,7 @@ fn options(mask: u8) -> CircuitOptions {
         factor: mask & 4 != 0,
         simplify: mask & 8 != 0,
         cost: mask & 16 != 0,
+        demand: mask & 32 != 0,
     }
 }
 
@@ -167,6 +168,7 @@ fn main() {
     match suite.as_str() {
         "baseline" => modes.push("reference".into()),
         "rewrite" => modes.extend((0..32).map(|i| format!("cold{i:03}"))),
+        "demand" => modes.extend([0, 32, 8, 40, 31, 63].map(|i| format!("cold{i:03}"))),
         _ => panic!("unknown suite"),
     }
     if reverse {

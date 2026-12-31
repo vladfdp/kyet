@@ -486,13 +486,14 @@ fn check_circuit_masks(c: &Circuit<Q>, point: &[Q], r: &mut Random) {
         .take(c.input_count())
         .collect();
     let trace = Trace::certify(c, &tables, point);
-    for mask in 0..32 {
+    for mask in 0..64 {
         let options = CircuitOptions {
             cse: mask & 1 != 0,
             commute: mask & 2 != 0,
             factor: mask & 4 != 0,
             simplify: mask & 8 != 0,
             cost: mask & 16 != 0,
+            demand: mask & 32 != 0,
         };
         let plan = CircuitPlan::new(c, point.len(), options).unwrap();
         let (sum, p) = plan.prepare(&tables).unwrap();
