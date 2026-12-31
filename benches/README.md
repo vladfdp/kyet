@@ -635,8 +635,9 @@ The standalone `review` bench requires the parallel feature. Run
 For the scoped versus persistent comparison, use
 `KYET_CASES=pool/ cargo bench --locked --bench review --features kyet-sumcheck/parallel -- --measure`
 and repeat with `--reverse` after `--measure`. This reverses only the two
-schedules within each matching pool pair. Other groups keep their case order.
-Each proof includes worker startup and shutdown. The square uses endpoint sums
+schedules within each matching pool pair. The dense and storage groups keep their case order.
+Each proof includes any worker startup and shutdown. At eight variables
+the entire worker grid runs serially. The square uses endpoint sums
 with either schedule. For a comparison across revisions reverse the order of
 the saved executables separately.
 

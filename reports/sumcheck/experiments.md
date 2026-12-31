@@ -2,6 +2,8 @@
 
 Each row names a separate check or comparison. The run tables linked by each report expand workload, stage, variant and size into individual observations. Representative sizes are 8, 12 and 16 variables, with 18 added for mixed10. Later scale tests reach 20 variables. The [CPU matrix](matrix.tsv), [product grid](grid.tsv), [18-variable worker grid](workers.tsv) and [20-variable worker grid](workers20.tsv) give individual IDs for the larger grouped rows. Tail, validation and algebra tests use the stated smaller cases. SC09B and SC09C followed the combined selection review to isolate memory pressure. See the [final assessment](final.md) for reproduction and scope.
 
+For the review follow-up, [joint comparisons](review-matrix.tsv), [isolated changes](factors.tsv), [allocator deltas](heap-delta.tsv), [worker methods](pool-results.tsv), [generic controls](generic-results.tsv) and [the second worker seed](confirmation.tsv) give every matched case, including losses. Their reports link the source records and replay instructions.
+
 | Case | Work | Owner | Needs | Reviewer | Status | Implementation | Checks, run and evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | SC01.01 | IDs and topology | Circuit | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |

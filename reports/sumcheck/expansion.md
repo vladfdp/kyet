@@ -34,6 +34,19 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 | SC33 | Delayed parity prover and cross-check at scale with threaded variants | Storage | Products + Benchmarks | [Measured](039-sc33.md) |
 | SC34 | Worker and cutoff sweep across all thread counts through 16 | Storage | Products + Benchmarks | [Measured](040-sc34.md) |
 | SC35 | Confirm the worker shortlist and repeat the entire grid at 20 variables on a new seed | Storage | Products + Benchmarks | [Measured](041-sc35.md) |
+| SC36 | Check local claims and fail on incomplete benchmark configuration | Implementation team | Independent peers | [Verified](042-sc36.md) |
+| SC37 | Freeze the cross-revision review baseline | Implementation team | Independent peers | [Verified](043-sc37.md) |
+| SC38 | Skip unreachable work in general circuits | Implementation team | Independent peers | [Verified](044-sc38.md) |
+| SC39 | Reduce squared lines before squaring | Implementation team | Independent peers | [Verified](045-sc39.md) |
+| SC40 | Reuse product scans under affine wrappers | Implementation team | Independent peers | [Verified](046-sc40.md) |
+| SC41 | Preserve automatic dispatch under parallelism | Implementation team | Independent peers | [Verified](047-sc41.md) |
+| SC42 | Release first-fold forms and retain the final streamed pair | Implementation team | Independent peers | [Verified](048-sc42.md) |
+| SC43 | Combine repeated weighted terms and square kernels | Implementation team | Independent peers | [Verified](049-sc43.md) |
+| SC44 | Reduce mask buckets and scale weights before expansion | Implementation team | Independent peers | [Verified](050-sc44.md) |
+| SC45 | Verify joint dispatch and memory costs | Implementation team | Independent peers | [Verified](051-sc45.md) |
+| SC46 | Compare persistent ranges with scoped CPU workers | Implementation team | Independent peers | [Verified](052-sc46.md) |
+| SC47 | Recheck generic controls against typed dispatch | Implementation team | Independent peers | [Verified](053-sc47.md) |
+| SC48 | Confirm worker settings with a second seed and reversed traversal | Implementation team | Independent peers | [Verified](054-sc48.md) |
 | Final | Independent audit and recommendations | Coordinator | Peers | [Complete](final.md) |
 
 The interactive core requires caller-provided randomness and independent or authenticated openings. The plan ties transcript security and hiding to a downstream commitment scheme. None has been specified in this workspace. The additional execution paths retain the interactive contract. No benchmark or compression result implies zero knowledge.

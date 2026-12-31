@@ -4,9 +4,48 @@
 
 [Chronology and measured revisions](README.md) · [Tracker](experiments.md) · [Decisions](decisions.md) · [Original phase 1 and 2 assessment](phases-1-2.md) · [Expansion](expansion.md) · [Crate guide](../../crates/sumcheck/README.md)
 
+## Current guidance after the independent review
+
+The [SC36 fixes](042-sc36.md) through [SC48 confirmation](054-sc48.md) extend the historical studies below. The functional implementation ends at `f4d99a5`. The held-out benchmark at `0ed2bf8` changes the inputs and traversal only. The draft stays interactive and non-hiding. Callers must supply fresh challenges in order and independently evaluate or authenticate every opening.
+
+- Start with `Prover::prepare` to get an initial claim and the first full polynomial in one scan. Use `Prover::with_claim` only with a correct supplied sum. The local driver checks the true endpoint sum before dropping the linear coefficient in compressed delivery. The receiver of a compressed message still needs the independent terminal check. The full reference remains available.
+- Validation checks every gate, including unreachable ones and alternate batch outputs. Automatic execution skips unreachable work. In a deliberately severe depth-nine example, the prover fell from about 572 ms to 49 µs in one order and 573 ms to 23 µs in the other. See [the scope of this synthetic comparison](044-sc38.md).
+- Repeated input squares sum even and odd entries before squaring. Typed products cover chains of literal scales and shifts. Automatic worker limits preserve the measured typed policy. [SC45](051-sc45.md) found 1,013 of 1,119 matched comparisons improved by a factor of at least 1.05 twice. None fell past the reciprocal threshold twice. Fifteen were slower both times. All 756 wrapped cases improved at the margin. This grid deliberately emphasizes the changed shapes. The [40 isolated runs](factors.md) include all four versions each of weighted pairs and mask reduction, plus the separate pending-message comparison. The allocation shortcut helped 143 of 144 eight-variable squares twice. Larger squares had ten gains and six losses at the margin.
+- Group duplicate weighted pairs before scanning. Benefit depends on repetition. Merging and sorting are in place. The reachable-ID list adds 152–1,592 bytes in these weighted cases. Early form release saves 4 MiB at 18 variables. Packing and delaying the switch still trade memory for repeated work. [Allocator results](heap-delta.md) count extra live requests, excluding stacks and allocator overhead. The mask changes reduced field operations but showed a repeat gain at the margin in only four of 24 isolated cases.
+- [SC47](053-sc47.md) retested the explicit general accumulators. Automatic dispatch improved 85 of 144 one-worker cases twice at the margin with five losses. Four-worker typed preparation improved 19 of 19 scale comparisons twice at that margin. The ten-column SIMD arm also groups selectors and restores every opening. The generic control keeps the original circuit.
+
+### When worker reuse paid off
+
+For large measured products on the M1, start with `Prover::prepare_pooled(&circuit, n, &tables, Direct::Simd, 4, 256)` when the optional parallel feature and the [extra join storage](../../crates/sumcheck/memory.md#persistent-workers) are acceptable. Compare with 2,048 and a scoped or serial proof on the real workload. Worker limits remain explicit. Small inputs and pools that can perform only one scan are poor candidates.
+
+[SC46](052-sc46.md) and [SC48](054-sc48.md) each crossed five circuits with four sizes, three worker limits, three cutoffs and two deliveries. Each paired the same scoped and persistent settings in both orders. The confirmation used new inputs and reversed the entire case list. When ranges lasted two scans or more, the pool cleared 1.05× in both orders in 213 of 220 cases on the first seed and 207 of 220 on the second. Zero cleared that margin in favor of scoped workers in this subset. With a single persistent scan, the pool lost at that margin in six and twelve cases respectively.
+
+The preselected four-worker and 256-pair configuration won all 30 larger comparisons against matching scoped workers twice on the second seed. It was fastest across all 18 configurations in 33 of 60 individual observations and in both orders for 10 of 30 fixtures. In the 20-variable full square it took 1.13 ms in either order. The mixed cubic ranged from 5.60 to 9.94 ms. All times include proof preparation, worker startup, verification and teardown. Independent opening calculation is separate. The [per-setting table](confirmation.md) shows the sensitivity to worker limit, order and shape.
+
+### Final checks and reproduction
+
+The mathematical checks include the four shared folded entries and both claims recomputed by polynomial long division, the Tower2 vector, off-cube and degree checks, explicit tensor weights and a shift-and-reduce field oracle. The release suite of generated and specialized oracle tests checked 13,373 proofs over 42,771 rounds. The separate parallel matrix checked 10,296 proofs and 135,564 rounds with full and compressed delivery. Negative tests include wrong claims before sampling, an endpoint-preserving degree violation, terminal tampering, malformed messages, out-of-order calls, zero variables, early worker exit and a simulated launch error.
+
+The library passed 184 default workspace tests, 203 all-feature workspace tests and 153 release sumcheck tests, including Rustdoc examples. The default workspace suite, formatting, strict Clippy and Rustdoc checks also passed after the held-out benchmark was added. Independent review reconciled all 490 tracker entries and the 54 numbered implementation reports with the branch history. Both examples, six Python tests, 831 default and 686 all-feature Criterion listings and dry runs, the 468-pair interleaved check and both Apple M1 Metal runners passed. The WebAssembly default and Intel macOS all-feature builds were compile checks. The final review executable preflight covers 2,559 IDs. The device experiments remain separate from the library.
+
+The [pre-change review](review-original/review.md) preserves 16 additional Criterion recordings and the original dead-gate probe. SC37–46 retain 57 timed runs with 10,995 cases and 109,950 unfiltered blocks, plus two 96-case allocator records. SC47 adds eight Criterion recordings with 652 cases and 6,520 flat batches, including 6,240 retained after filtering. SC48 adds two timed runs with 1,440 cases and 14,400 blocks. Do not combine Criterion batches and standalone block measurements into one estimate.
+
+Use Python 3.10 or later with the full Git history. From the repository root, run the following in addition to the [historical reproduction commands](#reproduction-and-integration). The two worker auditors check actual traversal in the raw rows. The SC47 verifier reconstructs all eight original snapshots and verifies their digests.
+
+```sh
+python3 -B reports/sumcheck/review-original/verify.py
+python3 -B reports/sumcheck/review_audit.py
+for tool in compare_review matrix factors heap_diff pool_review pool_confirm; do
+    python3 -B "reports/sumcheck/$tool.py" --audit || exit 1
+done
+python3 -B reports/sumcheck/generic_check.py --audit --git
+```
+
+On the measuring machine, pass `--raw target/bench-runs` to the original review verifier, `--raw` to the review archive auditor and `--raw` to the generic-controls verifier as well. The individual reports specify the exact revisions, build flags, measurement boundaries and lock convention. Preserve all report paths here for review and exclude them at any future authorized landing.
+
 ## Historical results through SC35
 
-The following sections preserve the original recommendations and trial counts as of decfd710. Use the subsequent review report for current execution policies and memory costs.
+The following sections preserve the original recommendations and trial counts as of decfd710. Use the current guidance above for execution policies and memory costs.
 
 ### Which prover to use
 

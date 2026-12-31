@@ -328,6 +328,14 @@ concatenates columns in high-bit order and finishes serially. This reduces
 thread creation in longer proofs at the cost of channels, a circuit copy
 and a final table copy. See [the memory guide](memory.md#persistent-workers).
 
+Compare the entire proof on the target machine before selecting a limit.
+For the tested 16–20 variable products on an Apple M1, four workers
+with at least 256 pairs per range were a useful starting point. With
+only one scan per persistent range, splitting, starting workers and
+joining the tables can cost more than scoped execution. Keeping a
+second scan requires at least twice the minimum pairs per range
+after the first fold. For tiny inputs prefer the serial prover.
+
 For a general accumulator control with the same worker limit, use
 `Prover::generic(&circuit, n, &tables, claim, count)?` or
 `Prover::prepare_generic_parallel(&circuit, n, &tables, count)?`. Both

@@ -250,3 +250,7 @@ Use explicit generic control constructors. All 19 scale pairs improved twice at 
 ## 2026-12-31 · SC48
 
 The fresh seed favors four workers with a 256-pair minimum as a starting point for these large M1 products. Keep the pool opt-in. Avoid parallel startup on tiny cubes. The single-scan and multi-scan controls explain when to compare another minimum. [SC48 evidence](054-sc48.md)
+
+## 2026-12-31 · Final review
+
+Keep the serial default, configurable worker limits and a separate reference. Both [worker studies](054-sc48.md) support amortizing the worker startup over at least two persistent scans. Leave this choice explicit because context, workload and join storage affect the best setting. Preserve the [allocation correction](051-sc45.md) and both reverse-order studies. The pre-change and follow-up audits use distinct file inventories and all unfiltered samples remain available.
