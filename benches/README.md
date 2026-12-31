@@ -639,3 +639,9 @@ schedules within each matching pool pair. Other groups keep their case order.
 Each proof includes worker startup and shutdown. The square uses endpoint sums
 with either schedule. For a comparison across revisions reverse the order of
 the saved executables separately.
+
+For a second witness and challenge stream use `KYET_CASES=poolconfirm/`.
+This group uses the same dimensions and proof checks with SplitMix64 seed
+`0xa43d81bc27e9f065`. Here `--reverse` reverses the complete case list,
+including sizes, shapes, counts, cutoffs, formats and schedules. Compare
+like inputs within each group. The two streams are independent test fixtures.

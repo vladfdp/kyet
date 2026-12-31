@@ -262,6 +262,7 @@ fn main() {
     }
     storage::run();
     pool::run();
+    pool::confirm();
     let missing = missing.lock().unwrap();
     assert!(
         missing.is_empty(),

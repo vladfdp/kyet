@@ -1,6 +1,6 @@
 //! Scoped versus persistent workers, including creation, joins and verification.
 
-use super::{Inputs, SEED, binary64, enabled, measure, quadratic128};
+use super::{Inputs, SEED, binary64, enabled, measure, quadratic128, wanted};
 use kyet_field::{Binary64 as B, F2, Field, Quadratic128 as Q};
 use kyet_polynomial::{MultilinearEvaluationPolynomial as Mle, MultilinearPoly};
 use kyet_sumcheck::{
@@ -16,9 +16,9 @@ struct Fixture {
 }
 
 impl Fixture {
-    // Match the dense benchmark's table and challenge streams, including unused columns.
-    fn new(n: usize) -> Self {
-        let mut random = Inputs::new(SEED);
+    // Keep the dense benchmark's draw order, including unused columns.
+    fn new(n: usize, seed: u64) -> Self {
+        let mut random = Inputs::new(seed);
         let bit =
             Mle::from_evaluations(random.table(1 << n, |r| F2::from(r.word() & 1 == 1))).unwrap();
         let base =
@@ -73,20 +73,39 @@ impl Fixture {
 }
 
 pub(super) fn run() {
-    let order = if std::env::args().any(|a| a == "--reverse") {
-        ["scoped", "pooled"]
-    } else {
-        ["pooled", "scoped"]
-    };
-    for n in [8, 16, 18, 20] {
+    grid("pool/", SEED, false);
+}
+
+pub(super) fn confirm() {
+    grid("poolconfirm/", 0xa43d_81bc_27e9_f065, true);
+}
+
+fn grid(prefix: &str, seed: u64, reverse_all: bool) {
+    if !wanted(prefix) {
+        return;
+    }
+    let mut sizes = [8, 16, 18, 20];
+    let mut shapes = ["product", "cubic", "mixed", "affine", "square"];
+    let mut order = ["pooled", "scoped"];
+    let reverse = std::env::args().any(|a| a == "--reverse");
+    // The original grid swaps only the schedules in each pair. The held-out
+    // grid reverses the outer dimensions and each shape's complete case list.
+    if reverse && reverse_all {
+        sizes.reverse();
+        shapes.reverse();
+    } else if reverse {
+        order.reverse();
+    }
+    for n in sizes {
         let fixture = OnceCell::new();
-        for shape in ["product", "cubic", "mixed", "affine", "square"] {
+        for shape in shapes {
             let mut cases = Vec::new();
             for count in [2, 4, 8] {
                 for cutoff in [256, 2048, 8192] {
                     for packet in ["full", "compressed"] {
                         for mode in order {
-                            let id = format!("pool/{shape}/{count}/{cutoff}/{packet}/{mode}/{n}");
+                            let id =
+                                format!("{prefix}{shape}/{count}/{cutoff}/{packet}/{mode}/{n}");
                             if enabled(&id) {
                                 cases.push((id, count, cutoff, packet, mode));
                             }
@@ -97,7 +116,10 @@ pub(super) fn run() {
             if cases.is_empty() {
                 continue;
             }
-            let f = fixture.get_or_init(|| Fixture::new(n));
+            if reverse && reverse_all {
+                cases.reverse();
+            }
+            let f = fixture.get_or_init(|| Fixture::new(n, seed));
             let (c, tables) = f.statement(shape);
             let sum = initial_claim(&c, n, &tables).unwrap();
             let openings: Vec<_> = tables
