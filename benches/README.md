@@ -275,7 +275,7 @@ Both stages include constructing the proof states, assembling the weighted circu
 
 ### Scoped worker trials
 
-Include `--features kyet-sumcheck/parallel` in every paired recorder call. Modes `workers2`, `workers4` and `workers8` use up to 2, 4 and 8 threads including the caller. Compare with `default`. Allow 2,048 pairs per worker by default. Compare `fine4` (256) and `coarse4` (8,192) with `workers4`. The total stage includes the scalar sum scan. Modes `prepared2`, `prepared4` and `prepared8` take the initial sum from the first message and compare with `prepared` on the total stage. These modes include thread startup and joins.
+Include `--features kyet-sumcheck/parallel` in every paired recorder call. Modes `workers2`, `workers4` and `workers8` use up to 2, 4 and 8 threads including the caller. These modes retain automatic typed scans on eligible inputs. Compare with `default`. Allow 2,048 pairs per worker by default. Compare `fine4` (256) and `coarse4` (8,192) with `workers4`. The total stage includes the scalar sum scan. Modes `prepared2`, `prepared4` and `prepared8` take the initial sum from the first message and compare with `prepared` on the total stage. These modes include thread startup and joins.
 
 ### Typed products
 
@@ -372,7 +372,7 @@ Modes `none` and `hint` time the ordinary initial scan, with only the latter pas
 
 ### Held-out product dispatch
 
-Use `--features kyet-sumcheck/parallel` with `KYET_SUMCHECK=previous` or `selected` and filter `^sumcheck/check_`. Both run one thread. Each fixture resets the same held-out SplitMix64 seed `0x71b4983a26d51ce7`. The previous option explicitly requests a one-worker policy so that it retains ordinary accumulators. The selected option uses the constructor policy with no explicit workers. Both construct the ordinary options and evaluate eligibility. The total stage includes a separate claim scan. The supplied stage passes the known sum to both parties. The prepare stage computes the sum while producing the first message. The seven-variable cases check the lower boundary.
+Use `--features kyet-sumcheck/parallel` with `KYET_SUMCHECK=previous` or `selected` and filter `^sumcheck/check_`. Both run one thread. Each fixture resets the same held-out SplitMix64 seed `0x71b4983a26d51ce7`. The `previous` control uses `Prover::generic` or `Prover::prepare_generic_parallel` with one worker for ordinary accumulators. The `selected` control uses automatic dispatch. A worker count of one alone preserves automatic typed scans. Both arms use the current revision’s kernels. The total stage includes a separate claim scan. The supplied stage passes the known sum to both parties. The prepare stage computes the sum while producing the first message. Seven variables is below the automatic SIMD threshold. Repeated quadratic factors can still use the endpoint-sum kernel at this size.
 
 ### Selector blocks and delayed parity
 
@@ -408,7 +408,7 @@ Before timing each selected fixture, the harness checks both stages
 against reference polynomials and independently evaluated openings.
 
 ### Claim scan benchmarks
-Filter `^sumcheck/claimscan_(product|square|cubic|mixed|permuted|extension|constant)/(claim|total)/(8|12|16|18)$`. Use `KYET_SUMCHECK=reference` for `initial_claim` and `direct_sum` for `direct_claim`. In this group `reference` identifies the claim scan. Both `total` arms then use `Prover::with_claim` on the same ordered tables, so the proof schedule is held fixed. The `claim` stage times only the sum including validation and any scratch allocation. The `constant` control adds a constant to the cubic and therefore takes the ordinary fallback. Each mode registers 56 cases.
+Filter `^sumcheck/claimscan_(product|square|cubic|mixed|permuted|extension|constant)/(claim|total)/(8|12|16|18)$`. Use `KYET_SUMCHECK=reference` for `initial_claim` and `direct_sum` for `direct_claim`. In this group `reference` identifies the claim scan. Both `total` arms then use `Prover::with_claim` on the same ordered tables, so the proof schedule is held fixed. The `claim` stage times only the sum including validation and any scratch allocation. The `constant` case adds the extension generator to the mixed cubic. At these positive dimensions the offset cancels in the sum and `direct_claim` uses the typed cubic scan. Each mode registers 56 cases.
 
 Filter `^sumcheck/claimbatch_(shared|disjoint)/total/(8|12|16|18)$` for four independent sums, followed by either separate proofs or a batched proof. Each mode registers eight cases. The unit is one original vertex across the four statements. The following descriptions apply specifically to the `claimbatch_*` namespace. The original `batch_*` benchmarks keep their historical `reference` meaning of four claim-aware serial proofs.
 
@@ -438,7 +438,7 @@ and independent openings for a given case.
 | `reference` | Separate claim scan and full convolution |
 | `default` | Separate claim scan and the current constructor policy |
 | `prepared` | Current constructor policy with one-pass preparation |
-| `scale_generic4` | Ordinary four-worker preparation on the original circuit |
+| `scale_generic4` | Ordinary accumulators on the original circuit via `Prover::prepare_generic_parallel` with up to four workers |
 | `scale_simd` | Prepared typed SIMD with one thread |
 | `scale_threads4` | Prepared typed SIMD with up to four workers |
 | `scale_threads8` | Prepared typed SIMD with up to eight workers |
@@ -631,3 +631,11 @@ Use an ignored or external output directory with `interleaved.py`. The runner ch
 
 The standalone `review` bench requires the parallel feature. Run
 `cargo bench --locked --bench review --features kyet-sumcheck/parallel` to validate and list the workloads. Pass `-- --measure` for raw tab-separated case, block, iteration count and elapsed nanoseconds. Set `KYET_CASES` to a comma-separated list of case prefixes. Exclude fixture generation and independent opening calculation. Include proof allocations, conversions, folding and checks. The dead-gate cases compare prover output against the compact graph. Packed opening cases time opening recovery alone. Take the median of ten per-invocation block means after one warm-up, without dropping samples. Repeat in the opposite executable order on the same host.
+
+For the scoped versus persistent comparison, use
+`KYET_CASES=pool/ cargo bench --locked --bench review --features kyet-sumcheck/parallel -- --measure`
+and repeat with `--reverse` after `--measure`. This reverses only the two
+schedules within each matching pool pair. Other groups keep their case order.
+Each proof includes worker startup and shutdown. The square uses endpoint sums
+with either schedule. For a comparison across revisions reverse the order of
+the saved executables separately.

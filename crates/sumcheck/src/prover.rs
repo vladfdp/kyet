@@ -17,6 +17,11 @@ mod monomial;
 mod parallel;
 #[cfg(feature = "parallel")]
 pub(crate) use parallel::reduce_blocks;
+#[cfg(feature = "parallel")]
+#[path = "pool.rs"]
+mod pool;
+#[cfg(feature = "parallel")]
+pub use pool::PooledProver;
 
 pub use masked::{MaskDelay, MaskedProver};
 pub use monomial::Monomial;
@@ -505,6 +510,25 @@ mod tests {
             let mut p = Prover::direct(&c, 2, &columns, None, Direct::Scalar).unwrap();
             p.round_polynomial().unwrap();
             assert_eq!(matches!(p.pending, Pending::Track(_)), track);
+        }
+    }
+
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn benchmark_controls_keep_generic_execution() {
+        let c = Circuit::from_products(1, &[(Q::ONE, &[0, 0])]).unwrap();
+        let column = Mle::from_evaluations(vec![Q::ONE; 1 << 14]).unwrap();
+        let tables = [Table::Extension(&column)];
+        for count in [1, 4] {
+            let (s, ordinary) = Prover::prepare_generic_parallel(&c, 14, &tables, count).unwrap();
+            let (t, automatic) = Prover::prepare_parallel(&c, 14, &tables, count).unwrap();
+            assert_eq!(s, t);
+            assert!(matches!(automatic.strategy, Strategy::Automatic(_)));
+            assert!(matches!(ordinary.strategy, Strategy::Ordinary));
+            for hint in [None, Some(s)] {
+                let p = Prover::generic(&c, 14, &tables, hint, count).unwrap();
+                assert!(matches!(p.strategy, Strategy::Ordinary));
+            }
         }
     }
 

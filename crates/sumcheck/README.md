@@ -36,8 +36,9 @@ circuit. For a Boolean, Binary64 and Quadratic128 product, `MaskedProver` can de
 Explicit product arithmetic and CPU worker settings let applications
 select a policy for their target. Test a representative complete proof,
 including claim generation and opening recovery where applicable.
-Multiple workers share the original inputs and pay thread setup per
-applicable round. Message compression changes the elements delivered to
+Scoped workers share the original inputs and pay thread setup per
+applicable round. [Persistent workers](#persistent-workers) can reuse
+threads across several rounds. Message compression changes the elements delivered to
 the verifier. It supplies no witness hiding.
 
 ## From a sum to a point evaluation
@@ -118,7 +119,7 @@ Use `combined.prover(&tables)` and `combined.verifier()` with the usual interact
 
 Enable the `parallel` feature of `kyet-sumcheck` to use scoped threads from `std`. The default build still requires only `no_std` and `alloc`. Enabling the feature by itself leaves constructors serial. Use `Prover::new(&c, n, &tables)?.with_workers(4)?` to request up to four CPU threads including the caller. The same setting works on a prover created with a known sum, the reference constructor or explicit options. Use `Prover::prepare_parallel(&c, n, &tables, 4)?` to include first-message preparation. Applying `with_workers` to an already prepared prover only affects future computation.
 
-The limit is 1 through 16 threads. Each worker normally needs at least 2,048 suffix pairs. To change the minimum, use `with_worker_cutoff(count, min_pairs)` with a positive number of pairs. Small rounds run serially. Each suffix range uses its own round scratch and all workers join before the result is returned. Separate binds distribute whole columns. Fused binds remain serial, including the cached next message. Use fewer workers for large circuits or constrained memory.
+The limit is 1 through 16 threads. Each worker normally needs at least 2,048 suffix pairs. To change the minimum, use `with_worker_cutoff(count, min_pairs)` with a positive number of pairs. Small rounds run serially. Each suffix range uses its own round scratch and all scoped workers join before the result is returned. Separate binds distribute whole columns. Fused binds remain serial, including the cached next message. Use fewer workers for large circuits or constrained memory.
 
 ## Typed product slices
 
@@ -308,3 +309,26 @@ All gates are validated and keep their original indices for callers selecting a 
 ### Repeated input squares
 
 For two factors with the same input ID, automatic and direct scans add even and odd entries separately. With totals E and O, the round coefficients are E², 0 and (E + O)². All three input fields support this rule, including small proofs and portable targets. The original columns still fold and open as usual.
+
+## Persistent workers
+
+With the `parallel` feature, `Prover::prepare_pooled(&circuit, n, &tables, Direct::Simd, 4, 2048)?`
+returns the sum and a `PooledProver`. Deliver full or compressed messages and call
+`round_polynomial`, `bind` and `finish` in the same order as for `Prover`. Keep the
+same circuit, verifier and independent openings. All three `Direct` choices work.
+This option creates workers for a single proof. Dropping the prover closes its
+channels and joins the workers, including on an early exit.
+
+The first message uses ordinary scoped workers. The first challenge fixes
+the lowest coordinate and partitions the resulting columns by their highest
+bits. Each worker tracks the sum over its own subcube. Only their coefficient
+sum is sent to the verifier. Each receives the same challenge, so subsequent
+folds stay local. Once the remaining ranges are too small, the caller
+concatenates columns in high-bit order and finishes serially. This reduces
+thread creation in longer proofs at the cost of channels, a circuit copy
+and a final table copy. See [the memory guide](memory.md#persistent-workers).
+
+For a general accumulator control with the same worker limit, use
+`Prover::generic(&circuit, n, &tables, claim, count)?` or
+`Prover::prepare_generic_parallel(&circuit, n, &tables, count)?`. Both
+disable automatic typed slices and keep the ordinary graph decisions.

@@ -134,6 +134,13 @@ fn run(n: usize, workers: &[usize], minimums: &[usize]) {
                             play!(p.with_direct_workers(count, cutoff).unwrap());
                         }
                     }
+                    for mode in [Direct::Scalar, Direct::Deferred, Direct::Simd] {
+                        let (computed, p) =
+                            Prover::prepare_pooled(&circuit, n, &tables, mode, count, cutoff)
+                                .unwrap();
+                        assert_eq!(computed, sum);
+                        play!(p);
+                    }
                 }
             }
         }

@@ -127,7 +127,7 @@ impl<'a> Sample<'a> {
                 Prover::new(c, n, inputs).unwrap(),
             ),
             Method::Prepared => Prover::prepare(c, n, inputs).unwrap(),
-            Method::Generic4 => Prover::prepare_parallel(c, n, inputs, 4).unwrap(),
+            Method::Generic4 => Prover::prepare_generic_parallel(c, n, inputs, 4).unwrap(),
             Method::Simd(Workers { count: 1, .. }) => {
                 Prover::prepare_direct(c, n, inputs, Direct::Simd).unwrap()
             }

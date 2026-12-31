@@ -50,7 +50,11 @@ impl Workers {
 
 // Pull each job under the lock, release it before the scan or fold. If
 // spawning fails, the caller and any threads already running drain the queue.
-fn for_each<T>(count: usize, jobs: impl Iterator<Item = T> + Send, apply: impl Fn(T) + Sync) {
+pub(super) fn for_each<T>(
+    count: usize,
+    jobs: impl Iterator<Item = T> + Send,
+    apply: impl Fn(T) + Sync,
+) {
     let queue = Mutex::new(jobs);
     let work = || loop {
         let next = queue.lock().expect("worker queue").next();
@@ -201,6 +205,40 @@ impl<'a> Prover<'a> {
         Self::direct(circuit, num_vars, tables, None, mode)?
             .with_direct_workers(count, min_pairs)?
             .prepare_first()
+    }
+
+    /// Starts a prover using general accumulators and the supplied worker limit.
+    ///
+    /// The table and shape checks match [`Self::new`]. A supplied sum must
+    /// be correct, as for [`Self::with_claim`]. Preserves graph scheduling,
+    /// native and product choices, but disables automatic typed slice scans.
+    /// This is useful for comparisons and controlling scratch allocation.
+    /// Uses the worker limits and per-range scratch of [`Self::with_workers`].
+    pub fn generic(
+        circuit: &'a Circuit<Q>,
+        num_vars: usize,
+        tables: &'a [Table<'a>],
+        claim: Option<Q>,
+        count: usize,
+    ) -> Result<Self, Error> {
+        let mut p =
+            Self::with_options(circuit, num_vars, tables, super::Options::default(), claim)?;
+        p.options = super::Options::selected(circuit, tables, claim.is_some());
+        p.track_sum = p.options.needs_claim();
+        p.with_workers(count)
+    }
+
+    /// Derives the sum and caches the first round with [`Self::generic`].
+    ///
+    /// The checks and worker scratch are the same as for [`Self::generic`].
+    /// The prepared polynomial must still be delivered before binding.
+    pub fn prepare_generic_parallel(
+        circuit: &'a Circuit<Q>,
+        num_vars: usize,
+        tables: &'a [Table<'a>],
+        count: usize,
+    ) -> Result<(Q, Self), Error> {
+        Self::generic(circuit, num_vars, tables, None, count)?.prepare_first()
     }
 
     /// Computes the sum and caches the first round with optional CPU workers.

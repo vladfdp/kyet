@@ -16,7 +16,7 @@
 //! must keep message order even when the first round has been cached.
 //!
 //! The default build uses `no_std` and `alloc`. The optional `parallel` feature
-//! links `std` and makes scoped CPU workers available on request. Enabling
+//! links `std` and provides scoped and persistent workers on request. Enabling
 //! the feature alone leaves the prover serial. Budget round scratch per
 //! active range and a thread stack for each additional worker. Size checks
 //! guard arithmetic and layout limits. They do not reserve the memory for
@@ -62,6 +62,8 @@ pub use forms::{FormMode, FormProver};
 pub use inputs::Table;
 pub use kernels::{Options, ProductKernel};
 pub use packed_selector::PackedSelectors;
+#[cfg(feature = "parallel")]
+pub use prover::PooledProver;
 pub use prover::{MaskDelay, MaskedProver, Monomial, Prover};
 pub use selector::{SelectorGroup, SelectorWeights};
 pub use stream::{PackedBits, Source, StreamingProver};

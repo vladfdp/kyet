@@ -230,7 +230,11 @@ enum Engine {
     Default,
     WithClaim,
     #[cfg(feature = "parallel")]
-    OldHint,
+    Generic {
+        hint: bool,
+    },
+    #[cfg(feature = "parallel")]
+    GenericPrepared,
     Prepared,
     Direct(kyet_sumcheck::Direct, bool, bool),
     #[cfg(feature = "parallel")]
@@ -247,6 +251,8 @@ impl Engine {
     fn prepares(self) -> bool {
         match self {
             Self::Prepared => true,
+            #[cfg(feature = "parallel")]
+            Self::GenericPrepared => true,
             Self::Direct(_, _, prepare) => prepare,
             #[cfg(feature = "parallel")]
             Self::Workers { prepare, .. } => prepare,
@@ -353,9 +359,16 @@ impl<'a> Instance<'a> {
                 Engine::Reference => Prover::reference(self.circuit, n, &self.tables),
                 Engine::Default => Prover::new(self.circuit, n, &self.tables),
                 #[cfg(feature = "parallel")]
-                Engine::OldHint => Prover::with_claim(self.circuit, n, &self.tables, sum)
-                    .unwrap()
-                    .with_workers(1),
+                Engine::Generic { hint } => {
+                    Prover::generic(self.circuit, n, &self.tables, hint.then_some(sum), 1)
+                }
+                #[cfg(feature = "parallel")]
+                Engine::GenericPrepared => {
+                    let (computed, p) =
+                        Prover::prepare_generic_parallel(self.circuit, n, &self.tables, 1).unwrap();
+                    assert_eq!(computed, sum);
+                    Ok(p)
+                }
                 Engine::WithClaim => Prover::with_claim(self.circuit, n, &self.tables, sum),
                 Engine::Unhinted(options) => {
                     Prover::with_options(self.circuit, n, &self.tables, options, None)

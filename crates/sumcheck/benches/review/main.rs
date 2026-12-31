@@ -2,6 +2,7 @@
 #[allow(dead_code)]
 #[path = "../../../../benches/common/mod.rs"]
 mod common;
+mod pool;
 mod storage;
 
 use common::{Inputs, SEED, binary64, quadratic128};
@@ -11,12 +12,26 @@ use kyet_sumcheck::{
     Circuit, CompressedRound, Direct, Gate::*, Prover, Table, Verifier, direct_claim, initial_claim,
 };
 use std::hint::black_box;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
 fn filters() -> &'static str {
     static FILTER: OnceLock<String> = OnceLock::new();
     FILTER.get_or_init(|| std::env::var("KYET_CASES").unwrap_or_default())
+}
+
+// Registration and measurement run on the caller. Check every requested
+// prefix, including a typo in a list that also contains valid filters.
+fn unmatched() -> &'static Mutex<Vec<&'static str>> {
+    static MISSING: OnceLock<Mutex<Vec<&'static str>>> = OnceLock::new();
+    MISSING.get_or_init(|| {
+        let prefixes: Vec<_> = filters().split(',').collect();
+        assert!(
+            filters().is_empty() || !prefixes.contains(&""),
+            "empty KYET_CASES prefix"
+        );
+        Mutex::new(prefixes)
+    })
 }
 
 fn enabled(id: &str) -> bool {
@@ -28,6 +43,7 @@ fn measure<T>(id: &str, mut run: impl FnMut() -> T) {
     if !enabled(id) {
         return;
     }
+    unmatched().lock().unwrap().retain(|p| !id.starts_with(p));
     black_box(run());
     if !std::env::args().any(|a| a == "--measure") {
         println!("{id}");
@@ -237,6 +253,7 @@ fn dead() {
     }
 }
 fn main() {
+    let missing = unmatched();
     if wanted("dead/") {
         dead();
     }
@@ -244,4 +261,10 @@ fn main() {
         dense(n);
     }
     storage::run();
+    pool::run();
+    let missing = missing.lock().unwrap();
+    assert!(
+        missing.is_empty(),
+        "unknown KYET_CASES prefixes: {missing:?}"
+    );
 }

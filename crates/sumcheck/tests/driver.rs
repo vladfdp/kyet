@@ -197,3 +197,36 @@ fn false_claim_is_rejected_before_hiding_the_linear_term() {
         assert_eq!(run(O), Ok(vec![Z]));
     }
 }
+
+#[test]
+fn local_prover_does_not_reconstruct_products_from_a_false_public_sum() {
+    let a = Mle::from_evaluations(vec![Z, O]).unwrap();
+    let t = [Table::Extension(&a); 2];
+    // A literal addition changes the root gate, even for an offset of zero.
+    for c in [
+        Circuit::from_products(2, &[(O, &[0, 1])]).unwrap(),
+        Circuit::from_products(2, &[(O, &[0, 1]), (Y, &[])]).unwrap(),
+    ] {
+        for mode in MODES {
+            let run = |sum| {
+                run_interactive(
+                    &c,
+                    1,
+                    &t,
+                    sum,
+                    mode,
+                    |_, _| {
+                        assert_eq!(sum, O);
+                        Ok::<_, Error>(Z)
+                    },
+                    |r| {
+                        assert_eq!(sum, O);
+                        Ok([r[0]; 2])
+                    },
+                )
+            };
+            assert_eq!(run(Z), Err(Error::Endpoints));
+            assert_eq!(run(O), Ok(vec![Z]));
+        }
+    }
+}

@@ -177,3 +177,30 @@ The four-bind switch uses eight temporary equality weights and a
 table. At three binds the corresponding sizes are eight weights and
 256 single scalars, or 4,224 bytes. Parallel scans also retain per-range
 sums, metadata and thread stacks.
+
+## Persistent workers
+
+For `Prover::prepare_pooled`, let `N = 2^n`, `k` be the input count,
+`p` the requested threads including the caller and `m` the minimum
+number of suffix pairs. The first scan uses ordinary scoped workers.
+For `n ≥ 2` and nonempty inputs, the number of persistent ranges `s`
+is the largest power of two no greater than
+`max(1, min(p, floor(N / (4m))))`. Other cases use one range.
+A single range keeps the scoped direct prover throughout.
+
+For `s > 1`, the first fold partitions each column into `s` equal ranges.
+All folded columns still occupy `16kN/2` bytes. Workers own disjoint
+allocations and retain those capacities. Budget `ks` vector headers,
+one shared copy of the validated circuit, queues, up to `s − 1` extra
+stacks, and per-range scan scratch. A worker can hold a queued full
+message and a tracked copy, each at most `16(d + 1)` bytes at root
+degree `d`, plus the caller's aggregate. Every challenge follows
+delivery of that aggregate, so requests cannot build up across rounds.
+
+The ranges join when each has length `L` with `L/2 < m` for the
+next message. The fresh serial tables require `16ksL` additional bytes
+while all shard capacities are still live. At 18 variables, three
+columns, four threads and a 2,048-pair minimum, `s = 4` and `L = 2048`.
+The first fold retains 6 MiB and the join temporarily adds 384 KiB.
+Original inputs, circuit, scratch, channels and verifier state are
+additional. If a thread cannot start, the caller also runs its range.

@@ -1,4 +1,4 @@
-//! Held-out checks of constructor selection against the previous CPU policy.
+//! Held-out checks of constructor selection against ordinary accumulators.
 use crate::{Engine, Fixture, Instance, common, initial_claim};
 use criterion::{BenchmarkId, Criterion, Throughput};
 use std::{cell::OnceCell, hint::black_box};
@@ -25,23 +25,16 @@ pub fn benchmarks(c: &mut Criterion, selected: bool) {
             }
             let fixture = OnceCell::new();
             group.throughput(Throughput::Elements(1 << n));
-            for (stage, engine) in [
-                ("total", Engine::Default),
-                ("supplied", Engine::WithClaim),
-                ("prepare", Engine::Prepared),
+            for (stage, automatic, generic) in [
+                ("total", Engine::Default, Engine::Generic { hint: false }),
+                (
+                    "supplied",
+                    Engine::WithClaim,
+                    Engine::Generic { hint: true },
+                ),
+                ("prepare", Engine::Prepared, Engine::GenericPrepared),
             ] {
-                let mode = if selected {
-                    engine
-                } else {
-                    match engine {
-                        Engine::WithClaim => Engine::OldHint,
-                        _ => Engine::Workers {
-                            count: 1,
-                            cutoff: 2048,
-                            prepare: engine.prepares(),
-                        },
-                    }
-                };
+                let mode = if selected { automatic } else { generic };
                 let checked = OnceCell::new();
                 group.bench_function(BenchmarkId::new(stage, n), |b| {
                     let f = fixture.get_or_init(|| Fixture::seeded(name, n, 0x71b4_983a_26d5_1ce7));

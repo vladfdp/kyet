@@ -19,7 +19,15 @@ fn automatic_workers_match_full_messages_through_uneven_partitions_and_serial_ta
         let c = Circuit::from_products(2, &[(Q::ONE, ids)]).unwrap();
         let sum = initial_claim(&c, n, &tables).unwrap();
         let mut reference = Prover::reference(&c, n, &tables).unwrap();
+        let (generic_sum, generic) = Prover::prepare_generic_parallel(&c, n, &tables, 4).unwrap();
+        assert_eq!(generic_sum, sum);
         let mut provers = [
+            generic,
+            Prover::generic(&c, n, &tables, Some(sum), 1).unwrap(),
+            Prover::generic(&c, n, &tables, None, 3)
+                .unwrap()
+                .with_worker_cutoff(3, 5)
+                .unwrap(),
             Prover::new(&c, n, &tables)
                 .unwrap()
                 .with_workers(1)
