@@ -1,0 +1,7 @@
+benchmark	raw_ns	filtered_ns	kept	total	ns_per_unit	unit	baseline_filtered_ns	baseline_kept	baseline_total	change_pct
+metal/evaluate/b2-n16/cpu	207149.6667	207149.6667	30	30	1.5804	elements	208297.3466	28	30	-0.55
+metal/evaluate/b2-n16/end_to_end	1714476.4000	1714476.4000	30	30	13.0804	elements	1404102.7667	30	30	+22.10
+metal/evaluate/b2-n16/resident	1248381.6600	1248381.6600	30	30	9.5244	elements	1153879.5000	30	30	+8.19
+metal/fold/b2-n16/cpu	65740.9375	65740.9375	30	30	1.0031	elements	50213.7776	28	30	+30.92
+metal/fold/b2-n16/end_to_end	850515.8571	850400.7619	29	30	12.9761	elements	1417598.6333	30	30	-40.01
+metal/fold/b2-n16/resident	717470.8375	717470.8375	30	30	10.9477	elements	1126691.6750	30	30	-36.32

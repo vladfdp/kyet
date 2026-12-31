@@ -1,0 +1,30 @@
+MSL 3.0 ("Apple M1", 4294967296, 5726633984)
+probe (32, 1024)
+ref32 (32, 1024)
+ref64 (32, 1024)
+kara (32, 1024)
+win1 (32, 1024)
+win2 (32, 1024)
+win4 (32, 1024)
+win8 (32, 1024)
+win16 (32, 1024)
+scan (32, 1024)
+shuffle (32, 1024)
+excluded n20 b64 S=536870912
+excluded n22 b16 S=536870912
+excluded n22 b64 S=2147483648
+excluded n24 b4 S=536870912
+excluded n24 b16 S=2147483648
+excluded n24 b64 S=8589934592
+checked n24 b1
+checked n22 b4
+checked n22 b1
+checked n20 b16
+checked n20 b4
+checked n20 b2
+checked n20 b1
+checked n16 b64
+checked n16 b16
+checked n16 b4
+checked n16 b2
+checked n16 b1
