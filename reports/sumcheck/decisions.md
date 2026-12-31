@@ -212,3 +212,7 @@ Try all four combinations on shared input IDs. Keep the public statement unchang
 ## 2026-12-31 · SC44
 
 Compute mask marginals by folding in descending bit order. Retain the timing and allocation controls for three binds and small packed inputs.
+
+## 2026-12-31 · SC45
+
+Keep the combined arithmetic and dispatch changes. The two orders confirm gains on the targeted shapes, with 15 smaller repeat slowdowns and more heap use for weighted metadata. Preserve the separate controls and allocate pending messages only where a later scan can use them.

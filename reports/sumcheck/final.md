@@ -4,7 +4,11 @@
 
 [Chronology and measured revisions](README.md) · [Tracker](experiments.md) · [Decisions](decisions.md) · [Original phase 1 and 2 assessment](phases-1-2.md) · [Expansion](expansion.md) · [Crate guide](../../crates/sumcheck/README.md)
 
-## Which prover to use
+## Historical results through SC35
+
+The following sections preserve the original recommendations and trial counts as of decfd710. Use the subsequent review report for current execution policies and memory costs.
+
+### Which prover to use
 
 Start with `Prover::prepare` when producing a sum and its first round together. Use `Prover::with_claim` with a correct existing sum, and `Prover::new` when only the verifier starts with it. For a statement that must be fixed separately, `direct_claim` recognizes common products and falls back to the row evaluator. Use `Prover::reference` for full convolution and differential tests. The verifier always uses the original agreed statement and independent or authenticated openings.
 
@@ -103,8 +107,9 @@ Inspect all commits and the prospective shipping diff separately. Use the comple
 ```sh
 git log --reverse --oneline ae42fa2..HEAD
 git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'
-python3 -B reports/sumcheck/audit.py
-python3 -B reports/sumcheck/next_audit.py --complete
+history=decfd7104923b4f6349e72f005dcb94427adeb53
+python3 -B reports/sumcheck/audit.py --rev "$history"
+python3 -B reports/sumcheck/next_audit.py --rev "$history" --complete
 python3 -B reports/sumcheck/search_report.py --audit
 python3 -B reports/sumcheck/grid_report.py --audit
 python3 -B reports/sumcheck/interleaved_report.py --audit

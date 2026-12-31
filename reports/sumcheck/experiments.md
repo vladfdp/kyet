@@ -440,13 +440,13 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC35.02 | confirm_grid_rev | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-reverse](041-sc35.md) |
 | SC35.03 | confirm_grid | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-full-forward](041-sc35.md) |
 | SC35.04 | confirm_grid_rev | Storage + Benchmarks | SC34 | Products + Coordinator | verified | bc4ca11 | [checks and sc35-full-reverse](041-sc35.md) |
-| SC36.01 | Local full and compressed delivery | Coordinator + implementation team | SC35 | Independent cross-review | verified | 84c2879 | [Evidence](042-sc36.md) |
+| SC36.01 | Local full and compressed delivery | Coordinator + implementation team | SC35 | Independent cross-review | verified | ba1b436 | [Evidence](042-sc36.md) |
 | SC36.02 | Invalid benchmark selection and output roots | Coordinator + implementation team | SC35 | Independent cross-review | verified | 84c2879 | [Evidence](042-sc36.md) |
 | SC36.03 | Cargo native target and GPU pipeline verification | Coordinator + implementation team | SC35 | Independent cross-review | verified | 84c2879 | [Evidence](042-sc36.md) |
 | SC37.01 | Dense factorial, 1,008 rows | Coordinator + implementation team | SC36 | Independent cross-review | verified | ba3a7eb | [Evidence](043-sc37.md) |
 | SC37.02 | Reachability, 3 rows | Coordinator + implementation team | SC36 | Independent cross-review | verified | ba3a7eb | [Evidence](043-sc37.md) |
 | SC37.03 | Structured comparisons, 108 rows | Coordinator + implementation team | SC36 | Independent cross-review | verified | ba3a7eb | [Evidence](043-sc37.md) |
-| SC37.04 | Serial requested heap, 96 rows twice | Coordinator + implementation team | SC36 | Independent cross-review | verified | ba3a7eb | [Evidence](043-sc37.md) |
+| SC37.04 | Serial requested heap, 96 rows twice | Coordinator + implementation team | SC36 | Independent cross-review | verified | 6d0c09f | [Evidence](043-sc37.md) |
 | SC38.01 | Unreachable depth 0, 4 and 9 controls | Coordinator + implementation team | SC37 | Independent cross-review | verified | 593c8e2 | [Evidence](044-sc38.md) |
 | SC38.02 | Generated transcript oracle | Coordinator + implementation team | SC37 | Independent cross-review | verified | 593c8e2 | [Evidence](044-sc38.md) |
 | SC38.03 | Structured oracle and invalid dead gates | Coordinator + implementation team | SC37 | Independent cross-review | verified | 593c8e2 | [Evidence](044-sc38.md) |
@@ -462,12 +462,16 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC41.03 | 13-layout factorial correctness | Coordinator + implementation team | SC40 | Independent cross-review | verified | 8602e79 | [Evidence](047-sc41.md) |
 | SC42.01 | Form materialization and recompute control | Coordinator + implementation team | SC41 | Independent cross-review | verified | c90fb8b | [Evidence](048-sc42.md) |
 | SC42.02 | Dense and packed prefix caches | Coordinator + implementation team | SC41 | Independent cross-review | verified | c90fb8b | [Evidence](048-sc42.md) |
-| SC42.03 | Final-pair and intermediate-delay controls | Coordinator + implementation team | SC41 | Independent cross-review | verified | c90fb8b | [Evidence](048-sc42.md) |
-| SC43.01 | Square without merging | Coordinator + implementation team | SC42 | Independent cross-review | verified | 24aac3f | [Evidence](049-sc43.md) |
-| SC43.02 | Merge without square | Coordinator + implementation team | SC42 | Independent cross-review | verified | 24aac3f | [Evidence](049-sc43.md) |
+| SC42.03 | Immediate, penultimate and final-delay controls | Coordinator + implementation team | SC41 | Independent cross-review | verified | c90fb8b | [Evidence](048-sc42.md) |
+| SC43.01 | Square without merging | Coordinator + implementation team | SC42 | Independent cross-review | verified | d7dc06b | [Evidence](049-sc43.md) |
+| SC43.02 | Merge without square | Coordinator + implementation team | SC42 | Independent cross-review | verified | d965cb6 | [Evidence](049-sc43.md) |
 | SC43.03 | Combined squares and merging | Coordinator + implementation team | SC42 | Independent cross-review | verified | 24aac3f | [Evidence](049-sc43.md) |
 | SC43.04 | Cancelled and distinct controls | Coordinator + implementation team | SC42 | Independent cross-review | verified | 24aac3f | [Evidence](049-sc43.md) |
-| SC44.01 | Handoff only | Coordinator + implementation team | SC43 | Independent cross-review | verified | 3c763fc | [Evidence](050-sc44.md) |
-| SC44.02 | Bucket marginals only | Coordinator + implementation team | SC43 | Independent cross-review | verified | 3c763fc | [Evidence](050-sc44.md) |
+| SC44.01 | Handoff only | Coordinator + implementation team | SC43 | Independent cross-review | verified | b5eb66b | [Evidence](050-sc44.md) |
+| SC44.02 | Bucket marginals only | Coordinator + implementation team | SC43 | Independent cross-review | verified | de4c6fa | [Evidence](050-sc44.md) |
 | SC44.03 | Both reductions | Coordinator + implementation team | SC43 | Independent cross-review | verified | 3c763fc | [Evidence](050-sc44.md) |
 | SC44.04 | One and eight packed openings | Coordinator + implementation team | SC43 | Independent cross-review | verified | 3c763fc | [Evidence](050-sc44.md) |
+| SC45.01 | 1,119 matched comparisons twice | Coordinator + implementation team | SC44 | Independent cross-review | verified | fe89c8c | [Evidence](051-sc45.md) |
+| SC45.02 | 36 isolated factor runs and interactions | Coordinator + implementation team | SC44 | Independent cross-review | verified | fe89c8c | [Evidence](051-sc45.md) |
+| SC45.03 | 96 repeated heap cases | Coordinator + implementation team | SC44 | Independent cross-review | verified | fe89c8c | [Evidence](051-sc45.md) |
+| SC45.04 | Conditional pending messages | Coordinator + implementation team | SC44 | Independent cross-review | verified | fe89c8c | [Evidence](051-sc45.md) |
