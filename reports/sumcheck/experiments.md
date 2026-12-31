@@ -538,3 +538,9 @@ For the review follow-up, [joint comparisons](review-matrix.tsv), [isolated chan
 | SC50.30 | 029 · CSE + factor + simplify + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
 | SC50.31 | 030 · commute + factor + simplify + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
 | SC50.32 | 031 · CSE + commute + factor + simplify + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC51.01 | 000 · dense control | Coordinator + implementation team | SC50 | Independent cross-review | verified | 9066c31 | [Evidence](057-sc51.md) |
+| SC51.02 | 032 · demand | Coordinator + implementation team | SC50 | Independent cross-review | verified | 9066c31 | [Evidence](057-sc51.md) |
+| SC51.03 | 008 · simplify | Coordinator + implementation team | SC50 | Independent cross-review | verified | 9066c31 | [Evidence](057-sc51.md) |
+| SC51.04 | 040 · simplify + demand | Coordinator + implementation team | SC50 | Independent cross-review | verified | 9066c31 | [Evidence](057-sc51.md) |
+| SC51.05 | 031 · CSE + commute + factor + simplify + cost | Coordinator + implementation team | SC50 | Independent cross-review | verified | 9066c31 | [Evidence](057-sc51.md) |
+| SC51.06 | 063 · CSE + commute + factor + simplify + cost + demand | Coordinator + implementation team | SC50 | Independent cross-review | verified | 9066c31 | [Evidence](057-sc51.md) |

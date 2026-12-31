@@ -262,3 +262,7 @@ Use matched ordinary preparation as the comparator. Removing the extra initial s
 ## 2026-12-31 · SC50
 
 Keep exact structural keys and factoring independent. The all-on rewrite improves 16 cells while cost filtering alone hardly changes the geometric mean. Use an opt-in plan and retain ordinary dispatch. [SC50](056-sc50.md)
+
+## 2026-12-31 · SC51
+
+Retain sparse plans as an explicit option. Specializing squares already removes much of the benefit on powers. The residual index overhead matters on dense graphs. [SC51](057-sc51.md)
