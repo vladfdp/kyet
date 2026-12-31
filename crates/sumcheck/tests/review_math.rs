@@ -1,5 +1,5 @@
 //! Independent shift/reduce arithmetic, prefix weights and generated transcripts.
-//! Debug runs a small sample. Release exhausts 384 switches on 24 graphs,
+//! For the earlier prover tests, debug runs a small sample. Release exhausts 384 switches on 24 graphs,
 //! then samples ten configurations each on another 296 graphs.
 
 use kyet_field::{Binary64 as B, F2, Field, Quadratic128 as Q};
@@ -459,4 +459,77 @@ fn degree_limit_by_repeated_frobenius() {
     };
     check!(trace, Prover::new(&c, 1, &tables).unwrap());
     check!(trace, Prover::with_claim(&c, 1, &tables, O).unwrap());
+}
+
+#[path = "../benches/circuits/graph.rs"]
+mod graph;
+
+fn check_circuit_masks(c: &Circuit<Q>, point: &[Q], r: &mut Random) {
+    use kyet_sumcheck::{CircuitOptions, CircuitPlan};
+
+    // Keep the benchmark's interleaved field order. Every original input,
+    // including a dead or materialized one, is checked at the final point.
+    let rows = 0..1 << point.len();
+    let columns: Vec<_> = (0..c.input_count().div_ceil(3))
+        .map(|_| {
+            let base = Mle::from_evaluations(rows.clone().map(|_| b(r.word())).collect()).unwrap();
+            let ext = Mle::from_evaluations(rows.clone().map(|_| r.scalar()).collect()).unwrap();
+            let bits =
+                Mle::from_evaluations(rows.clone().map(|_| F2::from(r.word() & 1 == 1)).collect())
+                    .unwrap();
+            (base, ext, bits)
+        })
+        .collect();
+    let tables: Vec<_> = columns
+        .iter()
+        .flat_map(|(base, ext, bits)| [Table::Base(base), Table::Extension(ext), Table::Bit(bits)])
+        .take(c.input_count())
+        .collect();
+    let trace = Trace::certify(c, &tables, point);
+    for mask in 0..32 {
+        let options = CircuitOptions {
+            cse: mask & 1 != 0,
+            commute: mask & 2 != 0,
+            factor: mask & 4 != 0,
+            simplify: mask & 8 != 0,
+            cost: mask & 16 != 0,
+        };
+        let plan = CircuitPlan::new(c, point.len(), options).unwrap();
+        let (sum, p) = plan.prepare(&tables).unwrap();
+        assert_eq!(
+            sum,
+            trace.claims[0],
+            "mask {mask:07b}, graph {:?}",
+            graph::stats(c)
+        );
+        // Use the original degree bound for both verifiers even if the plan
+        // simplifies the expression to a lower-degree or constant circuit.
+        check!(trace, p);
+    }
+}
+
+#[test]
+fn circuit_plans_on_generated_graphs() {
+    let mut r = Random(0x5192_d30a_9f8c_b716);
+    for idx in 0..320 {
+        let c = graph(&mut r, idx);
+        let point: Vec<_> = (0..idx % 6)
+            .map(|_| match r.below(7) {
+                0 => Z,
+                1 => O,
+                _ => r.scalar(),
+            })
+            .collect();
+        check_circuit_masks(&c, &point, &mut r);
+    }
+}
+
+#[test]
+fn circuit_plans_on_benchmark_families() {
+    let mut r = Random(0x5838_e1f4_9140_d763);
+    for name in graph::NAMES {
+        let c = graph::circuit(name, 8);
+        let point = [r.scalar(), r.scalar()];
+        check_circuit_masks(&c, &point, &mut r);
+    }
 }

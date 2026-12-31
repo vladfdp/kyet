@@ -8,7 +8,9 @@ use common::{Inputs, binary64, quadratic128};
 use graph::{K, NAMES, circuit, stats};
 use kyet_field::{F2, Field, Quadratic128 as Q};
 use kyet_polynomial::MultilinearEvaluationPolynomial as Mle;
-use kyet_sumcheck::{Circuit, Prover, RoundPolynomial, Table, Verifier, initial_claim};
+use kyet_sumcheck::{
+    Circuit, CircuitOptions, CircuitPlan, Prover, RoundPolynomial, Table, Verifier, initial_claim,
+};
 use std::hint::black_box;
 use std::time::Instant;
 
@@ -123,6 +125,21 @@ fn proof(x: &Proof<'_>, mode: &str, check: bool) -> Q {
     play!(x, state, check)
 }
 
+fn options(mask: u8) -> CircuitOptions {
+    CircuitOptions {
+        cse: mask & 1 != 0,
+        commute: mask & 2 != 0,
+        factor: mask & 4 != 0,
+        simplify: mask & 8 != 0,
+        cost: mask & 16 != 0,
+    }
+}
+
+fn cold(x: &Proof<'_>, opts: CircuitOptions, check: bool) -> Q {
+    let plan = CircuitPlan::new(black_box(x.c), x.point.len(), black_box(opts)).unwrap();
+    play!(x, plan.prepare(black_box(x.inputs)).unwrap(), check)
+}
+
 fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
     for arg in &args {
@@ -140,14 +157,18 @@ fn main() {
     assert!(!(timed && (list || has("--test"))));
     let reverse = has("--reverse");
     let suite = std::env::var("KYET_CIRCUIT_SUITE").unwrap_or_else(|_| "baseline".into());
-    assert_eq!(suite, "baseline");
     let mut cases = Vec::new();
     for (w, n) in [(32, 9), (128, 7)] {
         for name in NAMES {
             cases.push((name, w, n));
         }
     }
-    let mut modes = vec![String::from("ordinary"), String::from("reference")];
+    let mut modes = vec![String::from("ordinary")];
+    match suite.as_str() {
+        "baseline" => modes.push("reference".into()),
+        "rewrite" => modes.extend((0..32).map(|i| format!("cold{i:03}"))),
+        _ => panic!("unknown suite"),
+    }
     if reverse {
         cases.reverse();
         modes.reverse();
@@ -188,6 +209,12 @@ fn main() {
         let x = Proof::new(&c, &tables, &point);
         for mode in &modes {
             let id = format!("{label}/{mode}");
+            if let Some(mask) = mode.strip_prefix("cold") {
+                let opts = options(mask.parse().unwrap());
+                cold(&x, opts, true);
+                measure(&id, timed, || cold(&x, opts, false));
+                continue;
+            }
             proof(&x, mode, true);
             measure(&id, timed, || proof(&x, mode, false));
         }

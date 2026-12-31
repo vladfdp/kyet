@@ -43,6 +43,7 @@ mod expression;
 mod forms;
 mod inputs;
 mod kernels;
+mod optimizer;
 mod packed_selector;
 mod prover;
 mod round;
@@ -61,6 +62,7 @@ pub use expression::{Circuit, Gate};
 pub use forms::{FormMode, FormProver};
 pub use inputs::Table;
 pub use kernels::{Options, ProductKernel};
+pub use optimizer::{CircuitOptions, CircuitPlan, CircuitProver};
 pub use packed_selector::PackedSelectors;
 #[cfg(feature = "parallel")]
 pub use prover::PooledProver;
