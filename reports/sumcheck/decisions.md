@@ -266,3 +266,7 @@ Keep exact structural keys and factoring independent. The all-on rewrite improve
 ## 2026-12-31 · SC51
 
 Retain sparse plans as an explicit option. Specializing squares already removes much of the benefit on powers. The residual index overhead matters on dense graphs. [SC51](057-sc51.md)
+
+## 2026-12-31 · SC52
+
+Materialize affine boundaries only. Keep both forced and estimated selections. The conservative filter can lower payload and give back time. Repeat the unstable run in full. [SC52](058-sc52.md)

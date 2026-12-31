@@ -544,3 +544,11 @@ For the review follow-up, [joint comparisons](review-matrix.tsv), [isolated chan
 | SC51.04 | 040 · simplify + demand | Coordinator + implementation team | SC50 | Independent cross-review | verified | 9066c31 | [Evidence](057-sc51.md) |
 | SC51.05 | 031 · CSE + commute + factor + simplify + cost | Coordinator + implementation team | SC50 | Independent cross-review | verified | 9066c31 | [Evidence](057-sc51.md) |
 | SC51.06 | 063 · CSE + commute + factor + simplify + cost + demand | Coordinator + implementation team | SC50 | Independent cross-review | verified | 9066c31 | [Evidence](057-sc51.md) |
+| SC52.01 | 000 · dense control | Coordinator + implementation team | SC51 | Independent cross-review | verified | 444bdf2 | [Evidence](058-sc52.md) |
+| SC52.02 | 064 · materialize | Coordinator + implementation team | SC51 | Independent cross-review | verified | 444bdf2 | [Evidence](058-sc52.md) |
+| SC52.03 | 080 · cost + materialize | Coordinator + implementation team | SC51 | Independent cross-review | verified | 444bdf2 | [Evidence](058-sc52.md) |
+| SC52.04 | 031 · CSE + commute + factor + simplify + cost | Coordinator + implementation team | SC51 | Independent cross-review | verified | 444bdf2 | [Evidence](058-sc52.md) |
+| SC52.05 | 095 · CSE + commute + factor + simplify + cost + materialize | Coordinator + implementation team | SC51 | Independent cross-review | verified | 444bdf2 | [Evidence](058-sc52.md) |
+| SC52.06 | 063 · CSE + commute + factor + simplify + cost + demand | Coordinator + implementation team | SC51 | Independent cross-review | verified | 444bdf2 | [Evidence](058-sc52.md) |
+| SC52.07 | 127 · CSE + commute + factor + simplify + cost + demand + materialize | Coordinator + implementation team | SC51 | Independent cross-review | verified | 444bdf2 | [Evidence](058-sc52.md) |
+| SC52.08 | Repeat all 160 cells after elevated order sensitivity | Coordinator + implementation team | SC51 | Independent cross-review | verified | 444bdf2 | [Evidence](058-sc52.md) |
