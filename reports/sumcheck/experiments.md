@@ -4,6 +4,8 @@ Each row names a separate check or comparison. The run tables linked by each rep
 
 For the review follow-up, [joint comparisons](review-matrix.tsv), [isolated changes](factors.tsv), [allocator deltas](heap-delta.tsv), [worker methods](pool-results.tsv), [generic controls](generic-results.tsv) and [the second worker seed](confirmation.tsv) give every matched case, including losses. Their reports link the source records and replay instructions.
 
+For phase 5 see [methods and mask numbering](phase5.md) and each numbered report. Each timing table expands the tracker into exact per-size, graph and mode cells. SC53 and SC54 use a shared cost flag. SC55 crosses independent cost flags and preserves IDs below 128. SC56 freezes one choice per family and reuse policy before changing inputs.
+
 | Case | Work | Owner | Needs | Reviewer | Status | Implementation | Checks, run and evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | SC01.01 | IDs and topology | Circuit | base | Coordinator + peers | passed | 364db70 | [workspace + example](001-reference.md) |
@@ -1064,3 +1066,23 @@ For the review follow-up, [joint comparisons](review-matrix.tsv), [isolated chan
 | SC55.254 | 253 · CSE + factor + simplify + regroup cost + demand + materialize · planning, cold, reuse and heap | Coordinator + implementation team | SC54 | Independent cross-review | verified | 03c3ef6 | [Evidence](061-sc55.md) |
 | SC55.255 | 254 · commute + factor + simplify + regroup cost + demand + materialize · planning, cold, reuse and heap | Coordinator + implementation team | SC54 | Independent cross-review | verified | 03c3ef6 | [Evidence](061-sc55.md) |
 | SC55.256 | 255 · CSE + commute + factor + simplify + regroup cost + demand + materialize · planning, cold, reuse and heap | Coordinator + implementation team | SC54 | Independent cross-review | verified | 03c3ef6 | [Evidence](061-sc55.md) |
+| SC56.01 | copies 128 n=12 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.02 | reversed 128 n=12 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.03 | shared 128 n=12 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.04 | grid 128 n=12 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.05 | cancel 128 n=12 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.06 | powers 128 n=12 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.07 | affine 128 n=12 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.08 | chain 128 n=12 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.09 | diamonds 128 n=12 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.10 | distinct 128 n=12 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.11 | copies 32 n=16 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.12 | reversed 32 n=16 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.13 | shared 32 n=16 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.14 | grid 32 n=16 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.15 | cancel 32 n=16 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.16 | powers 32 n=16 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.17 | affine 32 n=16 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.18 | chain 32 n=16 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.19 | diamonds 32 n=16 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |
+| SC56.20 | distinct 32 n=16 · cold, hot, ordinary | Coordinator + implementation team | SC55 | Independent cross-review | verified | 44324fc | [Evidence](062-sc56.md) |

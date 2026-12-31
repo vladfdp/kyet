@@ -52,3 +52,22 @@ The original plan names phase 3. It gives no phase 4 specification. For phase 4 
 The interactive core requires caller-provided randomness and independent or authenticated openings. The plan ties transcript security and hiding to a downstream commitment scheme. None has been specified in this workspace. The additional execution paths retain the interactive contract. No benchmark or compression result implies zero knowledge.
 
 The reporting and merge boundary are unchanged. Keep this directory on the review branch and exclude it from the eventual integration diff.
+
+## Phase 5
+
+The later request adds reusable circuit compilation and tests it on ten
+families with 223–2,071 live gates. The [methods](phase5.md) define
+the masks, memory probes, timing boundaries and follow-up checks. The
+[tracker](experiments.md) expands them into 588 entries. The linked TSVs
+record each size, option set, traversal and comparison.
+
+| Step | Scope | Owner and independent review |
+| --- | --- | --- |
+| [SC49](055-sc49.md) | Large graph baselines, original verifier and independent openings | Benchmark coordinator and fixture reviewer |
+| [SC50](056-sc50.md) | Structural equivalence, commutation, factors, simplification and cost | Rewrite implementation and algebra review |
+| [SC51](057-sc51.md) | Static power support and global demand | Demand implementation and dependency review |
+| [SC52](058-sc52.md) | Affine storage, original opening recovery and repeat | Materialization implementation and lifetime review |
+| [SC53](059-sc53.md) | 128 settings, cold, reuse, compilation, allocation, same-build replication | Coordinator, allocation probe and data reviewers |
+| [SC54](060-sc54.md) | Matched scheduling comparison and reuse of a single demand plan | Coordinator, rewrite and independent performance reviewers |
+| [SC55](061-sc55.md) | Two independent cost choices, 256 joint settings and all pairwise interactions | Coordinator, API and independent oracle reviewers |
+| [SC56](062-sc56.md) | Frozen strategies, new seed and larger cubes | Coordinator, holdout and archive reviewers |

@@ -4,7 +4,7 @@ This is branch-only evidence. Exclude the entire report directory before landing
 
 ## Coverage
 
-SC49 establishes controls for ten families. SC50 covers structural sharing (bit 0), commutative operand order (1), common factors (2), characteristic-two identities (3) and cost filtering (4). SC51 introduces coefficient demand (5). SC52 introduces affine column materialization (6). The joint experiment crosses all seven switches, counts compilation separately and distinguishes per-proof compilation from reuse. A switch may have no effect on a given graph. Preserve those cells as controls. Inspect held-out inputs before recommending a configuration.
+SC49 establishes controls for ten families. SC50 covers structural sharing (bit 0), commutative operand order (1), common factors (2), characteristic-two identities (3) and cost filtering (4). SC51 introduces coefficient demand (5). SC52 introduces affine column materialization (6). SC53 and SC54 cross all seven switches, count compilation separately and distinguish per-proof compilation from reuse. SC55 separates the two cost controls and crosses eight independent switches. SC56 checks selected configurations on new inputs. A switch may have no effect on a given graph. Preserve those cells as controls. Inspect held-out inputs before recommending a configuration.
 
 Widths 32 and 128 use 9 and 7 variables respectively to keep suffix work manageable while varying graph size. They are separate strata. Compare only within a stratum, build, seed and traversal. Each `times.tsv` is the explicit cell ledger. IDs encode family, width, n, gates, live gates, structural degree, maximum edge depth, maximum reads and mode. Numeric suffixes are decimal masks. Ratios divide ordinary time by candidate time. Values below one indicate a loss. Compile-only times have no proof ratio.
 
@@ -88,4 +88,18 @@ Run the additional sensitivity checks at the report-bearing tip. They use export
 ```sh
 d=reports/sumcheck/runs/circuits/sc55-policies
 python3 -B reports/sumcheck/robust5.py "$d/times.tsv" --winners "$d/winners.tsv" --out "$d/robust" --audit
+```
+
+## Larger holdout
+
+Keep the winners of the independent policy matrix fixed. A shape gets one cold and one reusable strategy, selected before changing seed and cube size. Do not select again at the larger sizes. Recompile for each variable count because the cost test and the 64 MiB limit can change the number of materialized columns. At most 1,024 full columns fit at n=12 and 64 at n=16. When ordinary preparation wins training, record ordinary as the selected strategy and time a mask-zero control separately. Use width 128 at 12 variables and width 32 at 16 variables. The new seed is `0x7a216435ccc1e98b`. Each size uses the same seeded tables and point across all families. This changes cube size, entries and challenge point together. In both orders the cold mode sits between ordinary and reusable. The order reversal balances which endpoint comes first. The test does not estimate performance on a new family, another CPU or another field.
+
+Run the recorder at the SC56 implementation SHA as described in [reproduction](#reproduction), with suite `holdout`. Use the Rust heap probe command with `probe=memory5` and run the resulting `target/phase5/memory5 --holdout` for fresh requested-byte observations. Seed, graph order and chosen masks come from checked source in the probe, while the timing archive also records the seed. Compare observed masks and fixture sizes with the published selections.
+
+```sh
+p=reports/sumcheck
+d=$p/runs/circuits/sc56-holdout
+w=$p/runs/circuits/sc55-policies/winners.tsv
+python3 -B $p/holdout5.py $w $d/times.tsv --out $d --audit
+python3 -B $p/heap_holdout.py $d/memory5.tsv --winners $w | cmp - $d/impact.tsv
 ```

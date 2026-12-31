@@ -282,3 +282,7 @@ Retain the scheduling and support changes for lower setup cost. Hot proofs show 
 ## 2026-12-31 · SC55
 
 Expose regrouping and affine cost decisions independently. Prefer the guarded residual sort because it recovers diamond sharing without widening powers. Keep the compiler opt-in. Factoring has the strongest pooled effect and combining it with columns often helps, but affine pricing regresses many settings. Freeze one choice per family and compilation policy before changing inputs. The [SC55 report](061-sc55.md) includes all inactive settings, time and space losses and order sensitivity.
+
+## 2026-12-31 · SC56
+
+Keep the circuit compiler explicit. The [SC56 holdout](062-sc56.md) supports reuse and factoring on repeated shapes but reverses the apparent distinct-cubic gains in every setting. The memory ceiling on extra columns also changes which boundaries can be used as the table size grows. Prefer ordinary preparation for unrelated shifted terms. Keep all frozen strategies and both timing orders for review.
