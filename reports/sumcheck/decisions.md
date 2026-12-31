@@ -208,3 +208,7 @@ Use owned iteration and a terminal pair state. Keep the low-to-high variable ord
 ## 2026-12-31 · SC43
 
 Try all four combinations on shared input IDs. Keep the public statement unchanged and perform cancellation in the internal evaluation list only.
+
+## 2026-12-31 · SC44
+
+Compute mask marginals by folding in descending bit order. Retain the timing and allocation controls for three binds and small packed inputs.

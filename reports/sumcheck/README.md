@@ -55,6 +55,7 @@
 | SC41 | `8602e79307fb4bf4be099bbe26ca142b0c89620b` | [Preserve automatic dispatch under parallelism](047-sc41.md) | checked |
 | SC42 | `c90fb8b4ae033937d23b7cfe07cd8bdb752f9f24` | [Release first-fold forms and retain the final streamed pair](048-sc42.md) | checked |
 | SC43 | `24aac3f99f6802ed99d1127046de643f9eb17f81` | [Combine repeated weighted terms and square kernels](049-sc43.md) | checked |
+| SC44 | `3c763fc78894f1b8a658d384d52f6f4b8547e24a` | [Reduce mask buckets and scale weights before expansion](050-sc44.md) | checked |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The final [audit script](audit.py) checks the published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.
 

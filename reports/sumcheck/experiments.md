@@ -467,3 +467,7 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC43.02 | Merge without square | Coordinator + implementation team | SC42 | Independent cross-review | verified | 24aac3f | [Evidence](049-sc43.md) |
 | SC43.03 | Combined squares and merging | Coordinator + implementation team | SC42 | Independent cross-review | verified | 24aac3f | [Evidence](049-sc43.md) |
 | SC43.04 | Cancelled and distinct controls | Coordinator + implementation team | SC42 | Independent cross-review | verified | 24aac3f | [Evidence](049-sc43.md) |
+| SC44.01 | Handoff only | Coordinator + implementation team | SC43 | Independent cross-review | verified | 3c763fc | [Evidence](050-sc44.md) |
+| SC44.02 | Bucket marginals only | Coordinator + implementation team | SC43 | Independent cross-review | verified | 3c763fc | [Evidence](050-sc44.md) |
+| SC44.03 | Both reductions | Coordinator + implementation team | SC43 | Independent cross-review | verified | 3c763fc | [Evidence](050-sc44.md) |
+| SC44.04 | One and eight packed openings | Coordinator + implementation team | SC43 | Independent cross-review | verified | 3c763fc | [Evidence](050-sc44.md) |
