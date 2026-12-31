@@ -658,3 +658,5 @@ Set `KYET_CIRCUIT_SUITE=rewrite` for the structural compiler. A `cold` proof inc
 The `demand` suite toggles bit 5, sparse coefficient demand, against dense convolution, specialized squares and the complete rewrite set. The first message computes all supported root coefficients. Later messages may use the running claim.
 
 The `forms` suite toggles bit 6, materialization of affine boundaries. Preparation, folding new columns and returning every original opening are all charged to the proof. Only gates of structural degree one may become new columns.
+
+The `full` suite crosses all 128 masks with three timing boundaries. Cold includes a new plan for each proof. Hot reuses the public graph plan across proofs but regenerates any witness-dependent columns. Compile measures only plan construction and disposal, with one full transcript preflight outside timing. Compare cold and hot directly with the ordinary control in each order. Compilation alone has no proof speedup.

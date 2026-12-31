@@ -171,6 +171,11 @@ fn main() {
         "rewrite" => modes.extend((0..32).map(|i| format!("cold{i:03}"))),
         "demand" => modes.extend([0, 32, 8, 40, 31, 63].map(|i| format!("cold{i:03}"))),
         "forms" => modes.extend([0, 64, 80, 31, 95, 63, 127].map(|i| format!("cold{i:03}"))),
+        "full" => {
+            for mode in ["cold", "hot", "compile"] {
+                modes.extend((0..128).map(|i| format!("{mode}{i:03}")));
+            }
+        }
         _ => panic!("unknown suite"),
     }
     if reverse {
@@ -217,6 +222,30 @@ fn main() {
                 let opts = options(mask.parse().unwrap());
                 cold(&x, opts, true);
                 measure(&id, timed, || cold(&x, opts, false));
+                continue;
+            }
+            if let Some(mask) = mode.strip_prefix("hot") {
+                let opts = options(mask.parse().unwrap());
+                let plan = CircuitPlan::new(&c, n, opts).unwrap();
+                play!(&x, plan.prepare(&tables).unwrap(), true);
+                measure(&id, timed, || {
+                    play!(
+                        &x,
+                        black_box(&plan).prepare(black_box(&tables)).unwrap(),
+                        false
+                    )
+                });
+                continue;
+            }
+            if let Some(mask) = mode.strip_prefix("compile") {
+                let opts = options(mask.parse().unwrap());
+                cold(&x, opts, true);
+                measure(&id, timed, || {
+                    drop(black_box(
+                        CircuitPlan::new(black_box(&c), n, black_box(opts)).unwrap(),
+                    ));
+                    Q::ZERO
+                });
                 continue;
             }
             proof(&x, mode, true);
