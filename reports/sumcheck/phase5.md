@@ -42,7 +42,7 @@ Each switch effect pairs the 64 masks with that bit off against the same masks w
 
 ## Heap and work counts
 
-Alongside each full suite, compile the two branch-only probes at the exact same implementation SHA. Run under the shared build lock outside timing. The counting allocator checks every message, tensor openings and live-byte balance. A successful resize replaces the previous request and counts as one request. These are peak incremental bytes requested from the allocator. They exclude preexisting fixtures, allocator metadata, physical relocation overlap, stacks and process overhead. Peak across a one-shot proof is max(plan build peak, retained plan + additional proof peak). Hot resident peak uses the second quantity. The proof-only column excludes the retained plan. The fixture baseline includes the reference, so do not equate it with the original input payload.
+At SC53 and SC54, alongside each 128-mask full suite, compile the two branch-only probes at the exact same implementation SHA. Run under the shared build lock outside timing. The counting allocator checks every message, tensor openings and live-byte balance. A successful resize replaces the previous request and counts as one request. These are peak incremental bytes requested from the allocator. They exclude preexisting fixtures, allocator metadata, physical relocation overlap, stacks and process overhead. Peak across a one-shot proof is max(plan build peak, retained plan + additional proof peak). Hot resident peak uses the second quantity. The proof-only column excludes the retained plan. The fixture baseline includes the reference, so do not equate it with the original input payload.
 
 The static probe counts products per evaluated suffix, one per specialized square, and Q slots in coefficient scratch. Exclude input pair caches, the output accumulator, column creation, binding, opening recovery, verifier and plan metadata. Static counts alone cannot predict timing.
 
@@ -58,10 +58,34 @@ python3 -B reports/sumcheck/impact.py target/phase5/memory5.tsv target/phase5/st
 wc -l target/phase5/*tsv
 ```
 
-With the archived run in `d=reports/sumcheck/runs/circuits/sc53-full` or the corresponding later directory, verify the analysis and selected heap rows with
+For `d=reports/sumcheck/runs/circuits/sc53-full`, `sc53-repeat` or `sc54-fast` in the same parent directory, verify the analysis and selected heap rows with
 
 ```sh
 python3 -B reports/sumcheck/coverage.py "${d##*/}" --suite full
 python3 -B reports/sumcheck/analysis5.py "$d/times.tsv" --out "$d" --audit
 python3 -B reports/sumcheck/impact.py "$d/memory5.tsv" "$d/stats5.tsv" --masks 0 127 --winners "$d/winners.tsv" | cmp - "$d/impact.tsv"
+```
+
+## Independent policy matrix
+
+SC55 reruns every switch combination with separate decisions for regrouping and affine cuts. Define logical bits 0–7 in the order sharing, commutation, factoring, simplification, regrouping cost, coefficient demand, materialization and affine cost. The recorded decimal mask encodes bit 7 as the XOR of the two cost decisions so that IDs 0–127 preserve the original behavior. The analysis converts to logical bits before attributing effects. The timing schedule includes all equivalent settings. The tracker lists each encoded mask with its logical options. The proof-only ratio remains the matched ordinary control divided by the candidate, within one recorded run.
+
+The full suite has 20 fixtures × (1 ordinary + 256 cold + 256 hot + 256 compile). This gives 15,380 timing cells and 215,320 raw blocks. For each policy and fixture there are eight single-bit comparisons of 128 matched pairs and 28 two-bit interactions over 64 backgrounds each. The two policy filters can both change work in 24 backgrounds. The separate four-way policy analysis compares the best of the shared settings with the best of the mixed settings per background. Treat this as a descriptive comparison over four options. Pair effects instead use every setting.
+
+Use the same [locked recording protocol](#reproduction) and [two Rust probe commands](#heap-and-work-counts) through the end of the Rust probe loop, at the SC55 implementation SHA. The two probes now run all 256 masks. Use these commands for the exported analysis.
+
+```sh
+p=reports/sumcheck
+d=$p/runs/circuits/sc55-policies
+python3 -B $p/coverage.py sc55-policies --suite policies
+python3 -B $p/analysis5.py $d/times.tsv --out $d --independent --audit
+python3 -B $p/policies.py $d/times.tsv --audit $d/policies.tsv
+python3 -B $p/impact256.py $d/memory5.tsv $d/stats5.tsv --winners $d/winners.tsv --extremes | cmp - $d/impact.tsv
+```
+
+Run the additional sensitivity checks at the report-bearing tip. They use exported medians and leave the selections unchanged. Compare A and B winners separately, check how many masks are within 1.05× of the best mean, and inspect variation between equivalent policies in the same traversal.
+
+```sh
+d=reports/sumcheck/runs/circuits/sc55-policies
+python3 -B reports/sumcheck/robust5.py "$d/times.tsv" --winners "$d/winners.tsv" --out "$d/robust" --audit
 ```

@@ -278,3 +278,7 @@ Separate compile time and retained plan space from proof execution. Large differ
 ## 2026-12-31 · SC54
 
 Retain the scheduling and support changes for lower setup cost. Hot proofs show no general gain. Preserve opaque shared sums and document missed reassociations. Clarify that SC53 ordering was a paired marginal across all backgrounds. [SC54](060-sc54.md)
+
+## 2026-12-31 · SC55
+
+Expose regrouping and affine cost decisions independently. Prefer the guarded residual sort because it recovers diamond sharing without widening powers. Keep the compiler opt-in. Factoring has the strongest pooled effect and combining it with columns often helps, but affine pricing regresses many settings. Freeze one choice per family and compilation policy before changing inputs. The [SC55 report](061-sc55.md) includes all inactive settings, time and space losses and order sensitivity.
