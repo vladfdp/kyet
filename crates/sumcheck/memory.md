@@ -212,18 +212,22 @@ Structural rewriting uses linear temporary gate metadata. At most ten
 regroupings follow local simplification. A candidate may have temporary
 dead gates before compaction. During compilation a dictionary, exact
 class indices, traversal queues, factor nominations and both old and
-candidate graphs can be live together. Only the final graph is retained.
+candidate graphs can be live together. The plan retains the residual
+graph. With affine cuts it also retains the `P` preparation gates,
+`m` output indices and one index per surviving original input.
 
 For `N = 2ⁿ` entries per input the original tables remain borrowed. Each of
 the `m` new affine columns retains `16N` bytes in addition to the originals.
-Their total payload is bounded by 64 MiB per proof. Temporary preparation
-uses up to `16 × W × P` bytes, where W is eight for N ≥ 8 and one
+Their total payload is bounded by 64 MiB per proof. The temporary tile
+payload is at most `16 × W × P` bytes, where W is eight for N ≥ 8 and one
 otherwise, and P is the number of preparation gates. Preparation scratch
 is gone before the first binding allocates `8N` bytes for each surviving
 original. New columns fold in place. If originals are omitted, keep n
 challenges for recovery and first release the working columns. Recompute
 omitted originals one at a time with a single half-table buffer. Every
 proof returns one field value per original input, including unused IDs.
+For `k` inputs this `16k`-byte output is live alongside the working columns
+and stays live during opening recovery.
 
 `round_work` reports per-suffix products and coefficient slots. Dense
 evaluation also holds two field values per working input. Add the message

@@ -33,7 +33,20 @@ WORKLOADS = (
     "diamonds/128/7/922/922/3/386/12",
     "distinct/128/7/1175/1169/3/130/64",
 )
+FROZEN = {
+    "copies": ("cold079", "hot095"),
+    "reversed": ("cold079", "hot095"),
+    "shared": ("cold206", "hot207"),
+    "grid": ("cold071", "hot198"),
+    "cancel": ("cold047", "hot060"),
+    "powers": ("cold108", "hot124"),
+    "affine": ("cold076", "hot221"),
+    "chain": ("cold208", "hot222"),
+    "diamonds": ("cold111", "hot111"),
+    "distinct": ("cold066", "hot211"),
+}
 MODES = {
+    "holdout": [],
     "baseline": ["ordinary", "reference"],
     "rewrite": ["ordinary"] + [f"cold{i:03}" for i in range(32)],
     "demand": ["ordinary", "cold000", "cold032", "cold008", "cold040", "cold031", "cold063"],
@@ -56,6 +69,14 @@ def require(ok, message):
 
 def expected(suite):
     """Enumerate all cases in forward order without consulting run metadata."""
+    if suite == "holdout":
+        labels = []
+        for work in (*WORKLOADS[10:], *WORKLOADS[:10]):
+            family, width, _, rest = work.split("/", 3)
+            n = 12 if width == "128" else 16
+            for mode in ["ordinary", *FROZEN[family]]:
+                labels.append(f"{family}/{width}/{n}/{rest}/{mode}")
+        return labels
     return [f"{work}/{mode}" for work in WORKLOADS for mode in MODES[suite]]
 
 
@@ -82,7 +103,7 @@ def audit(folder, suite):
     """Verify every archived median and ratio, returning exact per-order medians."""
     meta = json.loads((folder / "run.json").read_text(encoding="utf-8"))
     require(meta["name"] == folder.name and meta["suite"] == suite, "wrong run or suite")
-    require(meta["seed"] == "323d4cb1290009ae", "unexpected input seed")
+    require(meta["seed"] == ("7a216435ccc1e98b" if suite == "holdout" else "323d4cb1290009ae"), "unexpected input seed")
     cases = expected(suite)
     require(meta["cases"] == cases and len(set(cases)) == len(cases), "wrong case list")
     require(set(meta["orders"]) == {"a", "b"}, "expected exactly two orders")

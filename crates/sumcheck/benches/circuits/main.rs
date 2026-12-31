@@ -3,6 +3,8 @@
 #[path = "../../../../benches/common/mod.rs"]
 mod common;
 mod graph;
+mod holdout;
+use holdout::held_out;
 
 use common::{Inputs, binary64, quadratic128};
 use graph::{K, NAMES, circuit, stats};
@@ -162,13 +164,21 @@ fn main() {
     let reverse = has("--reverse");
     let suite = std::env::var("KYET_CIRCUIT_SUITE").unwrap_or_else(|_| "baseline".into());
     let mut cases = Vec::new();
-    for (w, n) in [(32, 9), (128, 7)] {
+    let holdout = suite == "holdout";
+    let seed = if holdout { 0x7a21_6435_ccc1_e98b } else { SEED };
+    let scales = if holdout {
+        [(128, 12), (32, 16)]
+    } else {
+        [(32, 9), (128, 7)]
+    };
+    for (w, n) in scales {
         for name in NAMES {
             cases.push((name, w, n));
         }
     }
     let mut modes = vec![String::from("ordinary")];
     match suite.as_str() {
+        "holdout" => {}
         "baseline" => modes.push("reference".into()),
         "rewrite" => modes.extend((0..32).map(|i| format!("cold{i:03}"))),
         "demand" => modes.extend([0, 32, 8, 40, 31, 63].map(|i| format!("cold{i:03}"))),
@@ -186,6 +196,17 @@ fn main() {
         modes.reverse();
     }
     for (name, w, n) in cases {
+        if holdout {
+            let (cold, hot) = held_out(name);
+            modes = vec![
+                String::from("ordinary"),
+                format!("cold{cold:03}"),
+                format!("hot{hot:03}"),
+            ];
+            if reverse {
+                modes.reverse();
+            }
+        }
         let c = circuit(name, w);
         let [g, live, depth, fan] = stats(&c);
         let d = c.degree_bound();
@@ -196,7 +217,7 @@ fn main() {
             }
             continue;
         }
-        let mut rng = Inputs::new(SEED);
+        let mut rng = Inputs::new(seed);
         let bits: Vec<_> = (0..K / 3)
             .map(|_| {
                 Mle::from_evaluations(rng.table(1 << n, |r| F2::from(r.word() & 1 == 1))).unwrap()

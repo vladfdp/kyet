@@ -22,6 +22,7 @@ local. Choose a message format and validate the instance before sampling.
 | A correct sum is already known | `Prover::with_claim` | Can recover a missing root coefficient immediately. |
 | The agreed claim is known only to the verifier | `Prover::new` | Compute the entire first message. |
 | A local loop has challenge and opening callbacks | `run_interactive` | Accept each message, sample, then check every original opening. |
+| A circuit has repeated expressions | [`CircuitPlan::new`](#reusing-a-circuit-plan), then `plan.prepare` | Compile once per circuit and variable count. Regenerate any affine tables for each proof. |
 | A diagnostic oracle is needed | `Prover::reference` | Full convolution, separate folds and normalized coefficients. |
 | Individual sums must be fixed before batching | `direct_claim` or `initial_claim` | A separate scan for each statement. |
 
@@ -345,7 +346,8 @@ disable automatic typed slices and keep the ordinary graph decisions.
 
 Compile a fixed circuit and variable count once with `CircuitPlan::new`.
 Each `prepare` accepts fresh tables in the original order, computes the sum
-and caches the first message. Keep the **original circuit and degree bound**
+and caches the first message when there are variables to bind. At zero
+variables, go directly to `finish`. Keep the **original circuit and degree bound**
 for verification and compression.
 
 Here `S = AB + CD` appears twice in `SE + F(DC + BA)`. The plan can recognize
@@ -400,5 +402,8 @@ root linear coefficient from the running claim.
 Budget separately for the plan, original inputs, other folds, messages
 and scratch. `finish` releases the working columns before evaluating any
 omitted originals one at a time. `cost` filters regrouping by estimated work.
-`materialize_cost` independently filters the affine columns. Compare complete proofs with
-`Prover::prepare`, including compilation if you use the plan only once.
+`materialize_cost` independently filters the affine columns. Both cost
+models assume dense coefficients even when `demand` is enabled. Compare
+complete proofs with `Prover::prepare`, including compilation if you use the
+plan only once. The [large circuit benchmarks](../../benches/README.md#large-arithmetic-circuits) describe how
+to compare options on ten families of graphs.

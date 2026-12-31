@@ -162,8 +162,8 @@ fn pass(
                 let before = terms.len();
                 dag.factor(&mut terms);
                 // Join a single residual pair of inputs before adding the
-                // extracted product. Reordering
-                // unrelated powers can widen their intermediate sums.
+                // extracted product. Reordering unrelated powers can
+                // widen their intermediate sums.
                 if options.cse
                     && options.commute
                     && terms.len() < before

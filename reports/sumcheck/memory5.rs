@@ -21,6 +21,8 @@ use kyet_sumcheck::{
 
 #[path = "../../crates/sumcheck/benches/circuits/graph.rs"]
 mod graph;
+#[path = "../../crates/sumcheck/benches/circuits/holdout.rs"]
+mod holdout;
 
 // Counters from crates/sumcheck/benches/heap/heap.rs.
 struct Counted;
@@ -303,10 +305,16 @@ fn main() {
          proof_peak_extra_bytes\tproof_allocation_calls\tproof_realloc_calls\tproof_requested_bytes\t\
          peak_extra_bytes\tallocation_calls\trealloc_calls\trequested_bytes\tend_live_bytes"
     );
-    for (w, n) in [(32, 9), (128, 7)] {
+    let testing = std::env::args().nth(1).is_some_and(|s| s == "--holdout");
+    let scales = if testing {
+        [(128, 12), (32, 16)]
+    } else {
+        [(32, 9), (128, 7)]
+    };
+    for (w, n) in scales {
         for name in NAMES {
             let c = circuit(name, w);
-            let mut rng = Inputs::new(SEED);
+            let mut rng = Inputs::new(if testing { 0x7a21_6435_ccc1_e98b } else { SEED });
             let bits: Vec<_> = (0..K / 3)
                 .map(|_| {
                     Mle::from_evaluations(rng.table(1 << n, |r| F2::from(r.word() & 1 == 1)))
@@ -331,8 +339,16 @@ fn main() {
             let point = rng.table(n, quadratic128);
             let x = Proof::new(&c, &tables, &point);
             probe(&x, name, w, None);
-            for mask in 0..=u8::MAX {
-                probe(&x, name, w, Some(mask));
+            if testing {
+                let (cold, hot) = holdout::held_out(name);
+                probe(&x, name, w, Some(cold));
+                if hot != cold {
+                    probe(&x, name, w, Some(hot));
+                }
+            } else {
+                for mask in 0..=u8::MAX {
+                    probe(&x, name, w, Some(mask));
+                }
             }
         }
     }

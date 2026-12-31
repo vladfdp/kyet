@@ -70,7 +70,8 @@ pub struct CircuitOptions {
     /// Caps the extra column payload at 64 MiB per proof.
     pub materialize: bool,
     /// When materializing affine columns, require predicted savings both
-    /// locally and over the selected set. Independent of regrouping cost.
+    /// locally and over the selected set. Uses a dense estimate even with
+    /// sparse demand. Independent of regrouping cost.
     pub materialize_cost: bool,
 }
 
@@ -89,7 +90,8 @@ pub struct CircuitOptions {
 /// let x = Mle::from_evaluations(vec![Q::ZERO,Q::ONE]).unwrap();
 /// let tables = [Table::Extension(&x)];
 /// let (sum,mut p) = plan.prepare(&tables)?;
-/// let mut v = Verifier::new(&c, 1, sum)?;
+/// assert_eq!(sum, Q::ZERO);
+/// let mut v = Verifier::new(&c, 1, Q::ZERO)?;
 /// v.receive_round(p.round_polynomial()?)?;
 /// let r = Q::ONE; // Fixed only for this example.
 /// p.bind(r)?;

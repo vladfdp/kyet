@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path("benches").resolve()))
 from record import run_settings
 from matrix import require, sources
 
-SUITES = ["baseline", "rewrite", "demand", "forms", "full", "policies"]
+SUITES = ["baseline", "rewrite", "demand", "forms", "full", "policies", "holdout"]
 DEST = Path("reports/sumcheck/runs/circuits")
 RAW = Path("target/bench-runs")
 COMMAND = ["cargo", "bench", "--locked", "-p", "kyet-sumcheck", "--bench", "circuits",
@@ -50,7 +50,7 @@ def measure(name, suite):
     out = RAW / name
     out.mkdir(parents=True)
     meta = dict(name=name, revision=rev, suite=suite, command=COMMAND, settings=settings,
-                seed="323d4cb1290009ae",
+                seed="7a216435ccc1e98b" if suite == "holdout" else "323d4cb1290009ae",
                 binary=digest, cases=cases, orders={})
     for key, args in [("a", []), ("b", ["--reverse"])]:
         path = out / (key + ".tsv")
@@ -69,7 +69,8 @@ def read(folder):
     """Validate metadata, Git source digests, exact traversal and sample counts."""
     meta = json.loads((folder / "run.json").read_text())
     rev, cases = meta["revision"], meta["cases"]
-    require(meta["seed"] == "323d4cb1290009ae" and meta["suite"] in SUITES, "fixture")
+    seed = "7a216435ccc1e98b" if meta["suite"] == "holdout" else "323d4cb1290009ae"
+    require(meta["seed"] == seed and meta["suite"] in SUITES, "fixture")
     require(re.fullmatch("[0-9a-f]{40}", rev) and meta["name"] == folder.name, "identity")
     require(re.fullmatch("[0-9a-f]{64}", meta["binary"]) and meta["command"] == COMMAND,
             "build metadata")

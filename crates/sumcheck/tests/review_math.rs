@@ -659,3 +659,88 @@ fn materializing_affine_columns_preserves_off_cube_products_and_input_order() {
         check!(trace, p);
     }
 }
+
+#[test]
+fn reused_plan_rebuilds_affine_columns_and_running_claims() {
+    use kyet_sumcheck::{CircuitOptions, CircuitPlan};
+
+    // (A+B)C cuts A+B and keeps C. Finish must recover A, B and the unused input.
+    let c = Circuit::new(
+        4,
+        vec![Input(0), Input(1), Add(0, 1), Input(2), Mul(2, 3)],
+        4,
+    )
+    .unwrap();
+    let options = CircuitOptions {
+        materialize: true,
+        demand: true,
+        ..Default::default()
+    };
+    let plan = CircuitPlan::new(&c, 3, options).unwrap();
+    assert_eq!(plan.materialized_columns(), 1);
+    assert_eq!((plan.round_work(false).0, plan.round_work(true).0), (4, 2));
+
+    // A = aX, B = hXY. Switch C from Z to YZ so the second round
+    // changes from a line to a quadratic with a nonzero linear term.
+    for (a, h, yz, point) in [
+        (b(2), q(0, 1), false, [q(4, 1), q(11, 7), q(9, 3)]),
+        (b(3), q(5, 7), true, [q(8, 3), q(1, 2), q(5, 4)]),
+    ] {
+        let base = Mle::from_evaluations([B::ZERO, a].repeat(4)).unwrap();
+        let wide = Mle::from_evaluations([Z, Z, Z, h].repeat(2)).unwrap();
+        let mask = if yz { 6 } else { 4 };
+        let bits =
+            Mle::from_evaluations((0..8).map(|i| F2::from(i & mask == mask)).collect()).unwrap();
+        let unused = Mle::from_evaluations(
+            (0usize..8)
+                .map(|i| F2::from(i.count_ones() % 2 == 1))
+                .collect(),
+        )
+        .unwrap();
+        let tables = [
+            Table::Base(&base),
+            Table::Extension(&wide),
+            Table::Bit(&bits),
+            Table::Bit(&unused),
+        ];
+        let trace = Trace::certify(&c, &tables, &point);
+        let [r, s, t] = point;
+        let ar = mul(Q::new(a, B::ZERO), r);
+        let hr = mul(h, r);
+        assert_eq!(
+            trace.openings,
+            [ar, mul(hr, s), if yz { mul(s, t) } else { t }, r + s + t]
+        );
+        let expected = if yz { vec![Z, ar, hr] } else { vec![ar, hr] };
+        assert_eq!(trace.messages[1].coefficients(), expected);
+
+        let (sum, p) = plan.prepare(&tables).unwrap();
+        assert_eq!(sum, if yz { Q::new(a, B::ZERO) + h } else { h });
+        assert_eq!(sum, trace.claims[0]);
+        check!(trace, p);
+    }
+}
+
+#[test]
+fn copied_subtrees_cost_as_little_as_explicit_sharing() {
+    use kyet_sumcheck::{CircuitOptions, CircuitPlan};
+
+    for (width, n) in [(32, 9), (128, 7)] {
+        let shared = graph::circuit("shared", width);
+        let explicit = CircuitPlan::new(&shared, n, CircuitOptions::default()).unwrap();
+        let options = CircuitOptions {
+            cse: true,
+            commute: true,
+            ..Default::default()
+        };
+        for name in ["copies", "reversed"] {
+            let graph = graph::circuit(name, width);
+            let original = CircuitPlan::new(&graph, n, CircuitOptions::default()).unwrap();
+            let merged = CircuitPlan::new(&graph, n, options).unwrap();
+            for later in [false, true] {
+                assert_eq!(merged.round_work(later), explicit.round_work(later));
+                assert!(merged.round_work(later).0 < original.round_work(later).0);
+            }
+        }
+    }
+}
