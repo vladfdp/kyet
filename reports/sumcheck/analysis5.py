@@ -40,6 +40,11 @@ MASKS = range(1 << len(BITS))
 MARGIN = Fraction(21, 20)
 
 
+def logical(mask):
+    """Convert between recorded IDs and independent switch bits (an involution)."""
+    return mask ^ 128 if len(BITS) == 8 and mask & 16 else mask
+
+
 def modes(policy):
     """Return all strategies under one compilation policy."""
     return [f"{policy}{i:03}" for i in MASKS]
@@ -49,7 +54,7 @@ def label(mode):
     """Expand a decimal mask in low-to-high bit order."""
     if mode == "ordinary":
         return "ordinary"
-    mask = int(mode[-3:])
+    mask = logical(int(mode[-3:]))
     return " + ".join(bit for i, bit in enumerate(BITS) if mask & (1 << i)) or "no switches"
 
 
@@ -108,8 +113,8 @@ def ratios(times, baseline, candidate):
 
 
 def effects(times, policy):
-    """Compare 64 matched backgrounds per bit and 32 per pair of bits."""
-    keys = modes(policy)
+    """Compare all matched backgrounds per bit and per pair of bits."""
+    keys = [f"{policy}{logical(m):03}" for m in MASKS]
     single = []
     joint = []
     for i, name in enumerate(BITS):
@@ -138,7 +143,7 @@ def effects(times, policy):
 def winner(strata, policy):
     """Maximize the product of four exact speedups before taking the fourth root."""
     # Ties prefer ordinary, then fewer enabled switches and lower mask ID.
-    candidates = ["ordinary", *sorted(modes(policy), key=lambda m: int(m[-3:]).bit_count())]
+    candidates = ["ordinary", *sorted(modes(policy), key=lambda m: logical(int(m[-3:])).bit_count())]
     scores = {
         mode: math.prod(r for t in strata for r in ratios(t, "ordinary", mode))
         for mode in candidates
@@ -205,11 +210,16 @@ def render(data, all_masks=False):
 def main():
     """Write new TSVs or check existing artifacts byte for byte."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    global BITS, MASKS
+    parser.add_argument("--independent", action="store_true", help="use the 256-mask policies suite")
     parser.add_argument("times", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--audit", action="store_true")
     parser.add_argument("--all-masks", action="store_true", help="include every mode in breakdown.tsv")
     args = parser.parse_args()
+    if args.independent:
+        BITS = (*BITS[:4], "regrouping filter", *BITS[5:], "affine filter")
+        MASKS = range(256)
     outputs = render(load(args.times), args.all_masks)
     if not args.audit:
         args.out.mkdir(parents=True, exist_ok=True)

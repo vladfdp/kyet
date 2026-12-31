@@ -38,6 +38,9 @@ MODES = {
     "rewrite": ["ordinary"] + [f"cold{i:03}" for i in range(32)],
     "demand": ["ordinary", "cold000", "cold032", "cold008", "cold040", "cold031", "cold063"],
     "forms": ["ordinary", "cold000", "cold064", "cold080", "cold031", "cold095", "cold063", "cold127"],
+    "policies": ["ordinary"] + [
+        f"{mode}{i:03}" for mode in ("cold","hot","compile") for i in range(256)
+    ],
     "full": ["ordinary"] + [
         f"{mode}{i:03}" for mode in ("cold", "hot", "compile") for i in range(128)
     ],

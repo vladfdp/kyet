@@ -660,3 +660,5 @@ The `demand` suite toggles bit 5, sparse coefficient demand, against dense convo
 The `forms` suite toggles bit 6, materialization of affine boundaries. Preparation, folding new columns and returning every original opening are all charged to the proof. Only gates of structural degree one may become new columns.
 
 The `full` suite crosses all 128 masks with three timing boundaries. Cold includes a new plan for each proof. Hot reuses the public graph plan across proofs but regenerates any witness-dependent columns. Compile measures only plan construction and disposal, with one full transcript preflight outside timing. Compare cold and hot directly with the ordinary control in each order. Compilation alone has no proof speedup.
+
+The `policies` suite measures all 256 masks. The two cost filters can be selected independently. Bit 4 controls regrouping and bit 4 XOR bit 7 controls affine materialization. This numbering preserves all earlier IDs. The public Rust options simply expose the two booleans `cost` and `materialize_cost`.

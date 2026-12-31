@@ -132,6 +132,8 @@ fn options(mask: u8) -> CircuitOptions {
         factor: mask & 4 != 0,
         simplify: mask & 8 != 0,
         cost: mask & 16 != 0,
+        // Bit 7 inverts the formerly shared filter for affine columns.
+        materialize_cost: (mask & 16 != 0) ^ (mask & 128 != 0),
         demand: mask & 32 != 0,
         materialize: mask & 64 != 0,
     }
@@ -171,9 +173,10 @@ fn main() {
         "rewrite" => modes.extend((0..32).map(|i| format!("cold{i:03}"))),
         "demand" => modes.extend([0, 32, 8, 40, 31, 63].map(|i| format!("cold{i:03}"))),
         "forms" => modes.extend([0, 64, 80, 31, 95, 63, 127].map(|i| format!("cold{i:03}"))),
-        "full" => {
+        "full" | "policies" => {
+            let count = if suite == "full" { 128 } else { 256 };
             for mode in ["cold", "hot", "compile"] {
-                modes.extend((0..128).map(|i| format!("{mode}{i:03}")));
+                modes.extend((0..count).map(|i| format!("{mode}{i:03}")));
             }
         }
         _ => panic!("unknown suite"),

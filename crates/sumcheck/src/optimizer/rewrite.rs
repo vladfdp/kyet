@@ -16,13 +16,18 @@ use crate::{Circuit, Error, Gate, Gate::*, expression::MAX_DEGREE};
 /// Returns an equivalent DAG in the original input order.
 ///
 /// First do local rewrites, so shared sums are visible before reassociation.
-/// A linear scan of the structural classes marks only sums with cancellation,
+/// The first pass matches differently associated sums in O(g log g).
+/// A linear scan of the structural classes marks other sums with cancellation,
 /// constant folding, Frobenius or common-factor opportunities for another pass.
 /// At most log₂(MAX_DEGREE) such passes keep planning O(g log g) in the
 /// original gate count g. Temporary storage is O(g), including rejected DAGs.
 pub(super) fn rewrite(c: &Circuit<Q>, options: CircuitOptions) -> Result<Circuit<Q>, Error> {
-    if !(options.cse || options.commute || options.factor || options.simplify) {
-        return Ok(c.clone());
+    if !(options.cse || options.factor || options.simplify) {
+        return if options.commute {
+            ordered(c)
+        } else {
+            Ok(c.clone())
+        };
     }
     let (mut current, mut schedule) = pass(c, options, &uses(c.gates(), c.output()))?;
     for _ in 0..MAX_DEGREE.ilog2() {
@@ -42,6 +47,25 @@ pub(super) fn rewrite(c: &Circuit<Q>, options: CircuitOptions) -> Result<Circuit
         schedule = again;
     }
     Ok(current)
+}
+
+// Ordering alone needs neither structural classes nor a dictionary.
+fn ordered(c: &Circuit<Q>) -> Result<Circuit<Q>, Error> {
+    let users = uses(c.gates(), c.output());
+    let mut ids = vec![0; c.output() + 1];
+    let mut gates = Vec::with_capacity(users.iter().filter(|&&u| u != Use::Dead).count());
+    for (id, &gate) in c.gates().iter().enumerate() {
+        if users[id] == Use::Dead {
+            continue;
+        }
+        ids[id] = gates.len();
+        gates.push(match remap(gate, &ids) {
+            Add(a, b) if a > b => Add(b, a),
+            Mul(a, b) if a > b => Mul(b, a),
+            g => g,
+        });
+    }
+    Circuit::new(c.input_count(), gates, ids[c.output()])
 }
 
 // Charge each live gate once, even when several other gates use it.
@@ -135,7 +159,23 @@ fn pass(
                 dag.simplify(&mut terms);
             }
             if options.factor {
+                let before = terms.len();
                 dag.factor(&mut terms);
+                // Join a single residual pair of inputs before adding the
+                // extracted product. Reordering
+                // unrelated powers can widen their intermediate sums.
+                if options.cse
+                    && options.commute
+                    && terms.len() < before
+                    && terms.len() == 3
+                    && terms
+                        .iter()
+                        .filter(|&&i| matches!(dag.gates[i], Input(_)))
+                        .count()
+                        == 2
+                {
+                    terms.sort_unstable_by_key(|&i| (!matches!(dag.gates[i], Input(_)), i));
+                }
             }
             ids[id] = dag.join(&terms);
         } else {
@@ -378,16 +418,24 @@ impl Builder {
                 }
             });
         }
-        let mut groups: Vec<_> = groups.into_values().filter(|g| g.len() > 1).collect();
+        let mut groups: Vec<_> = groups
+            .into_iter()
+            .filter(|(_, g)| g.len() > 1)
+            .map(|(class, g)| {
+                // Count all reassociations so swapping the first two addends
+                // cannot change the cost of the same candidate group.
+                let nested = g.iter().filter(|p| p.outer.is_some()).count();
+                ((Reverse(g.len()), nested, class), g)
+            })
+            .collect();
         if groups.is_empty() {
             return;
         }
-        // Prefer larger groups, then factors requiring no reassociation.
-        groups.sort_unstable_by_key(|g| (Reverse(g.len()), g[0].outer.is_some(), g[0].factor));
+        groups.sort_unstable_by_key(|(key, _)| *key);
         let mut taken = vec![false; terms.len()];
         let mut result = Vec::new();
         let mut residuals = Vec::new();
-        for mut group in groups {
+        for (_, mut group) in groups {
             group.retain(|p| !taken[p.index]);
             if group.len() < 2 {
                 continue;
@@ -528,5 +576,131 @@ mod scheduling {
                 Mul(6, 7),
             ]
         );
+    }
+}
+
+#[cfg(test)]
+mod shared_sums {
+    use super::*;
+    use kyet_field::Binary64 as B;
+
+    const Y: Q = Q::new(B::ZERO, B::ONE);
+
+    fn options(commute: bool) -> CircuitOptions {
+        CircuitOptions {
+            cse: true,
+            factor: true,
+            commute,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn two_signatures_can_share_an_opaque_sum() {
+        // S = A+B. Match (S+(C+D))E + ((S+C)+D)F without inlining S.
+        let c = Circuit::new(
+            6,
+            vec![
+                Input(0),
+                Input(1),
+                Input(2),
+                Input(3),
+                Input(4),
+                Input(5),
+                Add(0, 1),
+                Add(2, 3),
+                Add(6, 7),
+                Mul(8, 4),
+                Add(6, 2),
+                Add(10, 3),
+                Mul(11, 5),
+                Add(9, 12),
+            ],
+            13,
+        )
+        .unwrap();
+        for commute in [false, true] {
+            let opts = options(commute);
+            let (_, next) = pass(&c, opts, &uses(c.gates(), c.output())).unwrap();
+            let next = next.unwrap();
+            assert!(next[6] == Use::Boundary);
+            assert!(next[7] == Use::Inline && next[10] == Use::Inline);
+            assert!(next[8] == Use::Associate && next[11] == Use::Associate);
+            let out = rewrite(&c, opts).unwrap();
+            assert_eq!(
+                out.gates().iter().filter(|g| matches!(g, Mul(..))).count(),
+                1
+            );
+            let input = [Q::ONE, Y, Y.square(), Q::ZERO, Y, Q::ONE];
+            let [a, b, x, d, e, f] = input;
+            assert_eq!(out.evaluate(&input), Ok((a + b + x + d) * (e + f)));
+        }
+    }
+
+    #[test]
+    fn a_product_consumer_keeps_a_shared_sum_opaque() {
+        // (A+(B+C))D + ((A+B)+C)E + (B+C)F. Expanding B+C would
+        // match the first two factors by duplicating the shared sum.
+        let c = Circuit::new(
+            6,
+            vec![
+                Input(0),
+                Input(1),
+                Input(2),
+                Input(3),
+                Input(4),
+                Input(5),
+                Add(1, 2),
+                Add(0, 6),
+                Mul(7, 3),
+                Add(0, 1),
+                Add(9, 2),
+                Mul(10, 4),
+                Mul(6, 5),
+                Add(8, 11),
+                Add(13, 12),
+            ],
+            14,
+        )
+        .unwrap();
+        let users = uses(c.gates(), c.output());
+        assert!(users[6] == Use::Boundary && users[9] == Use::OneAdd);
+        for commute in [false, true] {
+            let (_, next) = pass(&c, options(commute), &users).unwrap();
+            assert!(next.is_none());
+        }
+    }
+
+    #[test]
+    fn signatures_distinguish_multiplicities_even_at_equal_length() {
+        // S = A+B. The leaves [S,C,C] and [S,C,S] have the same
+        // support. With simplification off they must stay distinct.
+        let c = Circuit::new(
+            5,
+            vec![
+                Input(0),
+                Input(1),
+                Input(2),
+                Input(3),
+                Input(4),
+                Add(0, 1),
+                Add(2, 2),
+                Add(5, 6),
+                Mul(7, 3),
+                Add(5, 2),
+                Add(9, 5),
+                Mul(10, 4),
+                Add(8, 11),
+            ],
+            12,
+        )
+        .unwrap();
+        for commute in [false, true] {
+            let (out, next) = pass(&c, options(commute), &uses(c.gates(), c.output())).unwrap();
+            assert!(next.is_none());
+            let input = [Q::ONE, Y, Y.square(), Y, Q::ONE];
+            let [a, b, x, d, e] = input;
+            assert_eq!(out.evaluate(&input), Ok((a + b) * d + x * e));
+        }
     }
 }

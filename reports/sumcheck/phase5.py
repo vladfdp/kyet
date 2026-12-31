@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path("benches").resolve()))
 from record import run_settings
 from matrix import require, sources
 
-SUITES = ["baseline", "rewrite", "demand", "forms", "full"]
+SUITES = ["baseline", "rewrite", "demand", "forms", "full", "policies"]
 DEST = Path("reports/sumcheck/runs/circuits")
 RAW = Path("target/bench-runs")
 COMMAND = ["cargo", "bench", "--locked", "-p", "kyet-sumcheck", "--bench", "circuits",

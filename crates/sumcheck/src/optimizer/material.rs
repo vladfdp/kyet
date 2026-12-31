@@ -126,19 +126,27 @@ impl Material {
         }
         let (prepare, keep) = partition(c, &cuts);
         let mut columns = vec![usize::MAX; c.input_count()];
-        let mut saved = 0u64;
+        // Dense evaluation loads two endpoints per public ID, even for
+        // unused inputs. Deduct each surviving pair only on its first use.
+        let mut saved = 2 * c.input_count() as u64;
         let mut build = 0u64;
         for id in 0..cuts.len() {
             if keep[id]
                 && let Input(i) = c.gates()[id]
+                && columns[i] == usize::MAX
             {
                 columns[i] = 0;
+                saved -= 2;
             }
             if prepare[id] {
                 let (pair, row) = prices(c, id);
                 build += row;
                 if !keep[id] || cuts[id] {
-                    saved += pair;
+                    // Each removed input gate still saves its own slope.
+                    saved += match c.gates()[id] {
+                        Input(_) => 1,
+                        _ => pair,
+                    };
                 }
             }
         }

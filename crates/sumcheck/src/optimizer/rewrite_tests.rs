@@ -17,6 +17,7 @@ fn run(c: &Circuit<Q>, flags: u8) -> Circuit<Q> {
         cost: flags & COST != 0,
         demand: false,
         materialize: false,
+        materialize_cost: false,
     };
     let result = rewrite(c, options).unwrap();
     assert_eq!(result.input_count(), c.input_count());
@@ -326,4 +327,162 @@ fn same_factor_in_two_term_positions_is_a_group() {
     let c = Circuit::new(1, vec![Input(0), Mul(0, 0), Add(1, 1)], 2).unwrap();
     let result = run(&c, FACTOR);
     assert_eq!(result.gates(), &[Input(0), Add(0, 0), Mul(0, 1)]);
+}
+#[test]
+fn factor_ties_count_all_nested_nominations_in_either_sum_order() {
+    // In ((AB)C + AE + CD)·AB, A and C each cover two terms.
+    // Taking C leaves the outer product's AB available in C(AB + D).
+    // Taking A builds BC and still needs AB for the outer product.
+    for pair in [Add(6, 7), Add(7, 6)] {
+        let c = Circuit::new(
+            5,
+            vec![
+                Input(0),
+                Input(1),
+                Input(2),
+                Input(3),
+                Input(4),
+                Mul(0, 1),
+                Mul(5, 2),
+                Mul(0, 4),
+                Mul(2, 3),
+                pair,
+                Add(9, 8),
+                Mul(10, 5),
+            ],
+            11,
+        )
+        .unwrap();
+        assert_eq!(products(&c), 5);
+        for flags in (0..32).filter(|&f| f & FACTOR != 0) {
+            let result = run(&c, flags);
+            assert_eq!(products(&result), 4, "{pair:?}, flags {flags}");
+            assert!(work(&result, false) < work(&c, false));
+        }
+    }
+}
+
+#[test]
+fn equally_direct_factors_use_the_class_even_without_sharing() {
+    // In (AC + AD + CE)·CE both choices are direct. A has the first
+    // structural class, but its copy in AC has a later gate ID than C.
+    // Taking A saves one product because CE is already needed outside.
+    for pair in [Add(5, 6), Add(6, 5)] {
+        let c = Circuit::new(
+            4,
+            vec![
+                Input(0),
+                Input(1),
+                Input(2),
+                Input(3),
+                Input(0),
+                Mul(4, 1),
+                Mul(0, 2),
+                Mul(1, 3),
+                pair,
+                Add(8, 7),
+                Mul(9, 7),
+            ],
+            10,
+        )
+        .unwrap();
+        for flags in [FACTOR, FACTOR | COST, FACTOR | COMMUTE] {
+            assert_eq!(products(&run(&c, flags)), 3, "{pair:?}, flags {flags}");
+        }
+    }
+}
+
+#[test]
+fn commute_only_remaps_live_gate_ids_and_preserves_input_ids() {
+    let c = Circuit::new(
+        5,
+        vec![
+            Input(1),
+            Input(4),
+            Input(2),
+            Constant(Q::ONE),
+            Mul(3, 1),
+            Mul(3, 1),
+            Add(4, 0),
+            Add(5, 4),
+            Add(7, 1),
+            Mul(8, 8),
+            Add(9, 2),
+        ],
+        9,
+    )
+    .unwrap();
+    let expected = Circuit::new(
+        5,
+        vec![
+            Input(4),
+            Constant(Q::ONE),
+            Mul(0, 1),
+            Mul(0, 1),
+            Add(2, 3),
+            Add(0, 4),
+            Mul(5, 5),
+        ],
+        6,
+    )
+    .unwrap();
+    for flags in [COMMUTE, COMMUTE | COST] {
+        assert_eq!(run(&c, flags), expected);
+        assert_eq!(run(&expected, flags), expected);
+    }
+}
+#[test]
+fn factored_diamonds_share_the_residual_input_sum_across_stages() {
+    // Each stage takes (v·x + u) + (v·y + w) to v·(x+y) + (u+w).
+    // Reverse u and w at the second stage. The two constant sums are
+    // distinct, nonzero and nonunit even with constant folding enabled.
+    let scalar = |x: u64| {
+        Constant(Q::new(
+            B::from_bits(x).unwrap(),
+            B::from_bits(x << 1).unwrap(),
+        ))
+    };
+    let c = Circuit::new(
+        4,
+        vec![
+            Input(0),
+            Input(1),
+            Input(2),
+            Input(3),
+            Mul(0, 1),
+            scalar(2),
+            scalar(4),
+            Mul(4, 5),
+            Mul(4, 6),
+            Add(7, 2),
+            Add(8, 3),
+            Add(9, 10),
+            scalar(8),
+            scalar(16),
+            Mul(11, 12),
+            Mul(11, 13),
+            Add(14, 3),
+            Add(15, 2),
+            Add(16, 17),
+        ],
+        18,
+    )
+    .unwrap();
+    for extra in [0, SIMPLIFY, COST, SIMPLIFY | COST] {
+        let result = run(&c, CSE | COMMUTE | FACTOR | extra);
+        assert_eq!(products(&result), 3);
+        let mut sums = result
+            .gates()
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &gate)| (gate == Add(2, 3)).then_some(i));
+        let shared = sums.next().expect("missing joint input sum");
+        assert!(sums.next().is_none());
+        let parents = result
+            .gates()
+            .iter()
+            .filter(|&&gate| matches!(gate, Add(a, b) if a == shared || b == shared))
+            .count();
+        assert_eq!(parents, 2);
+    }
 }

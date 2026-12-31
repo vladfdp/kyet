@@ -237,6 +237,8 @@ fn options(mask: u8) -> CircuitOptions {
         factor: mask & 4 != 0,
         simplify: mask & 8 != 0,
         cost: mask & 16 != 0,
+        // Bit 7 inverts the formerly shared filter for affine columns.
+        materialize_cost: (mask & 16 != 0) ^ (mask & 128 != 0),
         demand: mask & 32 != 0,
         materialize: mask & 64 != 0,
     }
@@ -329,7 +331,7 @@ fn main() {
             let point = rng.table(n, quadratic128);
             let x = Proof::new(&c, &tables, &point);
             probe(&x, name, w, None);
-            for mask in 0..128 {
+            for mask in 0..=u8::MAX {
                 probe(&x, name, w, Some(mask));
             }
         }

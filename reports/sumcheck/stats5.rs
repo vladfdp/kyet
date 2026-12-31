@@ -1,4 +1,4 @@
-//! Static circuit-plan counts for the 20 benchmark fixtures and 128 masks.
+//! Static circuit-plan counts for the 20 benchmark fixtures and 256 masks.
 //! Build with rustc --edition=2024 -O and --extern for kyet_field and
 //! kyet_sumcheck from the same revision. The output is tab-separated.
 //!
@@ -34,6 +34,8 @@ fn counts(c: &Circuit<Q>, n: usize, mask: usize) -> Counts {
         factor: mask & 4 != 0,
         simplify: mask & 8 != 0,
         cost: mask & 16 != 0,
+        // Bit 7 inverts the formerly shared filter for affine columns.
+        materialize_cost: (mask & 16 != 0) ^ (mask & 128 != 0),
         demand: mask & DEMAND != 0,
         materialize: mask & MATERIALIZE != 0,
     };
@@ -67,7 +69,7 @@ fn schoolbook(c: &Circuit<Q>) -> (usize, usize) {
     (products, widths.iter().sum())
 }
 
-fn check(name: &str, w: usize, n: usize, c: &Circuit<Q>, plans: &[Counts; 128]) {
+fn check(name: &str, w: usize, n: usize, c: &Circuit<Q>, plans: &[Counts; 256]) {
     assert_eq!(plans[0].gates, c.gates().len());
     assert_eq!(plans[0].first, schoolbook(c));
     assert_eq!(plans[0], plans[16]); // Cost alone has no rewrite to filter.
@@ -154,5 +156,5 @@ fn main() {
             }
         }
     }
-    assert_eq!(rows, 2560);
+    assert_eq!(rows, 5120);
 }

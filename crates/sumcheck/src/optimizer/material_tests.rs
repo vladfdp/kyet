@@ -168,3 +168,51 @@ fn maximum_depth_affine_output_uses_one_column() {
     assert_eq!(plan.count(), 1);
     assert_eq!(plan.program.len(), 65_536);
 }
+
+#[test]
+fn aggregate_counts_endpoint_pairs_by_id_and_slopes_by_gate() {
+    // At N=16 a four-term sum costs 263 units to prepare, scan and fold.
+    // Four distinct IDs save 18 × 15 units, three save only 16 × 15.
+    // At N=8 all five slopes matter to clear 143 units with four IDs.
+    for (ids, n, accept) in [
+        (&[0, 1, 0, 2][..], 4, false),
+        (&[0, 1, 3, 2], 4, true),
+        (&[0, 1, 0, 2, 3], 3, true),
+    ] {
+        let mut gates: Vec<_> = ids.iter().copied().map(Input).collect();
+        let mut sum = 0;
+        for i in 1..ids.len() {
+            gates.push(Add(sum, i));
+            sum = gates.len() - 1;
+        }
+        let count = ids.iter().copied().max().unwrap() + 1;
+        let c = Circuit::new(count, gates, sum).unwrap();
+        assert!(select(&c, 1, true)[sum]);
+        assert_eq!(Material::new(&c, n, true).unwrap().is_some(), accept);
+        assert_eq!(Material::new(&c, n, false).unwrap().unwrap().count(), 1);
+    }
+}
+
+#[test]
+fn retained_aliases_still_require_one_pair() {
+    // A separate product reads ID zero twice outside the affine sum.
+    // Crediting that pair would accept width four. Deducting it twice
+    // would reject width five.
+    for width in [4, 5] {
+        let mut gates: Vec<_> = (0..width).map(Input).collect();
+        let mut sum = 0;
+        for i in 1..width {
+            gates.push(Add(sum, i));
+            sum = gates.len() - 1;
+        }
+        let x = gates.len();
+        gates.extend([Input(0), Input(0), Mul(x, x + 1), Mul(sum, x + 2)]);
+        let c = Circuit::new(width, gates, x + 3).unwrap();
+        assert!(select(&c, 1, true)[sum]);
+        let filtered = Material::new(&c, 4, true).unwrap();
+        assert_eq!(filtered.is_some(), width == 5);
+        let forced = Material::new(&c, 4, false).unwrap().unwrap();
+        assert_eq!(forced.sources(), [0]);
+        assert_eq!(forced.count(), 1);
+    }
+}

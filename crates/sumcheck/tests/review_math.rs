@@ -486,13 +486,15 @@ fn check_circuit_masks(c: &Circuit<Q>, point: &[Q], r: &mut Random) {
         .take(c.input_count())
         .collect();
     let trace = Trace::certify(c, &tables, point);
-    for mask in 0..128 {
+    for mask in 0..=u8::MAX {
         let options = CircuitOptions {
             cse: mask & 1 != 0,
             commute: mask & 2 != 0,
             factor: mask & 4 != 0,
             simplify: mask & 8 != 0,
             cost: mask & 16 != 0,
+            // Bit 7 inverts the formerly shared filter for affine columns.
+            materialize_cost: (mask & 16 != 0) ^ (mask & 128 != 0),
             demand: mask & 32 != 0,
             materialize: mask & 64 != 0,
         };
@@ -501,7 +503,7 @@ fn check_circuit_masks(c: &Circuit<Q>, point: &[Q], r: &mut Random) {
         assert_eq!(
             sum,
             trace.claims[0],
-            "mask {mask:07b}, graph {:?}",
+            "mask {mask:08b}, graph {:?}",
             graph::stats(c)
         );
         // Use the original degree bound for both verifiers even if the plan
@@ -634,22 +636,26 @@ fn materializing_affine_columns_preserves_off_cube_products_and_input_order() {
     assert_eq!(trace.messages[1].coefficients(), &[Z, ab]);
     assert_eq!(trace.claims, [Z, ab, mul(ab, s)]);
     assert_eq!(trace.openings, [unused, s, k, r + s, O + r, k + r]);
-    for mask in 0..128 {
+    for mask in 0..=u8::MAX {
         let options = CircuitOptions {
             cse: mask & 1 != 0,
             commute: mask & 2 != 0,
             factor: mask & 4 != 0,
             simplify: mask & 8 != 0,
             cost: mask & 16 != 0,
+            // Bit 7 inverts the formerly shared filter for affine columns.
+            materialize_cost: (mask & 16 != 0) ^ (mask & 128 != 0),
             demand: mask & 32 != 0,
             materialize: mask & 64 != 0,
         };
         let plan = CircuitPlan::new(&c, point.len(), options).unwrap();
-        if options.materialize && !options.cost {
-            assert_eq!(plan.materialized_columns(), 1, "mask {mask:07b}");
-        }
+        assert_eq!(
+            plan.materialized_columns(),
+            usize::from(options.materialize && !options.materialize_cost),
+            "mask {mask:08b}"
+        );
         let (sum, p) = plan.prepare(&tables).unwrap();
-        assert_eq!(sum, Z, "mask {mask:07b}");
+        assert_eq!(sum, Z, "mask {mask:08b}");
         check!(trace, p);
     }
 }

@@ -59,16 +59,19 @@ pub struct CircuitOptions {
     /// sums of squares and specialize square evaluation in characteristic two.
     pub simplify: bool,
     /// Stop regrouping when the estimated coefficient writes plus field
-    /// products increase. This heuristic does not model elapsed time.
+    /// products increase. This heuristic models dense convolution with
+    /// optional specialized squares. It ignores demand, cuts and setup time.
     pub cost: bool,
     /// Compute sparse coefficient support and propagate demand from the root.
     /// Later rounds can recover the root linear term from the preceding
     /// message when the output supports that power.
     pub demand: bool,
     /// Build extension tables for selected affine gates before the first round.
-    /// With the cost filter, require both local and overall predicted savings.
     /// Caps the extra column payload at 64 MiB per proof.
     pub materialize: bool,
+    /// When materializing affine columns, require predicted savings both
+    /// locally and over the selected set. Independent of regrouping cost.
+    pub materialize_cost: bool,
 }
 
 /// Reuses a compiled circuit across independent proofs of the same shape.
@@ -116,7 +119,7 @@ impl<'a> CircuitPlan<'a> {
         c.first_fold_bytes(n)?;
         let graph = rewrite::rewrite(c, options)?;
         let material = if options.materialize {
-            Material::new(&graph, n, options.cost)?
+            Material::new(&graph, n, options.materialize_cost)?
         } else {
             None
         };
@@ -487,5 +490,227 @@ mod tests {
             p.bind(Q::ZERO).unwrap();
         }
         assert!(p.finish().unwrap().is_empty());
+    }
+}
+#[cfg(test)]
+mod policy_tests {
+    use super::*;
+    use Gate::*;
+    use kyet_field::Binary64 as B;
+
+    // The historical masks use the same filter setting for both passes.
+    fn options(mask: u8) -> CircuitOptions {
+        let cost = mask & 16 != 0;
+        CircuitOptions {
+            cse: mask & 1 != 0,
+            commute: mask & 2 != 0,
+            factor: mask & 4 != 0,
+            simplify: mask & 8 != 0,
+            cost,
+            demand: mask & 32 != 0,
+            materialize: mask & 64 != 0,
+            materialize_cost: cost ^ (mask & 128 != 0),
+        }
+    }
+
+    // (AB + AC)(AB · AC)(D + E). Factoring adds a product because AB
+    // and AC remain live. Both B + C and D + E are cheap affine sums.
+    fn shared_products() -> Circuit<Q> {
+        Circuit::new(
+            5,
+            vec![
+                Input(0),
+                Input(1),
+                Input(2),
+                Input(3),
+                Input(4),
+                Mul(0, 1),
+                Mul(0, 2),
+                Add(5, 6),
+                Mul(5, 6),
+                Mul(7, 8),
+                Add(3, 4),
+                Mul(9, 10),
+            ],
+            11,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn regrouping_and_affine_filters_act_independently() {
+        let c = shared_products();
+        // On the first suffix A = B = D = X, C = 1 + X and E = 0.
+        // AC vanishes at both endpoints, but its product with AB gives
+        // a nonzero polynomial. The second suffix contributes nothing.
+        let (z, o) = (Q::ZERO, Q::ONE);
+        let x = Mle::from_evaluations(vec![z, o, z, z]).unwrap();
+        let y = Mle::from_evaluations(vec![o, z, z, z]).unwrap();
+        let zero = Mle::from_evaluations(vec![z; 4]).unwrap();
+        let tables = [&x, &x, &y, &x, &zero].map(Table::Extension);
+
+        for (mask, gates, columns, products) in [
+            (68, 11, 2, 50),  // neither filter
+            (84, 12, 0, 46),  // both filters
+            (196, 13, 0, 50), // affine filter only
+            (212, 10, 1, 46), // regrouping filter only
+        ] {
+            let plan = CircuitPlan::new(&c, 2, options(mask)).unwrap();
+            assert_eq!(plan.gate_count(), gates, "mask {mask}");
+            assert_eq!(plan.materialized_columns(), columns, "mask {mask}");
+            assert_eq!(plan.round_work(false).0, products, "mask {mask}");
+            assert_eq!(plan.graph.circuit().degree_bound(), 7, "mask {mask}");
+            if let Some(m) = plan.graph.material() {
+                assert_eq!(m.sources(), [0, 1, 2], "mask {mask}");
+            }
+            let (claim, mut prover) = plan.prepare(&tables).unwrap();
+            assert_eq!(claim, z, "mask {mask}");
+            let first = prover.round_polynomial().unwrap();
+            assert_eq!(first.coefficients(), &[z, z, z, z, z, o, o], "mask {mask}");
+        }
+    }
+
+    #[test]
+    fn redundant_high_masks_reproduce_historical_plans() {
+        // A sufficiently long constant scaling chain pays for a column
+        // even with the affine filter enabled. No originals remain live.
+        let y = Q::new(B::ZERO, B::ONE);
+        let mut gates = vec![Input(0), Constant(y)];
+        for i in [0, 2, 3, 4, 5, 6] {
+            gates.push(Mul(i, 1));
+        }
+        let scaled = Circuit::new(1, gates, 7).unwrap();
+        let sparse = Circuit::new(
+            2,
+            vec![
+                Input(0),
+                Input(1),
+                Add(1, 0),
+                Mul(2, 2),
+                Mul(3, 3),
+                Mul(3, 4),
+            ],
+            5,
+        )
+        .unwrap();
+        for c in [shared_products(), scaled, sparse] {
+            let mut checked = 0;
+            for mask in 128u8..=u8::MAX {
+                let historical = if mask & 64 == 0 {
+                    mask ^ 128 // Columns disabled, so the affine filter is idle.
+                } else if mask & 12 == 0 {
+                    mask ^ (128 | 16) // No regrouping, so only the affine filter matters.
+                } else {
+                    continue;
+                };
+                let high = CircuitPlan::new(&c, 2, options(mask)).unwrap();
+                let low = CircuitPlan::new(&c, 2, options(historical)).unwrap();
+                assert_eq!(high.graph.circuit(), low.graph.circuit(), "mask {mask}");
+                assert_eq!(
+                    high.graph.material().map(Material::sources),
+                    low.graph.material().map(Material::sources),
+                    "mask {mask}"
+                );
+                assert_eq!(
+                    high.materialized_columns(),
+                    low.materialized_columns(),
+                    "mask {mask}"
+                );
+                for later in [false, true] {
+                    assert_eq!(
+                        high.round_work(later),
+                        low.round_work(later),
+                        "mask {mask}, later {later}"
+                    );
+                }
+                checked += 1;
+            }
+            assert_eq!(checked, 80);
+        }
+    }
+}
+
+#[cfg(test)]
+mod retained_state {
+    use super::*;
+    use Gate::*;
+    use kyet_field::Binary64 as B;
+
+    const Y: Q = Q::new(B::ZERO, B::ONE);
+
+    #[test]
+    fn retaining_every_original_needs_no_challenge_history() {
+        // A=x and B=y. The square uses the new column while AB keeps both originals.
+        let c = Circuit::new(
+            2,
+            vec![
+                Input(0),
+                Input(1),
+                Add(0, 1),
+                Mul(2, 2),
+                Mul(0, 1),
+                Add(3, 4),
+            ],
+            5,
+        )
+        .unwrap();
+        let a = Mle::from_evaluations(vec![Q::ZERO, Q::ONE, Q::ZERO, Q::ONE]).unwrap();
+        let b = Mle::from_evaluations(vec![Q::ZERO, Q::ZERO, Q::ONE, Q::ONE]).unwrap();
+        let tables = [Table::Extension(&a), Table::Extension(&b)];
+        for demand in [false, true] {
+            let options = CircuitOptions {
+                materialize: true,
+                demand,
+                ..Default::default()
+            };
+            let plan = CircuitPlan::new(&c, 2, options).unwrap();
+            assert_eq!(plan.materialized_columns(), 1);
+            assert_eq!(plan.graph.material().unwrap().sources(), &[0, 1]);
+            let (sum, mut p) = plan.prepare(&tables).unwrap();
+            assert_eq!(sum, Q::ONE);
+            assert_eq!(p.point.capacity(), 0);
+            assert_eq!(
+                p.round_polynomial().unwrap().coefficients(),
+                &[Q::ONE, Q::ONE]
+            );
+            p.bind(Y).unwrap();
+            assert!(p.point.is_empty());
+            assert_eq!(
+                p.round_polynomial().unwrap().coefficients(),
+                &[Y.square(), Y, Q::ONE]
+            );
+            p.bind(Y + Q::ONE).unwrap();
+            assert!(p.point.is_empty());
+            assert_eq!(p.finish().unwrap(), [Y, Y + Q::ONE]);
+        }
+    }
+
+    #[test]
+    fn an_empty_message_still_supplies_the_next_claim() {
+        // A=y and B=1+y vanish in product on the cube. The second round
+        // recovers the linear coefficient of X+X² from 0 and the leading 1.
+        let c = Circuit::new(2, vec![Input(0), Input(1), Mul(0, 1)], 2).unwrap();
+        let a = Mle::from_evaluations(vec![Q::ZERO, Q::ZERO, Q::ONE, Q::ONE]).unwrap();
+        let b = Mle::from_evaluations(vec![Q::ONE, Q::ONE, Q::ZERO, Q::ZERO]).unwrap();
+        let tables = [Table::Extension(&a), Table::Extension(&b)];
+        let options = CircuitOptions {
+            demand: true,
+            ..Default::default()
+        };
+        let plan = CircuitPlan::new(&c, 2, options).unwrap();
+        assert!(plan.later.is_some());
+        let (sum, mut p) = plan.prepare(&tables).unwrap();
+        assert_eq!(sum, Q::ZERO);
+        assert!(p.round_polynomial().unwrap().coefficients().is_empty());
+        assert!(p.cached.is_some());
+        p.bind(Y + Q::ONE).unwrap();
+        assert_eq!(p.claim, Some(Q::ZERO));
+        assert_eq!(
+            p.round_polynomial().unwrap().coefficients(),
+            &[Q::ZERO, Q::ONE, Q::ONE]
+        );
+        assert!(p.cached.is_none());
+        p.bind(Y).unwrap();
+        assert_eq!(p.finish().unwrap(), [Y, Q::ONE + Y]);
     }
 }

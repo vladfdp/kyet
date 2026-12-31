@@ -399,6 +399,6 @@ root linear coefficient from the running claim.
 `16 × 2ⁿ` bytes during folding, capped at 64 MiB total for these columns.
 Budget separately for the plan, original inputs, other folds, messages
 and scratch. `finish` releases the working columns before evaluating any
-omitted originals one at a time. `cost` filters regrouping and affine
-choices using estimated work. Compare complete proofs with
+omitted originals one at a time. `cost` filters regrouping by estimated work.
+`materialize_cost` independently filters the affine columns. Compare complete proofs with
 `Prover::prepare`, including compilation if you use the plan only once.
