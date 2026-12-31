@@ -100,6 +100,7 @@ Run the recorder at the SC56 implementation SHA as described in [reproduction](#
 p=reports/sumcheck
 d=$p/runs/circuits/sc56-holdout
 w=$p/runs/circuits/sc55-policies/winners.tsv
+python3 -B $p/coverage.py sc56-holdout --suite holdout
 python3 -B $p/holdout5.py $w $d/times.tsv --out $d --audit
 python3 -B $p/heap_holdout.py $d/memory5.tsv --winners $w | cmp - $d/impact.tsv
 ```

@@ -4,7 +4,7 @@
 
 [Final synthesis](final.md) · [Expanded scope](expansion.md) · [Phase 1 and 2 synthesis](phases-1-2.md) · [Experiment tracker](experiments.md) · [Decision log](decisions.md)
 
-The 62 numbered reports cover 1,078 [tracked items](experiments.md). The latest results are the [256-setting circuit comparison](061-sc55.md), [larger independent holdout](062-sc56.md) and [phase 5 methods](phase5.md). See the [final synthesis](final.md) for recommendations and their limits.
+The 62 numbered reports cover 1,078 [tracked items](experiments.md). The latest results are the [256-setting circuit comparison](061-sc55.md), [larger independent holdout](062-sc56.md) and [phase 5 methods](phase5.md). See the [final synthesis](final.md) for recommendations and their limits. With the full branch history, run `python3 -B reports/sumcheck/audit5.py` from the workspace root to verify the phase 5 archives. The [full checks](final.md#phase-5-verification) include the additional comparisons and earlier audits.
 
 Through SC48 the first 54 reports covered 490 items. The [pre-change review](review-original/review.md), [matched review comparison](051-sc45.md), [persistent workers](052-sc46.md), [generic controls](053-sc47.md) and [fresh-seed worker confirmation](054-sc48.md) remain available.
 

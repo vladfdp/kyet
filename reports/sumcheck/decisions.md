@@ -286,3 +286,7 @@ Expose regrouping and affine cost decisions independently. Prefer the guarded re
 ## 2026-12-31 · SC56
 
 Keep the circuit compiler explicit. The [SC56 holdout](062-sc56.md) supports reuse and factoring on repeated shapes but reverses the apparent distinct-cubic gains in every setting. The memory ceiling on extra columns also changes which boundaries can be used as the table size grows. Prefer ordinary preparation for unrelated shifted terms. Keep all frozen strategies and both timing orders for review.
+
+## 2026-12-31 · Final review
+
+Retain the ordinary fallback and the independent compiler switches. The same polynomial written three ways demonstrates both the value of structural sharing and the cost of redundant work on already shared graphs. Freeze the larger test as recorded, including all distinct-cubic losses. The [synthesis](final.md#phase-5-results-and-recommendations) distinguishes the training grid, larger holdout, maximum memory and reuse estimates. The branch keeps all reports for review. Future integration must exclude them.

@@ -4,9 +4,75 @@
 
 [Chronology and measured revisions](README.md) · [Tracker](experiments.md) · [Decisions](decisions.md) · [Original phase 1 and 2 assessment](phases-1-2.md) · [Expansion](expansion.md) · [Crate guide](../../crates/sumcheck/README.md)
 
-## Current guidance after the independent review
+## Phase 5 results and recommendations
 
-The [SC36 fixes](042-sc36.md) through [SC48 confirmation](054-sc48.md) extend the historical studies below. The functional implementation ends at `f4d99a5`. The held-out benchmark at `0ed2bf8` changes the inputs and traversal only. The draft stays interactive and non-hiding. Callers must supply fresh challenges in order and independently evaluate or authenticate every opening.
+The current circuit compiler is at [03c3ef6](061-sc55.md). [44324fc](062-sc56.md) adds two regression tests, documentation and the larger holdout with no library algorithm change. The 62 numbered reports cover 1,078 tracked items. Of these, [SC49–SC56](expansion.md#phase-5) add 588 items and ten timing archives containing 39,700 cells and 555,800 unfiltered blocks, including two repeat runs. The [methods](phase5.md) describe the fixtures and commands. Exclude the archive from any integration.
+
+**Start with ordinary `Prover::prepare`.** If the circuit contains repeated or reordered expressions, try [`CircuitPlan::new`](../../crates/sumcheck/README.md#reusing-a-circuit-plan) with `cse`, `commute` and `factor` enabled. Reuse a plan only with the same public circuit and variable count. Each proof still takes the original input tables. Keep the original verifier, agreed claim, degree bound, challenge order and opening checks. All eight switches default to off. This path remains serial and opt-in.
+
+- **Sharing.** The three-branch test reduces (AB+CD)E + (DC+BA)F + G(AB+CD) from nine product gates to five through structural sharing and operand ordering. Factoring produces (AB+CD)(E+F+G), with three. On the [1,815-gate copy fixture](061-sc55.md#repeated-subtrees), sharing and ordering bring per-suffix products from 4,096 to 2,056, exactly matching explicit sharing. Adding factoring drops that count to 54, including savings from combining differently weighted terms that reuse 20 inputs. Paying for sharing again on an already shared graph can lose time.
+- **Polynomial semantics.** [The compiler](056-sc50.md) folds constants, cancels even multiplicities and collects squares using (P+Q)²=P²+Q². It preserves squares off the Boolean cube. [Global coefficient demand](057-sc51.md) unions requirements from every consumer. In later rounds, the current claim comes from evaluating the previous message at the challenge. Use it to recover the root linear coefficient only after summing suffixes. For sparse powers, try simplification and demand separately. A loss requires an off/on speedup at or below 1/1.05 in both orders. Demand saved work in many cases but lost at that threshold in 524 of 2,560 cold comparisons and 568 reused comparisons.
+- **Storage.** [Affine columns](058-sc52.md) commute with binding. Nonlinear subexpressions stay in the circuit even if repeated. `CircuitProver::finish` releases the working columns before recovering omitted openings one at a time. For N = 2ⁿ entries per input, budget 16N bytes per new column plus surviving folds, preparation tiles, plan and message buffers, original inputs and openings. The 64 MiB ceiling covers new columns only. Peak and cumulative requests differ. For instance, reused grid at n=16 peaked at 3,150,136 extra bytes versus 12,596,512 ordinary while requesting more bytes cumulatively.
+- **Choosing a plan.** Structural value numbering uses exact keys. The bounded regrouping passes avoid expanding shared sums. Their dense cost estimate ignores setup time, sparse demand and cache behavior. Keep the affine price filter separate. The [matched compiler change](060-sc54.md) improved compile time by 2.012× and cold proofs by 1.181× geometrically versus the SC53 repeat. Hot proofs measured 0.991×. Substantial order variability affected both runs. The [eight-switch matrix](061-sc55.md) includes all 256 masks, including 88 redundant settings, with compile, cold and hot timings on each of ten families at two graph widths. The strongest average marginal effect was factoring at 2.298× cold and 3.846× reused. It still lost in 65 matched cold cases. The two traversals picked the same winning mask in only seven of 20 family and policy comparisons.
+
+### Performance on larger inputs
+
+The complete mask matrix used 32-wide graphs with 9 variables and 128-wide graphs with 7 variables. The [larger test](062-sc56.md) kept the graph families and changed both the seed and cube sizes. It tested the 20 [frozen choices](062-sc56.md#frozen-option-sets) against ordinary preparation. All phase 5 proof timings used an Apple M1, rustc 1.92.0, locked bench profile, default features, no custom build flags, 24 mixed tables and serial full messages. Timed work included allocation, conversion, sum, folds, original circuit verification, checking all openings against prepared independent values and teardown. A and B give unfiltered medians in opposite orders within the same executable.
+
+| Graph and mode, n | Ordinary A/B ms | Compiled A/B ms | Speedup A/B |
+| --- | ---: | ---: | ---: |
+| copies · cold079 · 12 | 83.50 / 84.08 | 1.26 / 1.19 | 66.18 / 70.85× |
+| copies · hot095 · 12 | 83.50 / 84.08 | 0.86 / 0.83 | 97.20 / 101.75× |
+| grid · cold071 · 12 | 82.15 / 81.93 | 0.77 / 0.78 | 106.27 / 104.82× |
+| grid · hot198 · 12 | 82.15 / 81.93 | 0.54 / 0.54 | 151.90 / 151.13× |
+| distinct · cold066 · 12 | 35.82 / 35.81 | 39.50 / 39.82 | 0.91 / 0.90× |
+| copies · cold079 · 16 | 342.81 / 342.31 | 13.15 / 13.16 | 26.07 / 26.02× |
+| shared · cold206 · 16 | 179.48 / 179.12 | 13.15 / 13.16 | 13.65 / 13.61× |
+| diamonds · cold111 · 16 | 142.39 / 142.23 | 76.55 / 81.07 | 1.86 / 1.75× |
+| distinct · hot211 · 16 | 153.03 / 153.31 | 162.34 / 161.37 | 0.94 / 0.95× |
+
+Nine of ten families beat ordinary by at least 1.05× in all four observations for each policy. Across the 20 fixtures, one-shot proofs including compilation gave 12.01× geometric mean speedup. Reused plans gave 13.71×. The two sets of flags often differ. These figures describe a synthetic mix with three layouts of the same expression. Omitting the copied and reversed layouts gives about 8.69× and 9.79×. The very large grid gain uses distributivity on a full Cartesian product. None of these numbers predicts an arbitrary application.
+
+**Distinct cubics reversed their training gain** in both sizes and modes. The frozen plans forced many different constant shifts of the same inputs into columns. At 16 variables this raised peak extra allocation from 12,593,728 to 72,903,680 bytes. Prefer ordinary preparation here. For diamonds, time improved but both peak comparisons more than doubled. Across the test, peaks fell in 15 of 20 cold and 16 of 20 reused cases. Compare complete proof time and both memory measures on the intended inputs.
+
+### Phase 5 verification
+
+Independent review reconciled every tracker row with the branch history and checked the benchmark sources, selection and raw tables. The oracle uses independent shift-and-reduce multiplication, the existing field coordinates and addition, tensor weights and evaluations at d+1 distinct points to check reference polynomials before comparing all candidate coefficients. The current [oracle](../../crates/sumcheck/tests/review_math.rs) exercises 352 cases × 256 masks, or 90,112 complete proofs and 220,416 rounds per profile, with full and compressed verifier paths. The 54 generated zero-variable cases exercise direct finish. All twenty benchmark topologies run on four rows in that oracle. Larger timed fixtures use coefficient comparison against reference convolution plus independent tensor openings. A separate regression reuses one plan on different witnesses and challenge points. The compiled path is variable-time. As with ordinary sumcheck, callers must supply fresh independent challenges and evaluate or authenticate the original openings. No hiding, commitment scheme or application transcript is included.
+
+The final build passed 236 default and 255 all-feature workspace tests, plus 205 all-feature release tests for sumcheck, with no failures or ignored tests. Formatting, workspace check, strict Clippy for all targets and features, strict Rustdoc in both feature configurations, both binary examples and both crate-guide examples passed. The default library compiled for `wasm32-unknown-unknown` and `wasm32-wasip2`, and the all-feature crate for `x86_64-apple-darwin`. These were compile checks only.
+
+Listings matched dry runs for the 831 default and 686 all-feature Criterion cases, 2,559 review IDs and all seven circuit suites (40, 660, 140, 160, 7,700, 15,380 and 60 cases). Six Python recorder tests and the 468-pair check passed. The separate device checks passed on the M1, including eight fold configurations and 32 hybrid proofs. No other branch was used.
+
+For a read-only replay in Bash on the report-bearing branch with full Git history, run these commands from the workspace root with Python 3.10 or later. Append `--raw` to audit5.py only on a host retaining the original ignored recordings. The remaining scripts compare regenerated tables byte for byte. [Timing and allocation instructions](phase5.md#reproduction) specify the lock, exact implementation revisions and fresh names required for a new run.
+
+```sh
+set -eu
+set -o pipefail
+p=reports/sumcheck
+r=$p/runs/circuits
+python3 -B $p/audit5.py
+for trial in sc53-full sc53-repeat sc54-fast; do
+    d=$r/$trial
+    python3 -B $p/analysis5.py $d/times.tsv --out $d --audit
+    python3 -B $p/impact.py $d/memory5.tsv $d/stats5.tsv --masks 0 127 --winners $d/winners.tsv | cmp - $d/impact.tsv
+done
+python3 -B $p/replicate5.py sc53-full sc53-repeat --out $r/sc53-repeat/replication --audit
+python3 -B $p/compare5.py sc53-repeat sc54-fast --out $r/sc54-fast/delta --audit
+d=$r/sc55-policies
+python3 -B $p/analysis5.py $d/times.tsv --independent --out $d --audit
+python3 -B $p/policies.py $d/times.tsv --audit $d/policies.tsv
+python3 -B $p/impact256.py $d/memory5.tsv $d/stats5.tsv --winners $d/winners.tsv --extremes | cmp - $d/impact.tsv
+python3 -B reports/sumcheck/robust5.py "$d/times.tsv" --winners "$d/winners.tsv" --out "$d/robust" --audit
+t=$r/sc56-holdout
+python3 -B $p/holdout5.py $d/winners.tsv $t/times.tsv --out $t --audit
+python3 -B $p/heap_holdout.py $t/memory5.tsv --winners $d/winners.tsv | cmp - $t/impact.tsv
+```
+
+The [earlier audit commands](#final-checks-and-reproduction) cover the review series. This final replay also matched all 384 historical Criterion runs, 57 review timing runs, 96 paired heap cases, eight restored-control Criterion recordings and both SC48 worker recordings. Keep historical audits through SC35 pinned to `decfd710`. Review the complete branch with `git log --reverse --oneline ae42fa2..HEAD` and shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. No required phase 5 experiment is blocked. These results cover the finite circuit switches, graph families and size strata specified above. The earlier product, worker and accelerator grids are separate studies. No global optimum is claimed.
+
+## Earlier review through SC48
+
+The [SC36 fixes](042-sc36.md) through [SC48 confirmation](054-sc48.md) extend the historical studies below. The SC36–48 functional changes end at `f4d99a5`. The held-out benchmark at `0ed2bf8` changes the inputs and traversal only. The draft stays interactive and non-hiding. Callers must supply fresh challenges in order and independently evaluate or authenticate every opening.
 
 - Start with `Prover::prepare` to get an initial claim and the first full polynomial in one scan. Use `Prover::with_claim` only with a correct supplied sum. The local driver checks the true endpoint sum before dropping the linear coefficient in compressed delivery. The receiver of a compressed message still needs the independent terminal check. The full reference remains available.
 - Validation checks every gate, including unreachable ones and alternate batch outputs. Automatic execution skips unreachable work. In a deliberately severe depth-nine example, the prover fell from about 572 ms to 49 µs in one order and 573 ms to 23 µs in the other. See [the scope of this synthetic comparison](044-sc38.md).
