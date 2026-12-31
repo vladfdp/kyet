@@ -107,9 +107,9 @@ Inspect all commits and the prospective shipping diff separately. Use the comple
 ```sh
 git log --reverse --oneline ae42fa2..HEAD
 git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'
-history=decfd7104923b4f6349e72f005dcb94427adeb53
-python3 -B reports/sumcheck/audit.py --rev "$history"
-python3 -B reports/sumcheck/next_audit.py --rev "$history" --complete
+historical_revision=decfd7104923b4f6349e72f005dcb94427adeb53
+python3 -B reports/sumcheck/audit.py --rev "$historical_revision"
+python3 -B reports/sumcheck/next_audit.py --rev "$historical_revision" --complete
 python3 -B reports/sumcheck/search_report.py --audit
 python3 -B reports/sumcheck/grid_report.py --audit
 python3 -B reports/sumcheck/interleaved_report.py --audit

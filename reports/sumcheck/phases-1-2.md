@@ -62,7 +62,7 @@ The [index](README.md) identifies every measured commit. The [tracker](experimen
 ```sh
 git log --reverse --oneline ae42fa2..HEAD
 git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'
-python3 -B reports/sumcheck/audit.py
+python3 -B reports/sumcheck/audit.py --rev 756d79c
 ```
 
 The audit uses Python 3.10+ and Git objects. On the measuring host add `--raw` to check every ignored Criterion sample and snapshot. Across 110 runs, 2,962 run/case rows contain 29,620 flat batches, 28,676 retained and 944 filtered. All raw data are preserved. The audit checks 373 standalone observations and 1,948 paired rows, including slower trials, plus harness, manifest and lockfile hashes. Compact JSON and TSV files are linked by the numbered reports.

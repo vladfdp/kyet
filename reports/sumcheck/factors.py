@@ -27,6 +27,7 @@ BUILDS = {
     "dots": ("c42", "c43s", "c43m", "c43b"),
     "masks": ("c43b", "c44h", "c44m", "c44b"),
     "packed": ("c43b", "c44b"),
+    "pending": ("c44b", "c45"),
 }
 PREFIXES = {
     "squares": ("dense/square/plain/", "dense/ext_square/plain/", "dense/bit_square/plain/"),
@@ -38,8 +39,9 @@ PREFIXES = {
     "dots": ("storage/dots/",),
     "masks": ("storage/masked/",),
     "packed": ("storage/packed/",),
+    "pending": ("dense/square/", "dense/ext_square/", "dense/bit_square/", "dense/product/plain/"),
 }
-COUNTS = dict(squares=108, wrappers=180, workers=180, buffers=48, dots=30, masks=24, packed=6)
+COUNTS = dict(squares=108, wrappers=180, workers=180, buffers=48, dots=30, masks=24, packed=6, pending=468)
 
 
 def pairs(builds):
@@ -54,7 +56,7 @@ def run_name(label, order, build):
 
 
 def original(build):
-    """Find the initial SC38–44 measurement of the saved binary."""
+    """Find the initial SC38–45 measurement of the saved binary."""
     return f"s{build[:3]}-{build[3:] or 'a'}"
 
 
@@ -209,19 +211,19 @@ def render(saved):
             paths = [f"runs/review/{run_name(label, o, build)}" for o in ("f", "r")]
             records.append(f"{build} [F]({paths[0]}/run.json) [R]({paths[1]}/run.json)")
         links.append(f"| {label} | " + " · ".join(records) + " |")
-    require(len(table.getvalue().splitlines()) == 793, "expected 792 contrasts")
+    require(len(table.getvalue().splitlines()) == 1261, "expected 1260 contrasts")
     lines += [
         "", "## Wins / losses by group", "",
         "For workers the one-worker and explicit SIMD arms are controls. At eight variables "
         "the cutoff prevents thread creation. Dots use c43s for squares, c43m for merging and "
         "c43b for both. Masks use c44h for handoff, c44m for marginal sums and c44b for both. "
         "The handoff change applies only at depth four. Packed openings use the shared marginal "
-        "reduction. Buffers cover both materialized forms and streamed final pairs.",
+        "reduction from 256 bytes per column. The pending-message comparison covers three square fields with every wrapper and a plain product control. Buffers cover both materialized forms and streamed final pairs.",
         *detail,
         "", "## Evidence", "",
         "See the [timing boundaries](043-sc37.md) and each build’s original manifest for the "
         "commit, compiler and flags. The records below each have a sibling raw.tsv. "
-        "Recheck the 36 runs, 25,200 blocks and both output files with "
+        "Recheck the 40 runs, 43,920 blocks and both output files with "
         "`python3 -B reports/sumcheck/factors.py --audit`.", "",
         " · ".join(f"[{b} at {m['revision'][:10]}](runs/review/{original(b)}/run.json)"
                    for b, m in saved.items()),
@@ -239,7 +241,7 @@ def main():
     args = parser.parse_args()
     expected = {run_name(label, o, b) for label, seq in BUILDS.items() for b in seq for o in "fr"}
     actual = {p.name for p in RUNS.glob("factor-*") if p.is_dir()}
-    require(len(expected) == 36 and actual == expected, f"factor recording inventory {actual ^ expected}")
+    require(len(expected) == 40 and actual == expected, f"factor recording inventory {actual ^ expected}")
     table, report = render(origins())
     if args.preview:
         print(report, end="")
@@ -249,7 +251,7 @@ def main():
             require(path.read_bytes() == text.encode("utf-8"), f"stale {path}")
         else:
             path.write_bytes(text.encode("utf-8"))
-    print("PASS 36 factor recordings, 25,200 blocks, 792 paired comparisons")
+    print("PASS 40 factor recordings, 43,920 blocks, 1,260 paired comparisons")
 
 
 if __name__ == "__main__":

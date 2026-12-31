@@ -21,10 +21,11 @@ A win requires at least 1.05× twice. A loss requires the reciprocal or less twi
 | masks | c44h → c44b | 24 | 1.002× / 0.997× | 4 | 0 | 10 | 10 |
 | masks | c44m → c44b | 24 | 1.006× / 1.003× | 4 | 0 | 6 | 14 |
 | packed | c43b → c44b | 6 | 1.013× / 1.011× | 1 | 0 | 1 | 4 |
+| pending | c44b → c45 | 468 | 1.009× / 1.076× | 153 | 11 | 127 | 177 |
 
 ## Wins / losses by group
 
-For workers the one-worker and explicit SIMD arms are controls. At eight variables the cutoff prevents thread creation. Dots use c43s for squares, c43m for merging and c43b for both. Masks use c44h for handoff, c44m for marginal sums and c44b for both. The handoff change applies only at depth four. Packed openings use the shared marginal reduction. Buffers cover both materialized forms and streamed final pairs.
+For workers the one-worker and explicit SIMD arms are controls. At eight variables the cutoff prevents thread creation. Dots use c43s for squares, c43m for merging and c43b for both. Masks use c44h for handoff, c44m for marginal sums and c44b for both. The handoff change applies only at depth four. Packed openings use the shared marginal reduction from 256 bytes per column. The pending-message comparison covers three square fields with every wrapper and a plain product control. Buffers cover both materialized forms and streamed final pairs.
 
 | Method / worker limit / variables | Cases | c40 → c41 |
 | --- | ---: | ---: |
@@ -72,9 +73,9 @@ For workers the one-worker and explicit SIMD arms are controls. At eight variabl
 
 ## Evidence
 
-See the [timing boundaries](043-sc37.md) and each build’s original manifest for the commit, compiler and flags. The records below each have a sibling raw.tsv. Recheck the 36 runs, 25,200 blocks and both output files with `python3 -B reports/sumcheck/factors.py --audit`.
+See the [timing boundaries](043-sc37.md) and each build’s original manifest for the commit, compiler and flags. The records below each have a sibling raw.tsv. Recheck the 40 runs, 43,920 blocks and both output files with `python3 -B reports/sumcheck/factors.py --audit`.
 
-[c38 at 593c8e2182](runs/review/sc38-a/run.json) · [c39 at f2c990314f](runs/review/sc39-a/run.json) · [c40 at 8731da9d71](runs/review/sc40-a/run.json) · [c41 at 8602e79307](runs/review/sc41-a/run.json) · [c42 at c90fb8b4ae](runs/review/sc42-a/run.json) · [c43b at 24aac3f99f](runs/review/sc43-b/run.json) · [c43m at d965cb6f78](runs/review/sc43-m/run.json) · [c43s at d7dc06b3d8](runs/review/sc43-s/run.json) · [c44b at 3c763fc788](runs/review/sc44-b/run.json) · [c44h at b5eb66b9c4](runs/review/sc44-h/run.json) · [c44m at de4c6fa0c7](runs/review/sc44-m/run.json)
+[c38 at 593c8e2182](runs/review/sc38-a/run.json) · [c39 at f2c990314f](runs/review/sc39-a/run.json) · [c40 at 8731da9d71](runs/review/sc40-a/run.json) · [c41 at 8602e79307](runs/review/sc41-a/run.json) · [c42 at c90fb8b4ae](runs/review/sc42-a/run.json) · [c43b at 24aac3f99f](runs/review/sc43-b/run.json) · [c43m at d965cb6f78](runs/review/sc43-m/run.json) · [c43s at d7dc06b3d8](runs/review/sc43-s/run.json) · [c44b at 3c763fc788](runs/review/sc44-b/run.json) · [c44h at b5eb66b9c4](runs/review/sc44-h/run.json) · [c44m at de4c6fa0c7](runs/review/sc44-m/run.json) · [c45 at fe89c8c2c0](runs/review/sc45-a/run.json)
 
 | Group | Builds, in forward order |
 | --- | --- |
@@ -85,3 +86,4 @@ See the [timing boundaries](043-sc37.md) and each build’s original manifest fo
 | dots | c42 [F](runs/review/factor-dots-f-c42/run.json) [R](runs/review/factor-dots-r-c42/run.json) · c43s [F](runs/review/factor-dots-f-c43s/run.json) [R](runs/review/factor-dots-r-c43s/run.json) · c43m [F](runs/review/factor-dots-f-c43m/run.json) [R](runs/review/factor-dots-r-c43m/run.json) · c43b [F](runs/review/factor-dots-f-c43b/run.json) [R](runs/review/factor-dots-r-c43b/run.json) |
 | masks | c43b [F](runs/review/factor-masks-f-c43b/run.json) [R](runs/review/factor-masks-r-c43b/run.json) · c44h [F](runs/review/factor-masks-f-c44h/run.json) [R](runs/review/factor-masks-r-c44h/run.json) · c44m [F](runs/review/factor-masks-f-c44m/run.json) [R](runs/review/factor-masks-r-c44m/run.json) · c44b [F](runs/review/factor-masks-f-c44b/run.json) [R](runs/review/factor-masks-r-c44b/run.json) |
 | packed | c43b [F](runs/review/factor-packed-f-c43b/run.json) [R](runs/review/factor-packed-r-c43b/run.json) · c44b [F](runs/review/factor-packed-f-c44b/run.json) [R](runs/review/factor-packed-r-c44b/run.json) |
+| pending | c44b [F](runs/review/factor-pending-f-c44b/run.json) [R](runs/review/factor-pending-r-c44b/run.json) · c45 [F](runs/review/factor-pending-f-c45/run.json) [R](runs/review/factor-pending-r-c45/run.json) |

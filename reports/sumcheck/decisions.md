@@ -179,40 +179,66 @@ Retain the portable full reference, limit automatic dispatch to measured shapes 
 
 ## 2026-12-31 · SC36
 
+[SC36 evidence](042-sc36.md)
+
 Check the locally known endpoint sum before dropping a coefficient. Derive library paths from Cargo and require both GPU layouts on a detected device. A partial benchmark must not appear complete.
 
 ## 2026-12-31 · SC37
+
+[SC37 evidence](043-sc37.md)
 
 Save exact clean executables before timing. Repeat in reverse executable order with an unchanged harness. Keep serial heap instrumentation separate from throughput.
 
 ## 2026-12-31 · SC38
 
+[SC38 evidence](044-sc38.md)
+
 Cache only the ID list needed by scalar evaluation. Reuse scheduled execution for dead graphs, keeping all validation and original opening obligations intact.
 
 ## 2026-12-31 · SC39
+
+[SC39 evidence](045-sc39.md)
 
 Use Frobenius linearity on repeated IDs in every typed kernel. Keep the general convolution reference and explicit scheduling options intact.
 
 ## 2026-12-31 · SC40
 
+[SC40 evidence](046-sc40.md)
+
 Apply a literal affine chain after combining ranges. Preserve the general evaluator for unsupported subexpressions and keep caller-selected reference paths.
 
 ## 2026-12-31 · SC41
+
+[SC41 evidence](047-sc41.md)
 
 Retain selected arithmetic as rounds shrink. Let explicit direct callers keep the serial scan option, including after worker changes.
 
 ## 2026-12-31 · SC42
 
+[SC42 evidence](048-sc42.md)
+
 Use owned iteration and a terminal pair state. Keep the low-to-high variable order and validate all independent openings.
 
 ## 2026-12-31 · SC43
+
+[SC43 evidence](049-sc43.md)
 
 Try all four combinations on shared input IDs. Keep the public statement unchanged and perform cancellation in the internal evaluation list only.
 
 ## 2026-12-31 · SC44
 
+[SC44 evidence](050-sc44.md)
+
 Compute mask marginals by folding in descending bit order. Retain the timing and allocation controls for three binds and small packed inputs.
 
 ## 2026-12-31 · SC45
 
+[SC45 evidence](051-sc45.md)
+
 Keep the combined arithmetic and dispatch changes. The two orders confirm gains on the targeted shapes, with 15 smaller repeat slowdowns and more heap use for weighted metadata. Preserve the separate controls and allocate pending messages only where a later scan can use them.
+
+## 2026-12-31 · SC46
+
+[SC46 evidence](052-sc46.md)
+
+Use persistent ranges explicitly for larger products. Coefficient sums commute with evaluation and each worker owns its columns. Reassemble for a serial tail. Budget extra table space during the join. Keep scoped workers available because they won six split-range cases twice at the margin. Retain generic preparation as a benchmark control.

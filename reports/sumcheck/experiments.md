@@ -472,6 +472,15 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC44.03 | Both reductions | Coordinator + implementation team | SC43 | Independent cross-review | verified | 3c763fc | [Evidence](050-sc44.md) |
 | SC44.04 | One and eight packed openings | Coordinator + implementation team | SC43 | Independent cross-review | verified | 3c763fc | [Evidence](050-sc44.md) |
 | SC45.01 | 1,119 matched comparisons twice | Coordinator + implementation team | SC44 | Independent cross-review | verified | fe89c8c | [Evidence](051-sc45.md) |
-| SC45.02 | 36 isolated factor runs and interactions | Coordinator + implementation team | SC44 | Independent cross-review | verified | fe89c8c | [Evidence](051-sc45.md) |
+| SC45.02 | 40 isolated factor runs and interactions | Coordinator + implementation team | SC44 | Independent cross-review | verified | fe89c8c | [Evidence](051-sc45.md) |
 | SC45.03 | 96 repeated heap cases | Coordinator + implementation team | SC44 | Independent cross-review | verified | fe89c8c | [Evidence](051-sc45.md) |
 | SC45.04 | Conditional pending messages | Coordinator + implementation team | SC44 | Independent cross-review | verified | fe89c8c | [Evidence](051-sc45.md) |
+| SC46.01 | Scoped and pooled products in both orders | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |
+| SC46.02 | Three-base and mixed cubics | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |
+| SC46.03 | Scaled and shifted mixed cubics | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |
+| SC46.04 | Repeated squares with endpoint sums | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |
+| SC46.05 | Full and compressed delivery, 8 through 20 variables | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |
+| SC46.06 | Three counts by three cutoffs including serial controls | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |
+| SC46.07 | Independent local claim and tail checks | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |
+| SC46.08 | Failed launch and early worker shutdown | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |
+| SC46.09 | Generic, automatic and filter controls | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |

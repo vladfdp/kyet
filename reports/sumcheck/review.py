@@ -88,7 +88,7 @@ def measure(name, source, prefixes, reverse):
         raise ValueError("changed executable, toolchain, flags or benchmark sources")
     ids = meta["cases"]
     for prefix in prefixes.split(","):
-        if not any(k.startswith(prefix) for k in ids):
+        if (prefixes and not prefix) or not any(k.startswith(prefix) for k in ids):
             raise ValueError(f"unknown prefix {prefix}")
     meta["cases"] = [k for k in ids if k.startswith(tuple(prefixes.split(",")))]
     folder = run_path(Path("target/bench-runs"), name)
