@@ -44,6 +44,7 @@ pub struct Prover<'a> {
     pending: Pending,
     cached: Option<RoundPolynomial<Q>>,
     strategy: Strategy,
+    track_sum: bool,
     #[cfg(feature = "parallel")]
     workers: parallel::Workers,
 }
@@ -228,11 +229,9 @@ impl<'a> Prover<'a> {
     ) -> Result<Self, Error> {
         let mut prover = Self::with_options(circuit, num_vars, tables, Options::default(), claim)?;
         prover.options = Options::selected(circuit, tables, claim.is_some());
-        let root = if matches!(circuit.degree_bound(), 2 | 3) {
-            crate::direct::affine::Affine::peel(circuit).id
-        } else {
-            circuit.output()
-        };
+        let wrapper = matches!(circuit.degree_bound(), 2 | 3)
+            .then(|| crate::direct::affine::Affine::peel(circuit));
+        let root = wrapper.map_or(circuit.output(), |affine| affine.id);
         prover.strategy = match requested {
             Some(mode) => Strategy::Direct(mode),
             None if APPLE_PMULL && num_vars >= 8 && measured_product(circuit, root, tables) => {
@@ -242,6 +241,17 @@ impl<'a> Prover<'a> {
                 Strategy::Automatic(crate::Direct::Scalar)
             }
             None => Strategy::Ordinary,
+        };
+        // A square, a zero multiplier and a permanent graph fallback have
+        // no use for a cloned message. A typed product may use its sum
+        // after widening even when the initial input layout is unsupported.
+        prover.track_sum = match prover.strategy {
+            Strategy::Direct(_) | Strategy::Automatic(_) => {
+                wrapper.is_some_and(|affine| !affine.scale.is_zero())
+                    && (crate::kernels::product(circuit, root).is_some_and(|[i, j]| i != j)
+                        || crate::kernels::triple_at(circuit, root).is_some())
+            }
+            _ => prover.options.needs_claim(),
         };
         Ok(prover)
     }
@@ -313,6 +323,7 @@ impl<'a> Prover<'a> {
             pending: Pending::Ready,
             cached: None,
             strategy: Strategy::Ordinary,
+            track_sum: options.needs_claim(),
             #[cfg(feature = "parallel")]
             workers: parallel::Workers::SERIAL,
         })
@@ -333,13 +344,9 @@ impl<'a> Prover<'a> {
             return Err(Error::PendingRound);
         }
         let message = self.cached.take().unwrap_or_else(|| self.compute_message());
-        // An affine wrapper keeps the generic fallback options but the
-        // typed scan can still use the next global endpoint sum.
-        let track = self.options.needs_claim()
-            || matches!(self.strategy, Strategy::Monomial(_))
-            || (matches!(self.strategy, Strategy::Direct(_) | Strategy::Automatic(_))
-                && matches!(self.circuit.degree_bound(), 2 | 3));
-        self.pending = if track && self.remaining > 1 {
+        self.pending = if (self.track_sum || matches!(self.strategy, Strategy::Monomial(_)))
+            && self.remaining > 1
+        {
             Pending::Track(message.clone())
         } else {
             Pending::Sent
@@ -474,6 +481,32 @@ mod tests {
     use super::*;
     use crate::Gate;
     use kyet_field::{Binary64, F2};
+
+    #[test]
+    fn only_a_product_that_can_use_a_claim_keeps_the_message() {
+        use crate::{Direct, Gate::*};
+        let table = Mle::from_evaluations(vec![Q::ONE; 4]).unwrap();
+        let columns = [Table::Extension(&table); 2];
+        // (X+1)Y is not XY+1. A square and a zero scale also require no hint.
+        for (root, track) in [(4, false), (5, true), (6, false), (7, true), (9, false)] {
+            let gates = vec![
+                Input(0),
+                Input(1),
+                Constant(Q::ONE),
+                Add(0, 2),
+                Mul(3, 1),
+                Mul(0, 1),
+                Mul(0, 0),
+                Add(5, 2),
+                Constant(Q::ZERO),
+                Mul(8, 5),
+            ];
+            let c = Circuit::new(2, gates, root).unwrap();
+            let mut p = Prover::direct(&c, 2, &columns, None, Direct::Scalar).unwrap();
+            p.round_polynomial().unwrap();
+            assert_eq!(matches!(p.pending, Pending::Track(_)), track);
+        }
+    }
 
     #[test]
     fn automatic_slice_selection_requires_a_measured_root_and_target() {
