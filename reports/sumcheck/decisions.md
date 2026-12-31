@@ -242,3 +242,7 @@ Keep the combined arithmetic and dispatch changes. The two orders confirm gains 
 [SC46 evidence](052-sc46.md)
 
 Use persistent ranges explicitly for larger products. Coefficient sums commute with evaluation and each worker owns its columns. Reassemble for a serial tail. Budget extra table space during the join. Keep scoped workers available because they won six split-range cases twice at the margin. Retain generic preparation as a benchmark control.
+
+## 2026-12-31 · SC47
+
+Use explicit generic control constructors. All 19 scale pairs improved twice at the margin, including ten-column cases where selector grouping contributes. Keep the five automatic control losses visible. [SC47 evidence](053-sc47.md)

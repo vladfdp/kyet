@@ -242,9 +242,11 @@ def main():
                 runs, counts = verify_report(tip, path, text, args.raw)
                 names.update(runs)
                 totals.update(counts)
-    # The independent review runner has its own manifest and raw-block auditor.
+    # Separate audit tools cover review, generic controls and pool confirmation.
     files = {p for p in tree if p.startswith(ROOT + "/runs/")
-             and not p.startswith(ROOT + "/runs/review/") and p.endswith((".tsv", ".json"))}
+             and not p.startswith(tuple(ROOT + "/runs/" + group + "/"
+                                      for group in ("review", "generic", "confirmation")))
+             and p.endswith((".tsv", ".json"))}
     expected = {f"{ROOT}/runs/{n}.{ext}" for n in names for ext in ("json", "tsv")}
     check(names and files == expected, "unlinked or missing run files", files ^ expected)
     print("PASS", tip[:12], len(names), "runs", dict(totals))

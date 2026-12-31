@@ -484,3 +484,8 @@ Each row names a separate check or comparison. The run tables linked by each rep
 | SC46.07 | Independent local claim and tail checks | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |
 | SC46.08 | Failed launch and early worker shutdown | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |
 | SC46.09 | Generic, automatic and filter controls | Coordinator + implementation team | SC45 | Independent cross-review | verified | f4d99a5 | [Evidence](052-sc46.md) |
+| SC47.01 | Generic and automatic totals | Coordinator + implementation team | SC46 | Independent cross-review | verified | 39c474b | [Evidence](053-sc47.md) |
+| SC47.02 | Supplied generic and automatic claims | Coordinator + implementation team | SC46 | Independent cross-review | verified | 39c474b | [Evidence](053-sc47.md) |
+| SC47.03 | Generic and automatic one-pass preparation | Coordinator + implementation team | SC46 | Independent cross-review | verified | 39c474b | [Evidence](053-sc47.md) |
+| SC47.04 | Generic four-worker and typed preparation through 20 variables | Coordinator + implementation team | SC46 | Independent cross-review | verified | 39c474b | [Evidence](053-sc47.md) |
+| SC47.05 | Reconstruct raw samples and verify filtered statistics | Coordinator + implementation team | SC46 | Independent cross-review | verified | 39c474b | [Evidence](053-sc47.md) |
