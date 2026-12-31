@@ -5,7 +5,11 @@ edition.workspace = true
 version.workspace = true
 publish = false
 
+[features]
+parallel = ["dep:rayon"]
+
 [dependencies]
+rayon = { version = "1.12", optional = true }
 kyet-field = { path = "../field" }
 
 [dev-dependencies]

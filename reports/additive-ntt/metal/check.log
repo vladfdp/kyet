@@ -1,0 +1,27 @@
+Apple M1, Apple7 true, max buffer 4294967296, max threadgroup memory 32768
+shift SIMD width 32, max threads 1024/1024/1024/1024
+nibble SIMD width 32, max threads 1024/1024/1024/1024
+kara SIMD width 32, max threads 1024/832/1024/1024
+Runtime library and pipeline setup 13869750 ns
+Verified 10 cases at 2^1, 0 timed rounds
+Verified 10 cases at 2^1, 0 timed rounds
+Verified 16 cases at 2^2, 0 timed rounds
+Verified 16 cases at 2^2, 0 timed rounds
+Verified 16 cases at 2^3, 0 timed rounds
+Verified 16 cases at 2^3, 0 timed rounds
+Verified 16 cases at 2^4, 0 timed rounds
+Verified 16 cases at 2^4, 0 timed rounds
+Verified 16 cases at 2^5, 0 timed rounds
+Verified 16 cases at 2^5, 0 timed rounds
+Verified 28 cases at 2^6, 0 timed rounds
+Verified 28 cases at 2^6, 0 timed rounds
+Verified 36 cases at 2^7, 0 timed rounds
+Verified 36 cases at 2^7, 0 timed rounds
+Verified 54 cases at 2^8, 0 timed rounds
+Verified 54 cases at 2^8, 0 timed rounds
+Verified 54 cases at 2^9, 0 timed rounds
+Verified 54 cases at 2^9, 0 timed rounds
+Verified 66 cases at 2^10, 0 timed rounds
+Verified 66 cases at 2^10, 0 timed rounds
+Verified 66 cases at 2^11, 0 timed rounds
+Verified 66 cases at 2^11, 0 timed rounds

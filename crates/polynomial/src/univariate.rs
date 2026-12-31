@@ -207,7 +207,7 @@ impl<F: Field> UnivariateCoefficientPolynomial<F> {
         }
         check_distinct_points(&points)?;
 
-        // TODO: Accelerate multipoint evaluation on structured domains.
+        // Structured binary domains use AdditiveNtt::evaluate instead.
         let evaluations = points.iter().map(|&point| self.evaluate(point)).collect();
         Ok(UnivariateEvaluationPolynomial {
             points,
@@ -453,8 +453,7 @@ fn check_distinct_points<F: Field>(points: &[F]) -> Result<(), UnivariateEvaluat
 
 /// Replaces the values at `points` with the polynomial's Newton coefficients.
 fn divided_differences<F: Field>(points: &[F], values: &mut [F]) {
-    // TODO: Accelerate interpolation on structured domains or with fast
-    // multipoint algorithms for arbitrary points.
+    // Structured binary domains use AdditiveNtt::interpolate instead.
     for order in 1..values.len() {
         // Walk backwards so each pair still holds values from the previous pass.
         for end in (order..values.len()).rev() {

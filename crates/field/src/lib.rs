@@ -18,6 +18,10 @@
 //!   degree two, starting from [`F2`]. The low half holds the constant
 //!   coordinate and the high half holds the linear coordinate.
 //!
+//! For batches with a shared public factor, [`TowerButterflies`] prepares
+//! byte-field maps for both [`Tower8`] and [`Tower16`]. [`TowerRadix4`] applies
+//! two layers with byte-subfield factors to [`Tower64`] or [`Tower128`] words.
+//!
 //! Import [`Field`] for identities and inversion. Addition in characteristic
 //! two cancels matching terms, and multiplication reduces modulo the field's
 //! defining polynomial.
@@ -62,10 +66,11 @@
 //! assert_eq!(t.to_binary().to_quadratic(), q);
 //! ```
 //!
-//! All conversions are allocation-free. The ordinary methods use fixed
-//! column scans. The `_public` variants index tables by input bytes and
-//! should only be used for public values. Neither path has a constant-time
-//! guarantee. These conventions define numeric coordinates only.
+//! All conversions are allocation-free. Ordinary scalar maps scan fixed
+//! columns. Slice maps such as [`Tower64::to_binary_slice`] can use register
+//! shuffles on little-endian AArch64 with NEON. The `_public` variants index
+//! memory tables by input bytes and should only be used for public values.
+//! No path has a constant-time guarantee. These are numeric coordinates only.
 
 #![no_std]
 #![deny(unsafe_code)]
@@ -77,6 +82,7 @@ mod quadratic;
 mod tower;
 mod traits;
 
+pub use arithmetic::{Radix4Field, TowerButterflies, TowerRadix4, TowerTail};
 pub use binary::{Binary64, Binary128, F2};
 pub use quadratic::Quadratic128;
 pub use tower::{Tower2, Tower4, Tower8, Tower16, Tower32, Tower64, Tower128};

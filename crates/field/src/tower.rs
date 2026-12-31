@@ -17,7 +17,7 @@ impl MulGenerator for F2 {
 // The constant coordinate occupies the low half of the meaningful bits.
 // Tower2 and Tower4 keep the unused high bits of their byte zero.
 macro_rules! tower_field {
-    ($(#[$doc:meta])* $name:ident, $word:ty, $base:ident, $linear:expr, $inverse:expr) => {
+    ($(#[$doc:meta])* $name:ident, $word:ty, $base:ident, $inverse:expr) => {
         $(#[$doc])*
         #[derive(Clone, Copy, Debug, Eq, PartialEq)]
         #[repr(transparent)]
@@ -100,7 +100,7 @@ macro_rules! tower_field {
             }
         }
 
-        impl_quadratic_field!($name, $base, $linear, $inverse, square_frobenius);
+        impl_quadratic_field!($name, $base, $inverse, square_frobenius);
     };
 }
 
@@ -111,7 +111,6 @@ tower_field!(
     Tower2,
     u8,
     F2,
-    F2::ONE,
     |a: Tower2| (!a.is_zero()).then_some(a.conjugate())
 );
 tower_field!(
@@ -131,7 +130,6 @@ tower_field!(
     Tower4,
     u8,
     Tower2,
-    Tower2::new(F2::ZERO, F2::ONE),
     // In Tower2 every nonzero norm is inverted by conjugation.
     |a: Tower4| (!a.is_zero()).then_some(a.conjugate().mul_base(a.norm().conjugate()))
 );
@@ -140,7 +138,6 @@ tower_field!(
     Tower8,
     u8,
     Tower4,
-    Tower4::new(Tower2::ZERO, Tower2::ONE),
     inverse_by_norm
 );
 tower_field!(
@@ -148,7 +145,6 @@ tower_field!(
     Tower16,
     u16,
     Tower8,
-    Tower8::new(Tower4::ZERO, Tower4::ONE),
     inverse_by_norm
 );
 tower_field!(
@@ -157,7 +153,6 @@ tower_field!(
     Tower32,
     u32,
     Tower16,
-    Tower16::new(Tower8::ZERO, Tower8::ONE),
     |a: Tower32| if crate::arithmetic::PMULL {
         Tower64::embed(a)
             .try_inverse()
@@ -172,7 +167,6 @@ tower_field!(
     Tower64,
     u64,
     Tower32,
-    Tower32::new(Tower16::ZERO, Tower16::ONE),
     |a: Tower64| a.to_binary().try_inverse().map(|v| v.to_tower())
 );
 tower_field!(
@@ -187,6 +181,5 @@ tower_field!(
     Tower128,
     u128,
     Tower64,
-    Tower64::new(Tower32::ZERO, Tower32::ONE),
     |a: Tower128| inverse_by_norm(a.to_quadratic()).map(|v| v.to_tower())
 );

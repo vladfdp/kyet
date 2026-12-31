@@ -1,0 +1,13 @@
+workers	bits	direction	local	local_profile	local_ns	peer_profile	peer	peer_ns	unpaired_ratio	min_paired	max_paired	lowest_any_peer
+2	64	forward	kyet-parallel	packed-always	2827854.0	explicit-io-fixed	p3-lch-coset	3960041.5	1.40037	1.386061	1.415967	1.386061
+2	64	forward	kyet-radix4-parallel	explicit-io-fixed	2535667.0	explicit-io-fixed	p3-lch-coset	3960041.5	1.561736	0.622811	1.576746	0.622811
+2	64	inverse	kyet-parallel	explicit-io	2810020.5	packed-never	p3-lch	3844312.5	1.368073	1.364867	1.370599	1.364867
+2	64	inverse	kyet-radix4-parallel	explicit	2515541.5	packed-never	p3-lch	3844312.5	1.528225	0.749458	1.56783	0.749458
+4	64	forward	kyet-parallel	control	1518688.0	control	p3-lch	2179354.0	1.435024	1.410948	1.449406	1.407185
+4	64	forward	kyet-radix4-parallel	explicit-fixed	1351937.5	control	p3-lch	2179354.0	1.612023	0.663032	1.622913	0.663032
+4	64	inverse	kyet-parallel	explicit-io	1525770.5	explicit-io	p3-lch	2091146.0	1.370551	1.374606	1.388232	1.374606
+4	64	inverse	kyet-radix4-parallel	explicit-fixed	1343395.5	explicit-io	p3-lch	2091146.0	1.556612	0.789751	1.586011	0.789751
+8	64	forward	kyet-parallel	explicit	1331979.5	control	p3-lch	1815021.0	1.362649	1.336737	1.404902	1.336737
+8	64	forward	kyet-radix4-parallel	explicit-fixed	1209771.0	control	p3-lch	1815021.0	1.500301	0.70924	1.546042	0.70924
+8	64	inverse	kyet-parallel	control	1374750.0	control	p3-lch	1744979.0	1.269306	1.212956	1.266625	1.212956
+8	64	inverse	kyet-radix4-parallel	explicit-fixed	1155208.5	control	p3-lch	1744979.0	1.510532	0.795883	1.518736	0.795883

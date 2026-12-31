@@ -1,0 +1,17 @@
+profile	workers	bits	direction	ordinary	prepared	pairs	ordinary_ns	prepared_ns	speedup	q1	q3	a_speedup	b_speedup
+fat	8	64	forward	kyet-parallel	kyet-radix4-parallel	24	1698083.5	2276291.5	0.688582	0.648614	0.713818	0.713818	0.657473
+fat	8	64	inverse	kyet-parallel	kyet-radix4-parallel	24	1616104.0	1984520.5	0.805454	0.784658	0.856544	0.800502	0.814971
+fat	8	128	forward	kyet-parallel	kyet-radix4-parallel	24	4415146.0	3314520.5	1.343471	1.29096	1.389143	1.357109	1.331596
+fat	8	128	inverse	kyet-parallel	kyet-radix4-parallel	24	2897229.0	2359145.5	1.223843	1.189395	1.253645	1.242311	1.21859
+fat1	8	64	forward	kyet-parallel	kyet-radix4-parallel	24	1383167.0	1269270.5	1.084034	1.05641	1.113861	1.058627	1.1089
+fat1	8	64	inverse	kyet-parallel	kyet-radix4-parallel	24	1655625.0	1349146.0	1.234449	1.15313	1.281689	1.190793	1.243375
+fat1	8	128	forward	kyet-parallel	kyet-radix4-parallel	24	3977958.0	2831666.5	1.37253	1.307897	1.448609	1.337178	1.384417
+fat1	8	128	inverse	kyet-parallel	kyet-radix4-parallel	24	2991396.0	2338708.0	1.274185	1.223323	1.294697	1.286375	1.265266
+thin	8	64	forward	kyet-parallel	kyet-radix4-parallel	24	1345417.0	1242791.5	1.077462	1.051851	1.100237	1.053177	1.088971
+thin	8	64	inverse	kyet-parallel	kyet-radix4-parallel	24	1483708.5	1228083.5	1.175234	1.120247	1.224081	1.155606	1.201393
+thin	8	128	forward	kyet-parallel	kyet-radix4-parallel	24	3632854.0	2799458.0	1.334308	1.271468	1.409101	1.335197	1.321313
+thin	8	128	inverse	kyet-parallel	kyet-radix4-parallel	24	2943625.0	2335604.0	1.283047	1.222976	1.29881	1.289921	1.235183
+thin1	8	64	forward	kyet-parallel	kyet-radix4-parallel	24	1439375.0	1259146.0	1.12981	1.075677	1.280132	1.23572	1.119136
+thin1	8	64	inverse	kyet-parallel	kyet-radix4-parallel	24	1789437.5	1455562.5	1.241996	1.199223	1.295577	1.230379	1.255623
+thin1	8	128	forward	kyet-parallel	kyet-radix4-parallel	24	4531541.5	3286083.5	1.357079	1.299632	1.456184	1.325831	1.384565
+thin1	8	128	inverse	kyet-parallel	kyet-radix4-parallel	24	3408937.0	2491625.5	1.343141	1.264989	1.423591	1.315527	1.423591

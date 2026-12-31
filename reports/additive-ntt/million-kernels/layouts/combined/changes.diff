@@ -1,0 +1,314 @@
+--- a/field/lib.rs
++++ b/field/lib.rs
+@@ -85 +85 @@
+-pub use arithmetic::{TowerButterflies, TowerRadix4, TowerTail};
++pub use arithmetic::{Radix4Field, TowerButterflies, TowerRadix4, TowerTail};
+--- a/field/arithmetic.rs
++++ b/field/arithmetic.rs
+@@ -3,0 +4 @@
++pub use radix4::Radix4Field;
+--- a/field/arithmetic/radix4.rs
++++ b/field/arithmetic/radix4.rs
+@@ -3 +3 @@
+-use crate::{Binary64, Binary128, Field};
++use crate::{Binary64, Binary128, BinaryField, Field};
+@@ -208,0 +209,85 @@
++
++/// Reusable factor storage for radix-four layers over a binary field.
++///
++/// The parent and left factors form a public pair. Implementations may
++/// change their layout to reuse common work across transforms. Packing
++/// and unpacking must round trip. Storage is backend-specific and has no
++/// wire encoding. None of these methods allocates.
++pub trait Radix4Field: BinaryField {
++    /// The prepared representation of one parent and left pair.
++    type Pair: Copy + Send + Sync;
++
++    /// Prepares one public pair, preserving the parent-first order.
++    fn pack_pair(factors: [Self; 2]) -> Self::Pair;
++
++    /// Recovers both factors from the result of [`Self::pack_pair`].
++    fn unpack_pair(pair: Self::Pair) -> [Self; 2];
++
++    /// Applies a prepared layer with a public offset added to each pair.
++    ///
++    /// The block order and butterflies follow [`Binary64::radix4_forward`].
++    /// The right factor is the translated left factor plus `delta`.
++    ///
++    /// # Panics
++    ///
++    /// Panics before writing when `pairs` is empty or the input length
++    /// is not divisible by four times the pair count.
++    fn radix4_forward_prepared(
++        data: &mut [Self],
++        pairs: &[Self::Pair],
++        offset: [Self; 2],
++        delta: Self,
++    );
++
++    /// Reverses [`Self::radix4_forward_prepared`] for the same public factors.
++    ///
++    /// # Panics
++    ///
++    /// Panics before writing on the same shape errors as the forward method.
++    fn radix4_inverse_prepared(
++        data: &mut [Self],
++        pairs: &[Self::Pair],
++        offset: [Self; 2],
++        delta: Self,
++    );
++}
++
++macro_rules! plain_pairs {
++    ($f:ty) => {
++        impl Radix4Field for $f {
++            type Pair = [Self; 2];
++            fn pack_pair(factors: [Self; 2]) -> Self::Pair {
++                factors
++            }
++            fn unpack_pair(pair: Self::Pair) -> [Self; 2] {
++                pair
++            }
++            #[inline]
++            fn radix4_forward_prepared(
++                data: &mut [Self],
++                pairs: &[Self::Pair],
++                offset: [Self; 2],
++                delta: Self,
++            ) {
++                Self::radix4_forward_translated(data, pairs, offset, delta);
++            }
++            #[inline]
++            fn radix4_inverse_prepared(
++                data: &mut [Self],
++                pairs: &[Self::Pair],
++                offset: [Self; 2],
++                delta: Self,
++            ) {
++                Self::radix4_inverse_translated(data, pairs, offset, delta);
++            }
++        }
++    };
++}
++plain_pairs!(Binary64);
++#[cfg(not(all(
++    target_arch = "aarch64",
++    target_vendor = "apple",
++    target_feature = "aes",
++    target_feature = "neon"
++)))]
++plain_pairs!(Binary128);
+--- a/field/arithmetic/radix4/pmull.rs
++++ b/field/arithmetic/radix4/pmull.rs
+@@ -175 +175 @@
+-fn blocks<T: Copy>(
++fn blocks<T: Copy, P: Copy>(
+@@ -177 +177 @@
+-    maps: &[[T; 2]],
++    maps: &[P],
+@@ -179 +179 @@
+-    apply: impl Fn([&mut [T]; 4], [T; 2]),
++    apply: impl Fn([&mut [T]; 4], P),
+@@ -182 +182 @@
+-    fn short<const H: usize, T: Copy>(
++    fn short<const H: usize, T: Copy, P: Copy>(
+@@ -184,2 +184,2 @@
+-        maps: &[[T; 2]],
+-        apply: impl Fn([&mut [T]; 4], [T; 2]),
++        maps: &[P],
++        apply: impl Fn([&mut [T]; 4], P),
+@@ -193,3 +193,3 @@
+-        1 => short::<1, _>(data, maps, apply),
+-        4 => short::<4, _>(data, maps, apply),
+-        16 => short::<16, _>(data, maps, apply),
++        1 => short::<1, _, _>(data, maps, apply),
++        4 => short::<4, _, _>(data, maps, apply),
++        16 => short::<16, _, _>(data, maps, apply),
+@@ -311,0 +312,5 @@
++    evaluate::<INV>([a, b, c, d], t, l, shift)
++}
++
++#[inline(always)]
++fn evaluate<const INV: bool>([a, b, c, d]: [&mut [G]; 4], t: [V; 2], l: [V; 2], shift: [V; 2]) {
+@@ -317,0 +323,52 @@
++
++// Each factor and its X^64 multiple are transposed into two PMULL columns.
++// Each column is stored as a u128 so no SIMD type crosses the crate boundary.
++impl super::Radix4Field for G {
++    type Pair = [[V; 2]; 2];
++
++    #[inline]
++    fn pack_pair(factors: [G; 2]) -> Self::Pair {
++        factors.map(columns)
++    }
++    #[inline]
++    fn unpack_pair(pair: Self::Pair) -> [G; 2] {
++        pair.map(|[lo, hi]| G::from_bits((element(lo).to_bits() & u128::from(u64::MAX)) | (element(hi).to_bits() << 64)).unwrap())
++    }
++    #[inline]
++    fn radix4_forward_prepared(data: &mut [G], maps: &[Self::Pair], offset: [G; 2], delta: G) {
++        prepared::<false>(data, maps, offset, delta);
++    }
++    #[inline]
++    fn radix4_inverse_prepared(data: &mut [G], maps: &[Self::Pair], offset: [G; 2], delta: G) {
++        prepared::<true>(data, maps, offset, delta);
++    }
++}
++
++#[inline]
++fn prepared<const INV: bool>(data: &mut [G], maps: &[[[V; 2]; 2]], offset: [G; 2], delta: G) {
++    assert!(!maps.is_empty() && data.len().is_multiple_of(4 * maps.len()));
++    if data.is_empty() {
++        return;
++    }
++    let h = data.len() / maps.len() / 4;
++    let [p, q] = offset.map(columns);
++    let shift = columns(delta);
++    let merge=|x:[V;2],y:[V;2]| [xor(x[0],y[0]),xor(x[1],y[1])];
++    if h==1 {
++        for (x,&[t,l]) in data.as_chunks_mut::<4>().0.iter_mut().zip(maps){
++            let t=merge(t,p); let l=merge(l,q);
++            let f=[t,l,merge(l,shift)];
++            *x=quad::<INV,Single128>(x.map(words),f).map(element);
++        }
++        return
++    }
++    blocks(data,maps,h,|cols,[t,l]|{
++        let t=merge(t,p);
++        let l=merge(l,q);
++        if cols[0].len()>16 && element(t[0]).is_zero() && element(t[1]).is_zero() && element(l[0]).is_zero() && element(l[1]).is_zero(){
++            zero::<INV,_>(cols,delta);
++        } else {
++            evaluate::<INV>(cols,t,l,shift);
++        }
++    });
++}
+--- a/poly/additive/binary.rs
++++ b/poly/additive/binary.rs
+@@ -5 +5 @@
+-use kyet_field::{Binary64, Binary128, BinaryField};
++use kyet_field::{Binary64, Binary128, Radix4Field};
+@@ -31 +31 @@
+-pub struct PreparedBinaryNtt<'a, F> {
++pub struct PreparedBinaryNtt<'a, F: Radix4Field> {
+@@ -38,2 +38,2 @@
+-struct Factors<F> {
+-    low: Vec<[F; 2]>,
++struct Factors<F: Radix4Field> {
++    low: Vec<F::Pair>,
+@@ -43 +43 @@
+-impl<F: BinaryField> Factors<F> {
++impl<F: Radix4Field> Factors<F> {
+@@ -48 +48 @@
+-        let mut current = [parent.offset, child.offset];
++        let mut current = [F::ZERO; 2];
+@@ -56 +56 @@
+-                current
++                F::pack_pair(current)
+@@ -79 +79 @@
+-    fn at(&self, index: usize) -> [F; 2] {
++    fn at(&self, index: usize, [a,b]:[F;2]) -> [F; 2] {
+@@ -81 +81 @@
+-        let [t, l] = self.low[index % n];
++        let [t, l] = F::unpack_pair(self.low[index % n]);
+@@ -83 +83 @@
+-            [t, l]
++            [t+a, l+b]
+@@ -86 +86 @@
+-            [t + p, l + q]
++            [t + p+a, l + q+b]
+@@ -95,0 +96 @@
++        offset:[F;2],
+@@ -97 +98 @@
+-        apply: impl Fn(&mut [F], &[[F; 2]], [F; 2], F),
++        apply: impl Fn(&mut [F], &[F::Pair], [F; 2], F),
+@@ -102 +103 @@
+-            apply(data, &self.low[first..][..count], [F::ZERO; 2], delta);
++            apply(data, &self.low[first..][..count], offset, delta);
+@@ -111,6 +112,7 @@
+-            apply(slice, factors, self.high[first / n + i], delta);
+-        }
+-    }
+-}
+-
+-impl<'a, F: BinaryField> PreparedBinaryNtt<'a, F> {
++            let [p,q]=self.high[first/n+i];
++            apply(slice,factors,[p+offset[0],q+offset[1]],delta);
++        }
++    }
++}
++
++impl<'a, F: Radix4Field> PreparedBinaryNtt<'a, F> {
+@@ -117,0 +120,3 @@
++        // The directions at every Cantor level are a prefix of those at
++        // level zero. Only the image of the affine shift changes.
++        let count = if plan.divisors.is_empty() {1} else {plan.stages.len()/2};
+@@ -120,0 +126 @@
++            .take(count)
+@@ -124,0 +131,6 @@
++    }
++
++    fn row(&self,i:usize)->(&Factors<F>,[F;2],F){
++        let stages=&self.plan.stages[2*i..];
++        let index=if self.rows.len()==1{0}else{i};
++        (&self.rows[index],[stages[1].offset,stages[0].offset],stages[0].deltas[0])
+@@ -148 +160 @@
+-        apply: impl Fn(&mut [F], &[[F; 2]], [F; 2], F) + Copy,
++        apply: impl Fn(&mut [F], &[F::Pair], [F; 2], F) + Copy,
+@@ -155 +167,2 @@
+-            self.rows[i].layer(slice, start, h, self.plan.stages[2 * i].deltas[0], apply);
++            let (factors,offset,delta)=self.row(i);
++            factors.layer(slice,start,h,offset,delta,apply);
+@@ -181 +194 @@
+-        apply: impl Fn(&mut [F], &[[F; 2]], [F; 2], F) + Copy,
++        apply: impl Fn(&mut [F], &[F::Pair], [F; 2], F) + Copy,
+@@ -194 +207 @@
+-        self.layers::<INV>(data, 0, width, self.rows.len(), apply);
++        self.layers::<INV>(data, 0, width, self.plan.stages.len()/2, apply);
+@@ -203 +216 @@
+-impl<F: BinaryField + Send + Sync> PreparedBinaryNtt<'_, F> {
++impl<F: Radix4Field + Send + Sync> PreparedBinaryNtt<'_, F> {
+@@ -207 +220 @@
+-        apply: impl Fn(&mut [F], &[[F; 2]], [F; 2], F) + Copy + Send + Sync,
++        apply: impl Fn(&mut [F], &[F::Pair], [F; 2], F) + Copy + Send + Sync,
+@@ -219,3 +232,2 @@
+-        let stop = self
+-            .rows
+-            .len()
++        let levels=self.plan.stages.len()/2;
++        let stop = levels
+@@ -234 +246 @@
+-            let delta = self.plan.stages[2 * i].deltas[0];
++            let (factors,offset,delta)=self.row(i);
+@@ -237 +249 @@
+-                let map = self.rows[i].at(j);
++                let map = factors.at(j,offset);
+@@ -253 +265 @@
+-            for i in (stop..self.rows.len()).rev() {
++            for i in (stop..levels).rev() {
+@@ -264 +276 @@
+-            for i in stop..self.rows.len() {
++            for i in stop..levels {
+@@ -307 +319 @@
+-                    <$f>::radix4_forward_translated,
++                    <$f>::radix4_forward_prepared,
+@@ -320 +332 @@
+-                    <$f>::radix4_inverse_translated,
++                    <$f>::radix4_inverse_prepared,
+@@ -334 +346 @@
+-                self.run::<false>(data, width, <$f>::radix4_forward_translated)
++                self.run::<false>(data, width, <$f>::radix4_forward_prepared)
+@@ -344 +356 @@
+-                self.run::<true>(data, width, <$f>::radix4_inverse_translated)
++                self.run::<true>(data, width, <$f>::radix4_inverse_prepared)
+@@ -367,5 +379,5 @@
+-                assert_eq!(row.at(index), [x.square() + x, x]);
+-            }
+-        }
+-    }
+-}
++                assert_eq!(row.at(index,prepared.row(0).1), [x.square() + x, x]);
++            }
++        }
++    }
++}

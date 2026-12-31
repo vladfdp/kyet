@@ -2,6 +2,7 @@
 //! gives the output when only the corresponding input bit is set.
 
 mod basis;
+mod bulk;
 
 use crate::{
     Binary64, Binary128, Field, Quadratic128, QuadraticExtension, Tower64, Tower128,

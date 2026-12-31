@@ -1,0 +1,17 @@
+profile	workers	bits	direction	ordinary	prepared	pairs	ordinary_ns	prepared_ns	speedup	q1	q3	a_speedup	b_speedup
+fat	8	64	forward	kyet-parallel	kyet-radix4-parallel	24	1494437.5	2218521.0	0.670022	0.642456	0.727005	0.697137	0.661831
+fat	8	64	inverse	kyet-parallel	kyet-radix4-parallel	24	1563208.5	1938270.5	0.804104	0.792939	0.81833	0.809288	0.801508
+fat	8	128	forward	kyet-parallel	kyet-radix4-parallel	24	3970083.0	3215770.5	1.298994	1.201646	1.396883	1.28638	1.298994
+fat	8	128	inverse	kyet-parallel	kyet-radix4-parallel	24	2924167.0	2362271.0	1.232797	1.199065	1.258154	1.217963	1.242135
+fat1	8	64	forward	kyet-parallel	kyet-radix4-parallel	24	1419479.5	1253688.0	1.118028	1.084502	1.182734	1.113944	1.118028
+fat1	8	64	inverse	kyet-parallel	kyet-radix4-parallel	24	1541750.0	1231792.0	1.243557	1.225039	1.283315	1.257816	1.243557
+fat1	8	128	forward	kyet-parallel	kyet-radix4-parallel	24	4026000.0	2864375.0	1.405805	1.290808	1.493353	1.390428	1.41783
+fat1	8	128	inverse	kyet-parallel	kyet-radix4-parallel	24	3045729.0	2381625.0	1.265683	1.204871	1.32817	1.28989	1.253107
+thin	8	64	forward	kyet-parallel	kyet-radix4-parallel	24	1341604.5	1238687.5	1.070768	1.049058	1.116683	1.062677	1.097078
+thin	8	64	inverse	kyet-parallel	kyet-radix4-parallel	24	1465104.5	1213146.0	1.181468	1.153854	1.234025	1.168108	1.217464
+thin	8	128	forward	kyet-parallel	kyet-radix4-parallel	24	3930958.5	2868000.0	1.331731	1.260915	1.440301	1.32856	1.332139
+thin	8	128	inverse	kyet-parallel	kyet-radix4-parallel	24	2923937.5	2307208.5	1.269399	1.231216	1.342416	1.268737	1.273667
+thin1	8	64	forward	kyet-parallel	kyet-radix4-parallel	24	1459687.5	1285792.0	1.119916	1.073138	1.164404	1.128795	1.110594
+thin1	8	64	inverse	kyet-parallel	kyet-radix4-parallel	24	1541875.0	1234874.5	1.231053	1.192962	1.267221	1.214715	1.235347
+thin1	8	128	forward	kyet-parallel	kyet-radix4-parallel	24	4384396.0	3311958.5	1.373368	1.233036	1.454147	1.380567	1.29498
+thin1	8	128	inverse	kyet-parallel	kyet-radix4-parallel	24	3426499.5	2470500.0	1.319052	1.278568	1.420439	1.308138	1.406286

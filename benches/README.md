@@ -14,6 +14,7 @@ python3 benches/report.py --run cpu-full
 # Filter by Criterion benchmark ID.
 python3 benches/record.py --run binary64-mul --filter 'field/(kyet-binary64|gf256-gf2p64)/mul$'
 python3 benches/record.py --run workloads --filter '^workload/'
+python3 benches/record.py --run additive --filter '^ntt/'
 ```
 
 ## What is timed
@@ -26,6 +27,8 @@ python3 benches/record.py --run workloads --filter '^workload/'
 | `mle/{field}` | Borrowed and in-place folds, table cloning, and full MLE evaluation for Binary64, Binary128, Quadratic128, and Tower128. Sizes are 8, 12, and 16 variables. | Output entries for folds, input entries for clone and evaluation |
 | `mle/{base}-{extension}` | Borrowed folds and full evaluations for Binary64 to Quadratic128, Tower64 to Tower128, and F2 to Tower2. The first fold produces a table in the challenge field. Sizes are 8, 12, and 16 variables. | Output entries for folds, input entries for evaluation |
 | `mle/equality-quadratic128`, `mle/basis-binary64` | Equality at a point, equality over the cube, and both directions of the multilinear basis transform. | Coordinates for point equality, table entries for the rest |
+| `ntt/{field}` | In-place forward and inverse additive transforms on a reusable shifted plan. Binary64, Binary128 and Quadratic128 cover 8, 12, 16 and 20 dimensions. | Field elements |
+| `ntt/workflow` | Cantor plan construction, monomial conversion, allocating evaluation, interpolation, Horner controls, systematic and padded 4× expansion, interleaved batches and mixed products. | Directions for plan construction, scalar elements for other cases |
 | `univariate/horner` | Horner evaluation with 16, 256, or 4,096 Binary64 coefficients at a base or extension point. | Input coefficients |
 | `arithmetic/univariate-binary64` | Schoolbook product of two length-`N` polynomials, long division of `N` coefficients by `N/2` coefficients, or synthetic division of `N` coefficients by `X - r`. Sizes are 16 and 256. | Coefficients in the first input |
 | `arithmetic/mle-binary64` | Pointwise product of two Boolean tables or a weighted sum of four tables, with 12 or 16 variables. | Output entries |
@@ -52,6 +55,10 @@ Allocating APIs include their allocation and the output's destruction. The in-pl
 | Pointwise product or weighted sum | Two or four `N`-entry input tables plus one `N`-entry output table. The benchmark holds all four inputs for both cases. |
 
 The arithmetic benchmarks start with seeded native `Binary64` inputs. They include output allocation and destruction. Input generation, correctness checks and basis conversions are outside the timed operations.
+
+### Additive transforms
+
+The [timer scope and matched results](../reports/additive-ntt/revisions/README.md) describe all 50 NTT cases. In-place kernels operate on warm working copies with reset and destruction outside the timer. The allocating evaluation includes monomial conversion and output destruction. The two encoding cases include writes to a caller-provided result. For alternative schedules, the standalone upstream comparison, parallel scaling and GPU experiments, see the [experiment guide](../reports/additive-ntt/README.md).
 
 ### Field conversions
 
