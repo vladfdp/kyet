@@ -258,3 +258,7 @@ Keep the serial default, configurable worker limits and a separate reference. Bo
 ## 2026-12-31 · SC49
 
 Use matched ordinary preparation as the comparator. Removing the extra initial scan and scheduling existing gates already beats reference convolution in all 40 paired observations. Keep both controls and the corrected distinct triples. [SC49](055-sc49.md)
+
+## 2026-12-31 · SC50
+
+Keep exact structural keys and factoring independent. The all-on rewrite improves 16 cells while cost filtering alone hardly changes the geometric mean. Use an opt-in plan and retain ordinary dispatch. [SC50](056-sc50.md)

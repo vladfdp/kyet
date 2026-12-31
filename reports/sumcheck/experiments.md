@@ -506,3 +506,35 @@ For the review follow-up, [joint comparisons](review-matrix.tsv), [isolated chan
 | SC49.08 | chain at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
 | SC49.09 | diamonds at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
 | SC49.10 | distinct at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
+| SC50.01 | 000 · dense control | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.02 | 001 · CSE | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.03 | 002 · commute | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.04 | 003 · CSE + commute | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.05 | 004 · factor | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.06 | 005 · CSE + factor | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.07 | 006 · commute + factor | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.08 | 007 · CSE + commute + factor | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.09 | 008 · simplify | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.10 | 009 · CSE + simplify | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.11 | 010 · commute + simplify | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.12 | 011 · CSE + commute + simplify | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.13 | 012 · factor + simplify | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.14 | 013 · CSE + factor + simplify | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.15 | 014 · commute + factor + simplify | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.16 | 015 · CSE + commute + factor + simplify | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.17 | 016 · cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.18 | 017 · CSE + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.19 | 018 · commute + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.20 | 019 · CSE + commute + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.21 | 020 · factor + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.22 | 021 · CSE + factor + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.23 | 022 · commute + factor + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.24 | 023 · CSE + commute + factor + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.25 | 024 · simplify + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.26 | 025 · CSE + simplify + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.27 | 026 · commute + simplify + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.28 | 027 · CSE + commute + simplify + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.29 | 028 · factor + simplify + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.30 | 029 · CSE + factor + simplify + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.31 | 030 · commute + factor + simplify + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |
+| SC50.32 | 031 · CSE + commute + factor + simplify + cost | Coordinator + implementation team | SC49 | Independent cross-review | verified | 69248d3 | [Evidence](056-sc50.md) |

@@ -65,6 +65,7 @@ Through SC48 the first 54 numbered reports cover 490 [tracked items](experiments
 | SC47 | `39c474b302f16fe4b9f2d5042e14a392708df714` | [Recheck generic controls against typed dispatch](053-sc47.md) | checked |
 | SC48 | `0ed2bf8ca624b8008537f76c568f79a37b4ee122` | [Confirm worker settings with a second seed and reversed traversal](054-sc48.md) | checked |
 | SC49 | `c7e2fac39619a9451953e0ed3f19bacdb9f39bcd` | [Large circuit baselines](055-sc49.md) | checked |
+| SC50 | `69248d3914e42d569f27803c25ea3542d34b4225` | [Compile and regroup public circuits](056-sc50.md) | checked |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The historical [audit script](audit.py) checks the original published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.
 
