@@ -62,8 +62,13 @@ one original at a time temporarily adds 6 MiB to the original inputs.
 - If the circuit uses selectors only through their sum, group them and
   recover every original opening. After the folded tables drop, split
   rows need two 512-element weight tables and 256 stack buckets
-  (20,480 bytes combined). Packed selectors use 43,136 bytes including
-  eight results. Both index witness-dependent tables.
+  (20,480 bytes combined). Packed selectors use 39,168 bytes including
+  eight results. Both index witness-dependent tables. For `n ≥ 11`, let
+  `h = n − 3`. Opening `k` packed selectors needs
+  `16(2^ceil(h/2) + 2^floor(h/2) + 8 + 257k)` bytes for two high-coordinate
+  tables, eight low weights, 256 buckets per column and the results.
+  Shorter columns use direct lookup with at most 256 subset sums and no
+  buckets.
 - For a general circuit with less room, delay the first `a` stored
   folds. When `a + 1 < n`, the retained tables cost `8Nk / 2^a` bytes.
   Otherwise no dense tables are needed. When a + 1 ≥ n > 0 the final
@@ -164,4 +169,11 @@ circuit, messages, state, allocation overhead, spare capacity and
 thread stacks are additional. Zero variables need no folded or packed
 tables.
 
-Each mask round uses a shared heap table of up to 256 extension values with up to eight temporary equality weights and 12 KiB of stack buckets per active range. Up to two 256-entry tables coexist at the four-bind switch. Parallel scans also retain per-range sums, metadata and thread stacks.
+After `j` binds, a mask round uses `m = 2^j` shared heap weights and
+`2^m` stack buckets of three extension values per active range.
+The maxima are 128 bytes of shared weights and 12 KiB of buckets per range.
+The four-bind switch uses eight temporary equality weights and a
+256-entry table of scalar pairs, or 8,320 bytes while building the
+table. At three binds the corresponding sizes are eight weights and
+256 single scalars, or 4,224 bytes. Parallel scans also retain per-range
+sums, metadata and thread stacks.

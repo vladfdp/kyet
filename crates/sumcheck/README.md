@@ -172,7 +172,11 @@ just like an ordinary bit input.
 `group.openings(point)` returns one value per original selector in order.
 The verifier still needs independent openings for every original input and
 checks the original circuit. The packed columns remain borrowed through
-the opening step. The byte lookups depend on witness values and are
+the opening step. Below 256 bytes per column the prover looks up
+the subset weight of each byte directly. With larger inputs it groups
+high-coordinate weights by byte, then sums the buckets for each set
+bit before applying that bit's low-coordinate weight. This costs
+eight final products per column. The byte lookups depend on witness values and are
 variable-time.
 
 ## Products of four through sixteen factors
@@ -282,6 +286,13 @@ recover every original selector opening at the completed point before
 appending the other two. Check the original circuit on independently
 evaluated or authenticated openings. Here a mask is a pattern of bits
 used to index buckets. Lookups are variable-time and provide no hiding.
+
+Each set bit in a mask contributes its own equality weight. For a
+mask with `m` bits, the prover adds the buckets with that bit set
+before multiplying by the weight, using `3m` products per range
+after the scan. A four-bind delay also scales the eight individual
+weights by the fourth challenge before building the two byte lookups.
+This adds eight products and works at zero and one as well.
 
 With the `parallel` feature, `MaskedProver::prepare_parallel(&bit, &base,
 &extension, MaskDelay::Three, 4, 2048)?` requests up to four workers

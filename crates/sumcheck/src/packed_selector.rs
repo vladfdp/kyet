@@ -62,7 +62,8 @@ impl<'a> PackedSelectors<'a> {
 
     /// Evaluates each original column at the supplied point in input order.
     ///
-    /// Uses up to 256 subset sums and 256 buckets per column. For the
+    /// Uses up to 256 subset sums on small columns, or 256 buckets per
+    /// column and eight low-coordinate weights for larger inputs. For the
     /// `h = max(n - 3, 0)` higher coordinates, two equality tables use
     /// `2^ceil(h/2) + 2^floor(h/2)` scalars. The returned vector holds one
     /// scalar per input. Returns [`Error::Dimension`] for a wrong point
@@ -72,18 +73,22 @@ impl<'a> PackedSelectors<'a> {
             return Err(Error::Dimension);
         }
         let (low, high) = point.split_at(point.len().min(3));
-        let subset = subset_weights(low)?;
+        let small = self.columns[0].bytes().len() < 256;
+        let weights = if small {
+            subset_weights(low)?
+        } else {
+            equality_hypercube(low).ok_or(Error::ResourceLimit)?
+        };
         let (left, right) = high.split_at(high.len().div_ceil(2));
         let left = equality_hypercube(left).ok_or(Error::ResourceLimit)?;
         let right = equality_hypercube(right).ok_or(Error::ResourceLimit)?;
         let mut result = vec![Q::ZERO; self.columns.len()];
         // Below 256 bytes per column direct evaluation avoids scanning
         // a larger array of mostly unused buckets.
-        let small = self.columns[0].bytes().len() < 256;
         let mut buckets = if small {
             Vec::new()
         } else {
-            vec![[Q::ZERO; 256]; self.columns.len()]
+            vec![[[Q::ZERO; 1]; 256]; self.columns.len()]
         };
         for (i, &upper) in right.iter().enumerate() {
             for (j, &lower) in left.iter().enumerate() {
@@ -91,20 +96,17 @@ impl<'a> PackedSelectors<'a> {
                 let weight = upper * lower;
                 if small {
                     for (dst, column) in result.iter_mut().zip(&self.columns) {
-                        *dst += weight * subset[usize::from(column.bytes()[byte])];
+                        *dst += weight * weights[usize::from(column.bytes()[byte])];
                     }
                 } else {
                     for (table, column) in buckets.iter_mut().zip(&self.columns) {
-                        table[usize::from(column.bytes()[byte])] += weight;
+                        table[usize::from(column.bytes()[byte])][0] += weight;
                     }
                 }
             }
         }
-        for (dst, table) in result.iter_mut().zip(&buckets) {
-            // Mask zero contributes no low-coordinate weight.
-            for (&w, &value) in table[1..].iter().zip(&subset[1..]) {
-                *dst += w * value;
-            }
+        for (dst, table) in result.iter_mut().zip(&mut buckets) {
+            *dst = weighted_buckets(table, &weights)[0];
         }
         Ok(result)
     }
@@ -120,4 +122,29 @@ pub(crate) fn subset_weights(point: &[Q]) -> Result<Vec<Q>, Error> {
         subset[mask] = subset[mask & (mask - 1)] + weights[bit];
     }
     Ok(subset)
+}
+
+// A mask's weight is the sum of the weights of its set bits. At bit j
+// the upper half gives its marginal. Fold that half into the lower half
+// so later bits see both choices of j. Costs one product per bit and lane.
+pub(crate) fn weighted_buckets<const LANES: usize>(
+    buckets: &mut [[Q; LANES]],
+    weights: &[Q],
+) -> [Q; LANES] {
+    debug_assert_eq!(buckets.len(), 1 << weights.len());
+    let mut result = [Q::ZERO; LANES];
+    for (bit, &weight) in weights.iter().enumerate().rev() {
+        let (low, high) = buckets.split_at_mut(1 << bit);
+        let mut selected = [Q::ZERO; LANES];
+        for (dst, src) in low.iter_mut().zip(high.iter()) {
+            for j in 0..LANES {
+                selected[j] += src[j];
+                dst[j] += src[j];
+            }
+        }
+        for j in 0..LANES {
+            result[j] += selected[j] * weight;
+        }
+    }
+    result
 }
