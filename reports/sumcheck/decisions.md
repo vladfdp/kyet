@@ -254,3 +254,7 @@ The fresh seed favors four workers with a 256-pair minimum as a starting point f
 ## 2026-12-31 · Final review
 
 Keep the serial default, configurable worker limits and a separate reference. Both [worker studies](054-sc48.md) support amortizing the worker startup over at least two persistent scans. Leave this choice explicit because context, workload and join storage affect the best setting. Preserve the [allocation correction](051-sc45.md) and both reverse-order studies. The pre-change and follow-up audits use distinct file inventories and all unfiltered samples remain available.
+
+## 2026-12-31 · SC49
+
+Use matched ordinary preparation as the comparator. Removing the extra initial scan and scheduling existing gates already beats reference convolution in all 40 paired observations. Keep both controls and the corrected distinct triples. [SC49](055-sc49.md)

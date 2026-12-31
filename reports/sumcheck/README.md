@@ -4,7 +4,9 @@
 
 [Final synthesis](final.md) · [Expanded scope](expansion.md) · [Phase 1 and 2 synthesis](phases-1-2.md) · [Experiment tracker](experiments.md) · [Decision log](decisions.md)
 
-The 54 numbered reports cover 490 [tracked items](experiments.md). For the latest findings see [the review comparison](051-sc45.md), [persistent workers](052-sc46.md), [generic controls](053-sc47.md), [fresh-seed confirmation](054-sc48.md) and [final checks and commands](final.md#final-checks-and-reproduction). The independent [pre-change measurements](review-original/review.md) use the earlier implementation. Preserve both the wins and the slower cases when comparing revisions.
+[Phase 5 methods and coverage](phase5.md) · see SC49 onward for the circuit compiler.
+
+Through SC48 the first 54 numbered reports cover 490 [tracked items](experiments.md). For the latest findings see [the review comparison](051-sc45.md), [persistent workers](052-sc46.md), [generic controls](053-sc47.md), [fresh-seed confirmation](054-sc48.md) and [final checks and commands](final.md#final-checks-and-reproduction). The independent [pre-change measurements](review-original/review.md) use the earlier implementation. Preserve both the wins and the slower cases when comparing revisions.
 
 | Step | Implementation | Evidence | State |
 | --- | --- | --- | --- |
@@ -62,6 +64,7 @@ The 54 numbered reports cover 490 [tracked items](experiments.md). For the lates
 | SC46 | `f4d99a5ea05413a1750d1a1b108a25578dd349fd` | [Compare persistent ranges with scoped CPU workers](052-sc46.md) | checked |
 | SC47 | `39c474b302f16fe4b9f2d5042e14a392708df714` | [Recheck generic controls against typed dispatch](053-sc47.md) | checked |
 | SC48 | `0ed2bf8ca624b8008537f76c568f79a37b4ee122` | [Confirm worker settings with a second seed and reversed traversal](054-sc48.md) | checked |
+| SC49 | `c7e2fac39619a9451953e0ed3f19bacdb9f39bcd` | [Large circuit baselines](055-sc49.md) | checked |
 
 Start at `ae42fa258b8f3d77919b238bc7ee72fe58d6cdba`. Review the complete sequence with `git log --reverse --oneline ae42fa2..HEAD` and the shipping changes with `git diff ae42fa2...HEAD -- . ':(exclude)reports/sumcheck/**'`. Reproduction commands accompany each report. The phase 1 and 2 audit at 756d79c covered all 160 tracker entries and all 110 runs. The historical [audit script](audit.py) checks the original published data and can also compare the original Criterion batches. Documentation review concluded at `da4437d`. All phase 1 and 2 experiments are complete.
 

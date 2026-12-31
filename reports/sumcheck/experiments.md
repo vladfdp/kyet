@@ -496,3 +496,13 @@ For the review follow-up, [joint comparisons](review-matrix.tsv), [isolated chan
 | SC48.03 | One-scan and multi-scan comparisons | Coordinator + implementation team | SC47 | Independent cross-review | verified | 0ed2bf8 | [Evidence](054-sc48.md) |
 | SC48.04 | Four versus eight at fixed minimum including capped controls | Coordinator + implementation team | SC47 | Independent cross-review | verified | 0ed2bf8 | [Evidence](054-sc48.md) |
 | SC48.05 | Full proof checks and raw traversal audit | Coordinator + implementation team | SC47 | Independent cross-review | verified | 0ed2bf8 | [Evidence](054-sc48.md) |
+| SC49.01 | copies at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
+| SC49.02 | reversed at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
+| SC49.03 | shared at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
+| SC49.04 | grid at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
+| SC49.05 | cancel at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
+| SC49.06 | powers at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
+| SC49.07 | affine at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
+| SC49.08 | chain at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
+| SC49.09 | diamonds at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
+| SC49.10 | distinct at both widths, reference and ordinary | Coordinator + implementation team | SC48 | Independent cross-review | verified | c7e2fac | [Evidence](055-sc49.md) |
