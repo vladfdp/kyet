@@ -274,3 +274,7 @@ Materialize affine boundaries only. Keep both forced and estimated selections. T
 ## 2026-12-31 · SC53
 
 Separate compile time and retained plan space from proof execution. Large differences remain between equivalent controls, so preserve the repeat, require order agreement and test selected settings on another seed. [SC53](059-sc53.md)
+
+## 2026-12-31 · SC54
+
+Retain the scheduling and support changes for lower setup cost. Hot proofs show no general gain. Preserve opaque shared sums and document missed reassociations. Clarify that SC53 ordering was a paired marginal across all backgrounds. [SC54](060-sc54.md)
